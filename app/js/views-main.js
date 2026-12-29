@@ -71,7 +71,7 @@ export function push(D, ref, ln) {
   return sec('Para avanzar hoy', h`<button class="goal" data-a="go" data-x="objetivo-${G.g.id}"><span><b>${G.g.title}</b><span class="st ${G.hl.state}">${p.p == null ? L.HEALTH[G.hl.state] : Math.round(p.p * 100) + ' %'}</span></span>${p.p != null && meter(p.p, G.hl.state)}<small>${t ? `Siguiente acción: ${t.title}` : m ? `Siguiente hito: ${m.t}` : 'Sin acciones'}</small></button>${!t && btn('Añadir una acción', 'add', 'task|' + JSON.stringify({ goal: G.g.id, area: G.g.area || '', title: m?.t || '' }), 'sm soft', 'plus')}`);
 }
 /* ================= Captura rápida ================= */
-const KIND = { inbox: 'Bandeja', task: 'Tarea', event: 'Evento', comida: 'Comida', entreno: 'Entreno', gasto: 'Gasto', cuerpo: 'Cuerpo', idea: 'Idea' };
+const KIND = { inbox: 'Bandeja', task: 'Tarea', event: 'Evento', comida: 'Comida', entreno: 'Entreno', gasto: 'Gasto', sub: 'Suscripción', cuerpo: 'Cuerpo', idea: 'Idea' };
 let cap0 = { text: '', kind: null };
 export const captureState = () => cap0.open ? { text: cap0.text, kind: cap0.kind } : null;
 act.capture = x => {
@@ -95,14 +95,16 @@ function capDraw() {
 act.capday = () => { const t = cap0.text; cap0.text = ''; cap0.open = false; stopMic(); closeAll(); act.fullday('', t); };
 act.capkind = k => { cap0.kind = k; capDraw(); };
 act.capgo = x => { const [a, k] = x.split(':'); cap0.text = ''; closeAll(); cap0.open = false; stopMic(); act[a](k); };
+const past = r => r.due && r.due < today() ? r.due : today();
 export function capture(text, kind) {
   const r = parse(text, today()); let k = kind || auto(r);
   if (k === 'gasto' && r.amount == null) return { need: 'tx', gasto: { title: r.title, cat: r.cat || '' } };
   if (k === 'cuerpo') { if (!r.log) return { need: 'daily', v: base('daily') }; const d = today(), old = S.get('daily', d); S.patch('daily', d, { date: d, ...r.log }); return { undo: () => old ? S.put('daily', d, { ...old }) : S.del('daily', d), msg: r.log.weight ? `Peso de hoy: ${num(r.log.weight)} kg` : `Sueño de hoy: ${num(r.log.sleep)} h` }; }
+  if (k === 'sub') return { need: 'sub', v: { ...base('sub'), title: r.title, ...(r.amount != null ? { amount: r.amount } : {}), ...(r.every ? { every: r.every } : {}), ...(r.cat ? { cat: r.cat } : {}) } };
   if (k === 'event' && !r.due) return { need: 'event', v: { ...base('event'), title: r.title, date: '', time: r.time } };
   if (k === 'inbox') return { col: 'inbox', doc: S.put('inbox', null, { text: text.trim() }), msg: 'Guardado en la bandeja' };
-  if (k === 'comida') { const e = estimate(r.title), t = total(e.items), ok = e.items.length > 0 && !e.unknown.length, type = r.meal || typeAt(stamp().min); return { col: 'meals', kind: 'meal', doc: save('meal', null, { title: r.title, type, date: today(), time: stamp().time, ...(ok ? { ...t, items: e.items } : {}), tags: tagsOf(e.items), src: 'estimado' }, true), msg: ok ? `${num(t.kcal, 0)} kcal aprox.` : 'Comida anotada, sin calorías' }; }
-  if (k === 'entreno') return { col: 'workouts', kind: 'workout', doc: save('workout', null, { title: r.title, kind: r.wkind || 'otro', date: today(), min: r.min ?? r.dur ?? null, km: r.km ?? null }, true), msg: 'Entreno anotado' };
+  if (k === 'comida') { const e = estimate(r.title), t = total(e.items), ok = e.items.length > 0 && !e.unknown.length, type = r.meal || typeAt(stamp().min); return { col: 'meals', kind: 'meal', doc: save('meal', null, { title: r.title, type, date: past(r), time: past(r) === today() ? stamp().time : '', ...(ok ? { ...t, items: e.items } : {}), tags: tagsOf(e.items), src: 'estimado' }, true), msg: ok ? `${num(t.kcal, 0)} kcal aprox.` : 'Comida anotada, sin calorías' }; }
+  if (k === 'entreno') return { col: 'workouts', kind: 'workout', doc: save('workout', null, { title: r.title, kind: r.wkind || 'otro', date: past(r), min: r.min ?? r.dur ?? null, km: r.km ?? null }, true), msg: 'Entreno anotado' };
   if (k === 'idea') return { col: 'projects', kind: 'project', doc: save('project', null, { title: r.title, status: 'idea', area: r.area === 'trabajo' ? 'trabajo' : 'proyectos' }, true), msg: 'Idea guardada en Proyectos' };
   if (k === 'gasto') return { col: 'tx', kind: 'tx', doc: save('tx', null, { type: 'gasto', amount: r.amount, title: r.title, cat: r.cat || '', date: r.due && r.due <= today() ? r.due : today() }, true), msg: `${eur(r.amount)} anotados` };
   if (k === 'event') return { col: 'events', kind: 'event', doc: save('event', null, { title: r.title, date: r.due, time: r.time, endTime: r.endTime || (r.time && r.dur && toMin(r.time) + r.dur < 1440 ? toTime(toMin(r.time) + r.dur) : ''), type: r.type || (lens() === 'trabajo' || r.area === 'trabajo' ? 'trabajo' : 'evento'), repeat: r.repeat }, true), msg: `Evento para ${relDate(r.due)}` };

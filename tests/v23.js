@@ -1,3 +1,4 @@
+import { parse } from '../app/js/parse.js';
 import * as PA from '../app/js/path.js';
 // Suscripciones y Gastos cuadran solos. Datos inventados.
 import * as H from '../app/js/homes.js';
@@ -39,4 +40,14 @@ export function run(eq) {
 
   eq('proyectos: avances por semana', PA.pulse({ id: 'p', log: [{ d: '2027-03-01' }, { d: '2027-02-20' }, { d: '2026-12-01' }] }, [{ project: 'p', doneAt: '2027-03-02' }, { project: 'x', doneAt: '2027-03-02' }, { project: 'p' }], '2027-03-02'), [0, 0, 0, 0, 0, 0, 1, 2]);
   eq('planes: tipo por lo escrito', ['Cenar en la taberna del puerto', 'Escapada al norte', 'Clase de cerámica', 'Comer percebes'].map(PA.planKind), ['restaurante', 'destino', '', 'restaurante']);
+
+  const Q = (x, ...k) => { const r = parse(x, '2026-12-30'); return [r.kind, r.title, ...k.map(i => r[i])]; };
+  eq('apuntar: gasto sin €', Q('25 cena con amigos', 'amount', 'cat'), ['gasto', 'Cena con amigos', 25, 'Restaurantes']);
+  eq('apuntar: gasto de ayer', Q('gasté 12,50 en el súper ayer', 'amount', 'due'), ['gasto', 'El súper', 12.5, '2026-12-29']);
+  eq('apuntar: el viernes de un gasto es el pasado', Q('60 gasolina el viernes', 'amount', 'due'), ['gasto', 'Gasolina', 60, '2026-12-25']);
+  eq('apuntar: comida y entreno en pasado', [Q('comí pollo con arroz', 'meal', 'due'), Q('anoche cené pizza', 'meal', 'due'), Q('ayer corrí 5 km en 28 min', 'km', 'min', 'due')], [['comida', 'Pollo con arroz', 'comida', ''], ['comida', 'Pizza', 'cena', '2026-12-29'], ['entreno', 'Carrera', 5, 28, '2026-12-29']]);
+  eq('apuntar: cuota', [Q('netflix 13 al mes', 'amount', 'every'), Q('seguro del coche 300 € al año', 'amount', 'every')], [['sub', 'Netflix', 13, 'monthly'], ['sub', 'Seguro del coche', 300, 'yearly']]);
+  eq('apuntar: fecha sin «de»', Q('dentista 14 enero 17:30', 'due', 'time'), ['event', 'Dentista', '2027-01-14', '17:30']);
+  eq('apuntar: lo que queda por hacer no es un gasto', ['comprar 2 entradas de cine', 'reservar hotel 3 noches', 'mirar lo de ayer', 'leer libro 3', '3 personas cena sábado', '14 enero cena', 'pagar 40 gimnasio al mes', 'Examen 2'].map(x => Q(x)[0]), ['task', 'task', 'task', 'task', 'task', 'task', 'task', 'task']);
+  eq('apuntar: lo dudoso sigue en la bandeja', ['mirar cortinas', 'cortinas', 'cena 25'].map(x => parse(x, '2026-12-30').sure), [false, false, false]);
 }
