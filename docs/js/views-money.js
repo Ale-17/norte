@@ -1,0 +1,214 @@
+// Gastos: el mes, las suscripciones, el patrimonio, el año y la proyección.
+import { h, Safe, ico, today, addDays, addMonths, diffDays, weekStart, monthEnd, ym, stamp, longDate, shortDate, relDate, inDays, monthName, DAY1, eur, num, readNum, plural, cap, by, sum, plain } from './util.js';
+import { ACCK, EVERY } from './schema.js';
+import * as S from './store.js';
+import * as L from './logic.js';
+import * as M from './money.js';
+import * as Mail from './mail.js';
+import { act, $, $$, sheet, closeSheet, sheetOpen, toast, openForm, btn, row, lineChart, bars, link, ask, allCats } from './ui.js';
+import { db, st, go, save, fhero, tabs, ibtn, sec, more, base } from './core.js';
+import { V, rerender } from './views-main.js';
+
+const joinS = a => a.filter(Boolean).join(' · ');
+export const mono = (t, c = '') => h`<span class="mono ${c}" style="--c:${M.shade(t)}">${cap(plain(t).replace(/[^a-z0-9]/g, '').slice(0, 1)) || '·'}</span>`;
+let fv = { m: null, tab: 'mes', day: null };
+const TABS = [['mes', 'Mes'], ['fijos', 'Suscripciones'], ['ano', 'Año']], WORTH = [['patrimonio', 'Patrimonio'], ['futuro', 'Proyección']];
+const page = () => {
+  const D = db(), ref = today(), m = fv.m || ym(ref), X = { mes: fMonth, patrimonio: fWorth, fijos: fSubs, ano: fYear, futuro: fProj }[fv.tab](D, ref, m);
+  return h`${fhero(fv.tab === 'fijos' ? 'Suscripciones' : 'Gastos', ibtn('plus', { fijos: 'subnew', patrimonio: 'addacc' }[fv.tab] || 'gasto', '', 'Añadir'), h`${tabs(fv.tab, 'ftab', D.accounts.length || WORTH.some(t => t[0] === fv.tab) ? [...TABS, ...WORTH] : TABS)}${X.hero}`, fv.tab === 'fijos' ? 'subs' : 'gastos')}${X.body}`;
+};
+V.gastos = () => { if (fv.tab === 'fijos') fv.tab = 'mes'; return page(); };
+V.finanzas = () => { fv.tab = 'patrimonio'; return page(); };
+V.suscripciones = () => { fv.tab = 'fijos'; return page(); };
+act.ftab = k => { if (k === 'fijos') return go('suscripciones'); fv.tab = k; go('gastos'); };
+act.addacc = () => act.add('account');
+act.fm = n => { fv.m = ym(addMonths((fv.m || ym(today())) + '-01', +n)); fv.day = null; rerender(); };
+act.fday2 = d => { fv.day = fv.day === d ? null : d; rerender(); };
+const huge = (n, under) => h`<div class="huge">${n}</div>${under && h`<p class="under">${under}</p>`}`;
+
+/* ================= Mes ================= */
+function fMonth(D, ref, m) {
+  const now = m === ym(ref), f = L.monthFlow(D, m), pm = ym(addMonths(m + '-01', -1)), days = M.spendDays(D.tx, m), prev = M.spendDays(D.tx, pm), upto = now ? +ref.slice(8) : days.length, max = Math.max(...days, 1), had = sum(prev.slice(0, upto)), B = M.budget(D, st(), m, ref), tx = D.tx.filter(t => ym(t.date || '') === m).sort((a, b) => a.date < b.date ? 1 : a.date > b.date ? -1 : b.createdAt - a.createdAt);
+  const all = tx.filter(t => t.type === 'gasto'), over = B.total && B.left < 0, day = B.total && now && !over, diff = had > 0 && `${eur(Math.abs(f.exp - had), false)} ${f.exp > had ? 'más' : 'menos'} que en ${monthName(pm + '-01').split(' ')[0]}`;
+  const under = over ? `por encima de ${eur(B.total, false)}` : day ? `Quedan ${eur(B.left, false)} en ${plural(B.days, 'día', 'días')}` : B.total ? `de ${eur(B.total, false)}` : diff || '', n0 = day ? B.hoy : over ? -B.left : f.exp;
+  const hero = h`<div class="mnav">${ibtn('back', 'fm', '-1', 'Mes anterior')}<b>${cap(monthName(m + '-01'))}</b>${now ? h`<span class="ib"></span>` : ibtn('next', 'fm', '1', 'Mes siguiente')}</div><p class="kick">${day ? B.hoy < 0 ? 'Hoy te has pasado' : 'Hoy puedes gastar' : over ? 'Te has pasado' : 'Gastado'}</p>${huge(eur(Math.abs(n0), Math.abs(n0) < 100 && n0 % 1 !== 0), under)}${B.total && bline(B, now)}
+    <div class="cols" role="group" aria-label="Gasto por día">${days.map((v, i) => { const d = `${m}-${String(i + 1).padStart(2, '0')}`; return h`<button data-a="fday2" data-x="${d}" class="${d === ref && 'now'} ${d > ref && 'fut'}" aria-pressed="${fv.day === d}" aria-label="${longDate(d)}: ${eur(v)}" ${d > ref && new Safe('disabled')}><i style="height:${v ? Math.max(5, v / max * 100).toFixed(1) : 0}%"></i></button>`; })}</div><div class="axis"><span>1</span><span>${Math.round(days.length / 2)}</span><span>${days.length}</span></div>`;
+  const list = fv.day ? all.filter(t => t.date === fv.day) : all, by2 = []; for (const t of list.slice(0, fv.day ? 80 : 10)) { const l = by2.at(-1); l && l[0] === t.date ? l[1].push(t) : by2.push([t.date, [t]]); }
+  const P = M.pace(days, upto), Q = B.total ? [{ x: 1, y: B.total / days.length }, { x: days.length, y: B.total }] : M.pace(prev);
+  const body = h`<div class="btns lead-btns">${btn('Añadir gasto', 'gasto', '', 'hot', 'plus')}${now && btn('Presupuesto', 'budgets', '', 'soft', 'target')}<label class="btn soft">Banco<input type="file" id="i-bank" accept=".csv,text/csv,.txt" hidden></label></div>
+    ${split(B, m, now, D)}
+    ${all.length > 0 && sec(fv.day ? cap(longDate(fv.day)) : 'Gastos', h`${by2.map(([d, l]) => h`<div class="dgrp">${!fv.day && h`<p><b>${cap(relDate(d))}</b><span>${eur(sum(l.filter(t => t.type === 'gasto'), t => t.amount))}</span></p>`}${l.map(txRow)}</div>`)}${fv.day && !list.length && h`<p class="lead">Sin gastos.</p>`}`, fv.day ? more('Ver todo', 'fday2', fv.day) : list.length > 10 && more(`Ver ${list.length}`, 'txall', m))}
+    ${subTeaser(D, ref)}
+    ${P.length > 1 && f.exp > 0 && (B.total || had > 0) && sec('Ritmo', h`<div class="key"><span class="k1">${cap(monthName(m + '-01').split(' ')[0])}</span><span class="k2">${B.total ? 'Presupuesto' : cap(monthName(pm + '-01').split(' ')[0])}</span></div>${lineChart({ pts: P, alt: Q, fmt: v => eur(v, false), fx: d => `día ${d}`, h: 190, label: 'Gasto acumulado del mes' })}`)}`;
+  return { hero, body };
+}
+const txRow = t => h`<button class="row tx" data-a="edit" data-x="tx|${t.id}"><span class="ric">${ico(M.catIco(t))}</span><span class="rt"><b>${t.title || t.cat || 'Sin concepto'}</b>${t.cat && t.title && h`<small>${t.cat}</small>`}</span><span class="rr"><strong class="${t.type === 'ingreso' && 'inc'}">${t.type === 'ingreso' ? '+' : ''}${eur(t.amount)}</strong></span></button>`;
+act.txall = m => sheet(cap(monthName(m + '-01')), h`${S.all('tx').filter(t => t.type === 'gasto' && ym(t.date) === m).sort(by(t => t.date, -1)).map(txRow)}`);
+act.catmov = x => {
+  const i = x.indexOf('|'), m = x.slice(0, i), c = x.slice(i + 1), ref = today(), D = db(), B = M.budget(D, st(), m, ref), k = B.cats.find(y => y.cat === c) || { v: 0, b: null, due: 0 }, T = D.tx.filter(t => t.type === 'gasto' && ym(t.date) === m && (t.cat || 'Sin categoría') === c).sort(by(t => t.date, -1)), now = m === ym(ref), H = Array.from({ length: 6 }, (_, j) => ym(addMonths(m + '-01', j - 5))).map(q => [q, sum(D.tx.filter(t => t.type === 'gasto' && ym(t.date) === q && (t.cat || 'Sin categoría') === c), t => t.amount)]), mx = Math.max(...H.map(y => y[1]), k.b || 0, 1), mine = (st().myCats || []).includes(c), none = c === 'Sin categoría';
+  sheet(c, h`<div class="big">${eur(k.b != null ? Math.abs(k.left) : k.v)}</div><p class="lead">${k.b == null ? 'gastados' : k.left < 0 ? `por encima de ${eur(k.b, false)}` : `quedan de ${eur(k.b, false)}`}</p>${k.b != null && h`<i class="gauge ${k.state}"><u style="width:${Math.min(100, k.p * 100).toFixed(1)}%"></u></i>`}
+    ${(k.due > 0 || (k.b != null && now && k.left > 0)) && h`<div class="stats">${k.b != null && h`<div><small>Gastado</small><b>${eur(k.v)}</b></div>`}${k.due > 0 && h`<div><small>Por cobrarse</small><b>${eur(k.due)}</b></div>`}${k.b != null && now && k.left - k.due > 0 && h`<div><small>Al día</small><b>${eur((k.left - k.due) / B.days, false)}</b></div>`}</div>`}
+    ${now && k.left < 0 && B.cats.some(y => y.left > 0) && h`<h3 style="margin-top:20px">Cubrir con</h3><div class="chips" style="margin-top:8px">${B.cats.filter(y => y.left > 0).sort(by(y => y.left - y.due, -1)).slice(0, 5).map(y => h`<button data-a="cover" data-x="${y.cat}|${c}">${y.cat} · ${eur(Math.min(y.left, -k.left), false)}</button>`)}</div>`}
+    ${H.filter(y => y[1]).length > 1 && h`<div class="cols ink m6" aria-hidden="true">${H.map(([q, v]) => h`<button tabindex="-1" class="${q === m && 'now'}"><i style="height:${v ? Math.max(4, v / mx * 100).toFixed(0) : 0}%"></i></button>`)}</div><div class="axis m12">${H.map(([q, v]) => h`<span>${monthName(q + '-01').slice(0, 3)}<br>${v ? num(v, 0) : ''}</span>`)}</div>`}
+    <div style="margin-top:14px">${T.map(t => h`<button class="row tx" data-a="txopen" data-x="${t.id}"><span class="rt"><b>${t.title || c}</b><small>${cap(relDate(t.date))}</small></span><span class="rr"><strong>${eur(t.amount)}</strong></span></button>`)}</div>${mine && !none && h`<div class="btns">${btn('Quitar categoría', 'catdel', c, 'sm soft', 'trash')}</div>`}`,
+    { foot: none ? btn('Poner categorías', 'catsortsw', '', 'hot wide') : now ? h`${btn('Presupuesto', 'budgetsw', '', 'soft')}${btn('Añadir gasto', 'gastosw', c, 'hot wide', 'plus')}` : '' });
+};
+act.cover = x => { const [a, c] = x.split('|'), m = ym(today()), B = M.budget(db(), st(), m, today()), A = B.cats.find(y => y.cat === a), k = B.cats.find(y => y.cat === c), v = Math.min(A?.left || 0, -(k?.left || 0)), old = { budgetLog: st().budgetLog || [] }, log = M.cover(st(), m, a, c, v); if (!log) return; S.setSettings({ budgetLog: log }); closeSheet(true); toast(`${eur(v, false)} de ${a} a ${c}`, 'Deshacer', () => S.setSettings(old)); };
+act.gomes = () => { fv = { m: null, tab: 'mes', day: null }; location.hash === '#gastos' ? rerender() : go('gastos'); };
+act.budgetsw = () => { closeSheet(true); act.budgets(); }; act.catsortsw = () => { closeSheet(true); act.catsort(); }; act.gastosw = c => { closeSheet(true); act.gasto(JSON.stringify({ cat: c, set: true })); };
+act.catdel = c => { const o = st().myCats || []; closeSheet(true); S.setSettings({ myCats: o.filter(x => x !== c) }); toast('Categoría quitada', 'Deshacer', () => S.setSettings({ myCats: o })); };
+act.txopen = id => { closeSheet(true); openForm('tx', id); };
+
+/* ================= Presupuesto ================= */
+const bline = (B, now) => h`<div class="bline ${B.left < 0 && 'over'}" role="img" aria-label="${num(B.p * 100, 0)} % del presupuesto gastado"><u style="width:${Math.min(100, B.p * 100).toFixed(1)}%"></u>${B.due > 0 && B.left > 0 && h`<s style="width:${Math.min(100 - B.p * 100, B.due / B.total * 100).toFixed(1)}%"></s>`}${now && h`<em style="left:${(B.today / B.n * 100).toFixed(1)}%"></em>`}</div><div class="axis blab"><span>${num(B.p * 100, 0)} %</span>${h`<b>${eur(B.f.exp, false)} de ${eur(B.total, false)}</b>`}</div>`;
+const env = (x, m) => h`<button class="${x.state}" data-a="catmov" data-x="${m}|${x.cat}" aria-label="${x.cat}: ${eur(x.v)} de ${eur(x.b)}"><i style="height:${Math.min(100, x.p * 100).toFixed(1)}%"></i><span class="eh">${ico(M.CAT_ICO[x.cat] || 'star')}<small>${x.cat}</small></span><b>${eur(Math.abs(x.left), Math.abs(x.left) < 10 && x.left % 1 !== 0)}</b><span>${x.left < 0 ? 'de más, tope' : 'quedan de'} ${eur(x.b, false)}</span></button>`;
+const catRow = (x, m, cm, share) => h`<button data-a="catmov" data-x="${m}|${x.cat}"><span class="ric">${ico(M.CAT_ICO[x.cat] || (x.cat === 'Sin categoría' ? 'dots' : 'star'))}</span><span><b>${x.cat}</b><i><u style="width:${(x.v / cm * 100).toFixed(1)}%"></u></i></span><span class="amt"><b>${eur(x.v, false)}</b><small>${num(x.v / share * 100, 0)} %</small></span></button>`;
+function split(B, m, now, D) {
+  const E = B.cats.filter(c => c.b != null), O = B.cats.filter(c => c.b == null && c.v > 0), cm = Math.max(...O.map(c => c.v), 1), L0 = M.loose(D.tx.filter(t => t.date > addDays(today(), -120))), nl = sum(L0, x => x.ids.length);
+  return h`${!B.total && now && h`<button class="strip ask" data-a="budgets"><span class="ric">${ico('target')}</span><span><b>Crear presupuesto</b></span>${ico('next')}</button>`}
+    ${B.total && h`<div class="stats">${B.end != null && h`<div><small>A fin de mes</small><b class="${B.end > B.total && 'late'}">${eur(B.end, false)}</b></div>`}${B.due > 0 && h`<div><small>Por cobrarse</small><b>${eur(B.due, false)}</b></div>`}${E.length > 0 && Math.abs(B.rest) >= 1 && h`<div><small>Sin repartir</small><b>${eur(B.rest, false)}</b></div>`}</div>`}
+    ${E.length > 0 && sec('Categorías', h`<div class="envs">${E.map(x => env(x, m))}</div>`, now && more('Editar', 'budgets'))}
+    ${nl > 0 && now && h`<button class="strip" data-a="catsort"><span class="ric">${ico('grid')}</span><span><b>${plural(nl, 'gasto sin categoría', 'gastos sin categoría')}</b></span>${ico('next')}</button>`}
+    ${O.length > 0 && sec(E.length ? 'Sin límite' : 'Categorías', h`<div class="cats">${O.map(x => catRow(x, m, cm, B.f.exp || 1))}</div>`, B.total && !E.length && now && more('Repartir', 'budgets'))}`;
+}
+let BD = null;
+const val = x => x == null || x === '' ? '' : String(x).replace('.', ',');
+act.budgets = () => {
+  const s = st(), ref = today(), m = ym(ref), D = db(), B = M.budget(D, s, m, ref), A = M.averages(D.tx, ref), subs = {}; for (const x of D.subs) if (!x.off) { const c = x.cat || 'Suscripciones'; subs[c] = (subs[c] || 0) + L.subMonthly(x); }
+  const v = Object.fromEntries(B.parts.map(p => [p.cat, p.v])), used = c => B.cats.find(x => x.cat === c)?.v || 0, w = c => (v[c] ? 1e6 : 0) + (A.by[c] || 0) + used(c) + (subs[c] || 0), all = [...new Set([...allCats(), ...Object.keys(v)])], order = all.map((c, i) => [c, w(c), i]).sort((a, b) => b[1] - a[1] || a[2] - b[2]);
+  BD = { v, only: B.only, base: B.total || 0, show: order.filter(x => x[1] > 0).map(x => x[0]), rest: order.filter(x => !x[1]).map(x => x[0]) }; if (!BD.show.length) BD.show = BD.rest.splice(0, 5);
+  const given = () => sum(Object.values(BD.v)), tot = () => Math.max(BD.base, given()), top = c => Math.max(100, Math.ceil(Math.max((A.by[c] || 0) * 2, used(c) * 1.5, (v[c] || 0) * 1.6, tot() * .4, subs[c] || 0) / 50) * 50);
+  const el = sheet(cap(monthName(m + '-01').split(' ')[0]), h`<div class="bhead"><div class="btot2"><button class="ib" data-a="budstep" data-x="-50" aria-label="Quitar 50 euros">${ico('minus')}</button><label><input id="b-all" inputmode="decimal" aria-label="Total del mes"><span>€ al mes</span></label><button class="ib" data-a="budstep" data-x="50" aria-label="Añadir 50 euros">${ico('plus')}</button></div><div class="bstack" id="b-st"></div><p id="b-sum" aria-live="polite"></p></div>
+    ${Object.keys(A.by).length > 0 && h`<div class="chips">${btn('Lo que suelo gastar', 'budavg', '1', 'sm soft')}${btn('Un 10 % menos', 'budavg', '.9', 'sm soft')}</div>`}<div id="b-list"></div>
+    <div class="field"><div class="seg" role="radiogroup" aria-label="Duración">${[['', 'Todos los meses'], ['1', 'Solo este']].map(([k, n]) => h`<button data-a="budonly" data-x="${k}" role="radio" aria-checked="${!!k === !!B.only}">${n}</button>`)}</div></div>`, { foot: btn('Guardar', 'budsave', '', 'hot wide') });
+  const list = () => { $('#b-list', el).innerHTML = String(h`${BD.show.map(c => { const mx = top(c), g = used(c); return h`<div class="bsl" style="--h:${M.hue(c)}"><span class="ric">${ico(M.CAT_ICO[c] || 'star')}</span><b>${c}</b><input data-c="${c}" inputmode="decimal" value="${val(BD.v[c])}" placeholder="0" aria-label="${c}, euros"><div class="rg2"><input type="range" data-r="${c}" min="0" max="${mx}" step="5" value="${BD.v[c] || 0}" aria-label="${c}">${g > 0 && h`<em style="left:${Math.min(100, g / mx * 100).toFixed(1)}%"></em>`}</div>${(g > 0 || A.by[c] > 0) && h`<small>${joinS([g > 0 && `Llevas ${eur(g, false)}`, A.by[c] > 0 && `Media ${eur(A.by[c], false)}`])}</small>`}</div>`; })}<div class="chips more">${BD.rest.map(c => h`<button data-a="budadd" data-x="${c}">${c}</button>`)}<input id="b-new" placeholder="Nueva" aria-label="Nueva categoría" maxlength="24" enterkeyhint="done"></div>`);
+    $$('[data-r]', el).forEach(fill); $('#b-new', el).onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); act.budnew(); } }; };
+  const fill = r => r.style.setProperty('--p', (r.max > 0 ? r.value / r.max * 100 : 0) + '%');
+  const draw = keep => { const t = tot(), g = given(), d = t - g; if (!keep) $('#b-all', el).value = val(Math.round(t * 100) / 100) || '0'; $('#b-st', el).innerHTML = String(h`${Object.entries(BD.v).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]).map(([c, x]) => h`<i style="width:${(x / (t || 1) * 100).toFixed(2)}%;background:${M.hue(c)}"></i>`)}`); $('#b-sum', el).textContent = !t ? '' : d < .005 ? 'Todo repartido' : `Sin repartir ${eur(d, false)}`; };
+  act.budstep = x => { BD.base = Math.max(given(), Math.round((tot() + +x) / 10) * 10, 0); navigator.vibrate?.(8); draw(); };
+  act.budavg = k => { for (const [c, x] of Object.entries(A.by)) if (x >= 1 && all.includes(c)) { BD.v[c] = M.roundUp(x * +k); if (!BD.show.includes(c)) { BD.show.push(c); BD.rest = BD.rest.filter(y => y !== c); } } BD.base = given(); list(); draw(); };
+  act.budadd = c => { BD.rest = BD.rest.filter(x => x !== c); BD.show.push(c); list(); $$('[data-c]', el).at(-1).scrollIntoView({ block: 'center', behavior: 'smooth' }); };
+  act.budonly = (k, b) => { BD.only = !!k; $$('[data-a=budonly]', el).forEach(x => x.setAttribute('aria-checked', x === b)); };
+  act.budnew = () => { const n = cap($('#b-new', el).value.trim().replace(/[|<>]/g, '')); if (!n) return; const old = [...BD.show, ...BD.rest].find(c => plain(c) === plain(n)); if (!old) S.setSettings({ myCats: [...(st().myCats || []), n] }); if (!BD.show.includes(old || n)) act.budadd(old || n); };
+  act.budsave = () => { const t = tot(), parts = [...BD.show, ...BD.rest].filter(c => BD.v[c] > 0).map(c => ({ cat: c, v: BD.v[c] })), old = { budgetLog: s.budgetLog || [] }; S.setSettings({ budgetLog: M.setBudget(st(), m, { total: t > 0 ? t : null, parts }, BD.only) }); closeSheet(true); toast(t > 0 ? 'Presupuesto guardado' : 'Sin presupuesto', 'Deshacer', () => S.setSettings(old)); };
+  el.addEventListener('input', e => {
+    const t = e.target, r = t.dataset.r, c = r || t.dataset.c; if (t.id === 'b-all') { BD.base = readNum(t.value) || 0; return draw(true); } if (!c) return;
+    const n = r ? +t.value : readNum(t.value) || 0; n > 0 ? BD.v[c] = n : delete BD.v[c]; const box = t.closest('.bsl'), o = $(r ? '[data-c]' : '[data-r]', box); o.value = r ? val(n || '') : n; fill(r ? t : o); draw();
+  });
+  $('#b-all', el).onblur = () => draw(); list(); draw();
+};
+/** Reparte de una vez los gastos que no tienen categoría. Propone; se guarda solo lo elegido. */
+act.catsort = () => {
+  const G = M.loose(S.all('tx').filter(t => t.date > addDays(today(), -120))).slice(0, 30); if (!G.length) return toast('Todos tienen categoría');
+  const all = S.all('tx'), C = allCats(), el = sheet('Sin categoría', h`<div class="rows">${G.map((g, i) => { const q = M.catFor(g.title, all); return h`<div class="srow"><span class="rt"><b>${g.title}</b><small>${joinS([eur(g.sum), g.ids.length > 1 && `${g.ids.length} veces`])}</small></span><select data-g="${i}" aria-label="Categoría de ${g.title}"><option value="">Elegir</option>${C.map(c => h`<option ${c === q && new Safe('selected')}>${c}</option>`)}</select></div>`; })}</div>`, { foot: btn('Guardar', 'catsave', '', 'hot wide') });
+  act.catsave = () => { const P = $$('[data-g]', el).filter(x => x.value).flatMap(x => G[+x.dataset.g].ids.map(id => [id, x.value])); if (!P.length) return toast('Elige al menos una'); const put = f => S.putMany(P.map(([id, c]) => ['tx', id, { ...S.get('tx', id), cat: f(c) }]).filter(x => x[2].id)); put(c => c); closeSheet(true); toast(plural(P.length, 'gasto ordenado', 'gastos ordenados'), 'Deshacer', () => put(() => '')); };
+};
+
+/* ================= Teclado de gasto ================= */
+let K = null;
+act.gasto = x => {
+  const p = x && x[0] === '{' ? JSON.parse(x) : {}, tx = S.all('tx'), ref = today();
+  K = { t: 'gasto', a: '', cat: '', title: '', date: ref, all: false, ...p };
+  const H = M.habits(tx, 6), el = K.el = sheet('Gasto', h`<div class="kp"><output class="kamt" id="ka" aria-live="polite"></output><div class="klive" id="kl"></div><div class="kmeta"><input id="kc" placeholder="Concepto" aria-label="Concepto" autocomplete="off" value="${K.title}" enterkeyhint="done"><div class="kdate" id="kd"></div></div>
+    ${H.length > 0 && h`<div class="hs" id="kh">${H.map((q, i) => h`<button data-a="khab" data-x="${i}"><b>${q.title}</b><small>${eur(q.amount)}</small></button>`)}</div>`}<div class="kcats" id="kg"></div>
+    <div class="pad">${['1', '2', '3', '4', '5', '6', '7', '8', '9', ',', '0', 'del'].map(k => h`<button data-a="kkey" data-x="${k}" aria-label="${k === 'del' ? 'Borrar' : k === ',' ? 'Coma' : k}">${k === 'del' ? ico('del') : k}</button>`)}</div></div>`, { cls: 'kpad', foot: btn('Guardar', 'ksave', '', 'hot wide'), onClose: () => { K = null; } });
+  act.khab = i => { const q = H[i]; Object.assign(K, { a: String(q.amount).replace('.', ','), title: q.title, cat: q.cat }); $('#kc', el).value = q.title; kdraw(); };
+  $('#kc', el).oninput = e => { K.title = e.target.value; if (!K.set) { K.cat = M.catFor(K.title, tx); kdraw(); } };
+  $('#kc', el).onkeydown = e => { if (e.key === 'Enter') { e.target.blur(); if (readNum(K.a)) act.ksave(); } };
+  kdraw();
+};
+const kdraw = () => {
+  if (!K) return; const el = K.el, ref = today(), C = M.topCats(S.all('tx'), ref, allCats()), show = K.all ? C : [...new Set([K.cat, ...C].filter(Boolean))].slice(0, 7);
+  $('#ka', el).innerHTML = String(h`<span class="${!K.a && 'zero'}">${K.a || '0'}</span><small>€</small>`);
+  const B = K.B ||= M.budget(db(), st(), ym(ref), ref), n = readNum(K.a) || 0, b = B.cats.find(x => x.cat === K.cat && x.b != null), mine = K.t === 'gasto' && ym(K.date) === ym(ref), chip = (t, v) => h`<span class="${v < 0 && 'over'}">${t} <b>${eur(v, false)}</b></span>`;
+  $('#kl', el).innerHTML = String(mine && B.total ? h`${K.date === ref ? chip('Hoy', B.hoy - n) : ''}${b ? chip(K.cat, b.left - n) : ''}${chip('Mes', B.left - n)}` : h``);
+  $('#kd', el).innerHTML = String(h`${[[ref, 'Hoy'], [addDays(ref, -1), 'Ayer']].map(([d, n]) => h`<button data-a="kdate" data-x="${d}" aria-pressed="${K.date === d}">${n}</button>`)}<label class="${![ref, addDays(ref, -1)].includes(K.date) && 'on'}">${[ref, addDays(ref, -1)].includes(K.date) ? ico('cal') : shortDate(K.date)}<input type="date" id="kdi" value="${K.date}" max="${ref}" aria-label="Otra fecha"></label>`);
+  $('#kdi', el).onchange = e => { if (e.target.value) { K.date = e.target.value; kdraw(); } };
+  $('#kg', el).innerHTML = String(h`${show.map(c => h`<button data-a="kcat" data-x="${c}" aria-pressed="${K.cat === c}">${ico(M.CAT_ICO[c] || 'star')}<span>${c}</span></button>`)}${!K.all && h`<button data-a="kall">${ico('grid')}<span>Más</span></button>`}`);
+};
+act.kcat = c => { K.cat = K.cat === c ? '' : c; K.set = true; kdraw(); }; act.kall = () => { K.all = true; kdraw(); }; act.kdate = d => { K.date = d; kdraw(); };
+act.kkey = k => { let a = K.a; if (k === 'del') a = a.slice(0, -1); else if (k === ',') a = a.includes(',') ? a : (a || '0') + ','; else if (a.includes(',') ? a.split(',')[1].length < 2 : a.length < 7) a = a === '0' ? k : a + k; K.a = a; navigator.vibrate?.(8); kdraw(); };
+document.addEventListener('keydown', e => { if (!K || !sheetOpen() || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return; const k = e.key === 'Backspace' ? 'del' : e.key === '.' ? ',' : /^[\d,]$/.test(e.key) ? e.key : ''; if (k) { e.preventDefault(); act.kkey(k); } else if (e.key === 'Enter' && !e.target.closest('button')) act.ksave(); });
+act.ksave = () => {
+  const n = readNum(K.a); if (!n) { $('#ka', K.el).classList.remove('no'); void K.el.offsetWidth; $('#ka', K.el).classList.add('no'); return; }
+  const { t, cat, title, date, trip } = K, d = save('tx', null, { type: t, amount: n, cat, title: cap(title.trim()), date, ...(trip ? { trip } : {}) }, true); K = null; closeSheet(true);
+  const B = t === 'gasto' && ym(date) === ym(today()) ? M.budget(db(), st(), ym(date), today()) : null, b = B?.cats.find(x => x.cat === cat && x.b != null);
+  toast(b && b.left < 0 ? `${cat}: ${eur(-b.left)} de más` : B?.total ? date === today() && B.hoy >= 0 ? `Hoy quedan ${eur(B.hoy, false)}` : `Este mes quedan ${eur(B.left, false)}` : `${eur(n)} anotados`, 'Deshacer', () => S.del('tx', d.id));
+};
+
+/* ================= Suscripciones ================= */
+function subTeaser(D, ref) {
+  const A = D.subs.filter(s => !s.off), nx = M.charges(A, ref, addDays(ref, 60))[0], m = sum(A, L.subMonthly);
+  return h`<button class="strip" data-a="go" data-x="suscripciones">${A.length ? h`<span class="monos">${[...A].sort(by(L.subMonthly, -1)).slice(0, 4).map(s => mono(s.title))}</span><span><b>${eur(m)} al mes</b>${nx && h`<small>${nx.s.title} ${relDate(nx.date, ref)}</small>`}</span>` : h`<span class="ric">${ico('loop')}</span><span><b>Suscripciones</b></span>`}${ico('next')}</button>`;
+}
+const found = D => { const T = M.findSubs(D.tx, D.subs, today()); return [...T, ...M.mailSubs(receipts, [...D.subs, ...T])].filter(x => !skipped.has(plain(x.title))); };
+let receipts = [], skipped = new Set();
+function fSubs(D, ref) {
+  const A = D.subs.filter(s => !s.off), off = D.subs.filter(s => s.off), m = sum(A, L.subMonthly), a = weekStart(ref), C = M.charges(A, a, addDays(a, 34)), F = found(D), due = A.filter(s => s.next && s.next <= ref && !s.auto), R = [...A].sort(by(s => s.next));
+  const cells = Array.from({ length: 35 }, (_, i) => addDays(a, i)), next30 = sum(M.charges(A, ref, addDays(ref, 29)), x => x.s.amount);
+  const hero = h`${huge(A.length ? eur(m) : '0 €', A.length ? `al mes · ${eur(m * 12, false)} al año` : 'al mes')}<div class="scal" aria-label="Cobros de las próximas cinco semanas">${DAY1.map(d => h`<span>${d}</span>`)}${cells.map(d => { const l = C.filter(x => x.date === d); return h`<div class="${d === ref && 'now'} ${d < ref && 'past'} ${l.length && 'has'}"><small>${+d.slice(8)}</small>${l.length > 0 && h`<button data-a="${l.length > 1 ? 'subday' : 'subopen'}" data-x="${l.length > 1 ? d : l[0].s.id}" aria-label="${longDate(d)}: ${l.map(x => x.s.title).join(', ')}">${mono(l[0].s.title)}${l.length > 1 && h`<em>${l.length}</em>`}</button>`}</div>`; })}</div>`;
+  const body = h`<div class="btns lead-btns">${btn('Añadir', 'subnew', '', 'hot', 'plus')}${S.sync.mode !== 'local' && btn('Gmail', 'submail', '', 'soft', 'mail')}${A.some(s => s.next) && btn('Avisos', 'subics', '', 'soft', 'bell')}</div>
+    ${F.length > 0 && sec('¿Son suscripciones?', h`<div class="rows">${F.slice(0, 8).map((x, i) => h`<div class="srow">${mono(x.title)}<span class="rt"><b>${x.title}</b><small>${joinS([x.amount ? eur(x.amount) : x.other, x.from === 'mail' ? `correo ${relDate(x.date)}` : `${x.n} cobros`, x.next && shortDate(x.next)])}</small></span>${btn('Añadir', 'subtake', i, 'sm')}${ibtn('x', 'subskip', x.title, 'Descartar')}</div>`)}</div>`)}
+    ${due.length > 0 && sec('Por anotar', h`${due.map(s => h`<div class="srow">${mono(s.title)}<span class="rt"><b>${s.title}</b><small>${cap(relDate(s.next))}</small></span><strong>${eur(s.amount)}</strong>${btn('Anotar', 'charge', s.id, 'sm')}</div>`)}`)}
+    ${A.length > 0 && sec('Próximos cobros', h`<div class="rows">${R.map(s => { const n = s.next ? diffDays(ref, s.next) : null; return h`<button class="srow" data-a="subopen" data-x="${s.id}">${mono(s.title)}<span class="rt"><b>${s.title}</b><small class="${s.cancelBy && diffDays(ref, s.cancelBy) <= 7 && 'late'}">${s.cancelBy && s.cancelBy >= ref ? `Cancelar antes del ${shortDate(s.cancelBy)}` : joinS([EVERY[s.every], n != null && (n < 0 ? 'sin anotar' : inDays(n))])}</small></span><strong>${eur(s.amount)}</strong></button>`; })}</div>`, next30 > 0 && h`<span class="mute">${eur(next30)} en 30 días</span>`)}
+    ${A.length > 2 && sec('Lo que cuestan al año', bars([...A].sort(by(L.subMonthly, -1)).slice(0, 6).map(s => ({ t: s.title, v: L.subMonthly(s) * 12 })), v => eur(v, false)))}
+    ${off.length > 0 && sec('Bajas', h`<div class="rows">${off.map(s => h`<button class="srow offd" data-a="subopen" data-x="${s.id}">${mono(s.title)}<span class="rt"><b>${s.title}</b></span><small>${eur(L.subMonthly({ ...s, off: false }) * 12, false)} al año</small></button>`)}</div>`)}`;
+  return { hero, body };
+}
+act.subday = d => { const l = M.charges(S.all('subs'), d, d); sheet(cap(longDate(d)), h`${l.map(({ s }) => h`<button class="srow" data-a="subsw" data-x="${s.id}">${mono(s.title)}<span class="rt"><b>${s.title}</b></span><strong>${eur(s.amount)}</strong></button>`)}`, { cls: 'small' }); };
+act.subsw = id => { closeSheet(true); act.subopen(id); };
+act.subopen = id => {
+  const s = S.get('subs', id), ref = today(); if (!s) return; const T = S.all('tx').filter(t => t.sub === id), y = L.subMonthly({ ...s, off: false }) * 12;
+  sheet(s.title, h`<div class="subhead">${mono(s.title, 'xl')}<div><div class="big">${eur(s.amount)}</div><p class="mute">${s.off ? 'Dada de baja' : joinS([EVERY[s.every], s.next && `próximo ${relDate(s.next, ref)}`])}</p></div></div><div class="stats"><div><small>Al año</small><b>${eur(y, false)}</b></div>${T.length > 0 && h`<div><small>Pagado aquí</small><b>${eur(sum(T, t => t.amount), false)}</b></div>`}</div>
+    <div class="rows" style="margin-top:14px">${!s.off && row({ a: 'subcharge', x: id, icon: 'check', title: 'Anotar cobro ahora' })}${s.url && h`<div class="row"><span class="ric">${ico('link')}</span>${link(s.url)}</div>`}${row({ a: 'suboff', x: id, icon: s.off ? 'loop' : 'x', title: s.off ? 'Volver a activar' : 'Marcar como baja' })}</div>`, { foot: btn('Editar', 'subedit', id, 'hot wide') });
+};
+act.subedit = id => { closeSheet(true); openForm('sub', id); };
+act.subcharge = id => { closeSheet(true); act.charge(id); };
+act.suboff = id => { const s = S.get('subs', id); closeSheet(true); S.patch('subs', id, { off: !s.off }); toast(s.off ? `${s.title} activa` : `Baja anotada. Cancélala también en ${s.title}`, 'Deshacer', () => S.patch('subs', id, { off: !!s.off })); };
+act.subnew = () => {
+  const have = new Set(S.all('subs').map(s => plain(s.title))), draw = q => { const l = M.SERVICES.filter(([n]) => !have.has(plain(n)) && plain(n).includes(plain(q))); return String(h`${l.map(([n]) => h`<button data-a="subpick" data-x="${n}">${mono(n)}<span>${n}</span></button>`)}${q && !l.some(([n]) => plain(n) === plain(q)) && h`<button data-a="subpick" data-x="${cap(q)}">${mono(q)}<span>${cap(q)}</span></button>`}`); };
+  const el = sheet('Nueva suscripción', h`<input id="sq" type="search" placeholder="Nombre" aria-label="Nombre de la suscripción" autocomplete="off"><div class="svc" id="sg">${new Safe(draw(''))}</div>`);
+  $('#sq', el).oninput = e => { $('#sg', el).innerHTML = draw(e.target.value.trim()); }; $('#sq', el).onkeydown = e => { if (e.key === 'Enter' && e.target.value.trim()) act.subpick(cap(e.target.value.trim())); };
+};
+act.subpick = n => { closeSheet(true); act.subform({ title: n, cat: M.SERVICES.find(x => x[0] === n)?.[2] || 'Suscripciones' }); };
+act.subform = v => openForm('sub', null, { ...base('sub'), ...v }, { kb: true });
+act.subtake = i => { const x = found(db())[i]; if (x) act.subform({ title: x.title, amount: x.amount || null, every: x.every, next: x.next || '', cat: x.cat || 'Suscripciones' }); };
+act.subskip = t => { skipped.add(plain(t)); rerender(); };
+act.submail = async (x, b = {}) => {
+  if (!Mail.conf().on) return act.mcon('subs'); b.disabled = true; b.textContent = 'Buscando…';
+  try { receipts = await Mail.receipts(); const n = found(db()).filter(x => x.from === 'mail').length; toast(n ? `${plural(n, 'posible suscripción', 'posibles suscripciones')}` : 'No he encontrado ninguna nueva'); } catch (e) { console.error('Recibos', e); toast(Mail.explain(e?.code)); } rerender();
+};
+act.subics = () => { const E = S.all('subs').filter(s => !s.off && s.next).map(s => ({ id: 'sub-' + s.id, title: `${s.title}: ${eur(s.amount)}`, date: s.next, repeat: s.every, before: s.warn || 1 })); act.icssave(E, 'norte-suscripciones.ics'); };
+/** Anota los cobros vencidos de las suscripciones que el usuario marcó como automáticas. El identificador evita duplicados entre dispositivos. */
+let ran = ''; export function autoCharge() {
+  const ref = today(); if (ran === ref || !S.ready()) return; ran = ref; let n = 0;
+  for (const s of S.all('subs')) { if (!s.auto || s.off || !s.next || s.next > ref) continue; let d = s.next, i = 0; while (d <= ref && i++ < 60) { const id = `s${s.id}-${d}`; if (!S.get('tx', id)) { S.put('tx', id, { type: 'gasto', amount: s.amount, title: s.title, cat: s.cat || 'Suscripciones', date: d, fixed: true, sub: s.id }); n++; } d = L.nextCharge(s, d); } S.patch('subs', s.id, { next: d }); }
+  if (n) toast(plural(n, 'cobro anotado', 'cobros anotados'), 'Ver', () => go('suscripciones'));
+}
+S.onChange(() => { if (ran && S.all('subs').some(s => s.auto && !s.off && s.next && s.next <= today())) ran = ''; autoCharge(); });
+
+/* ================= Patrimonio ================= */
+function fWorth(D, ref) {
+  const A = D.accounts, N = L.netWorth(D, ref), Q = L.worthSeries(D, ref), old = Q.length > 1 ? Q.at(-2) : null, inv = sum(A.filter(a => ['fondo', 'acciones', 'cripto', 'pension'].includes(a.kind)), a => L.accAt(a, ref)), debt = sum(A.filter(a => a.kind === 'deuda'), a => Math.abs(L.accAt(a, ref) || 0));
+  if (!A.length) return { hero: huge('—', 'Patrimonio'), body: h`<div class="btns lead-btns">${btn('Añadir cuenta', 'add', 'account', 'hot', 'plus')}</div>` };
+  return { hero: huge(eur(N, false), old && `${N >= old.y ? '+' : '−'}${eur(Math.abs(N - old.y), false)} desde el ${shortDate(old.x)}`), body: h`<div class="stats">${[['Disponible', L.liquid(D, ref)], ['Invertido', inv], ['Deudas', debt]].filter(x => x[1]).map(([n, v]) => h`<div><small>${n}</small><b>${eur(v, false)}</b></div>`)}</div>
+    ${Q.length > 1 && lineChart({ pts: Q, fmt: v => eur(v, false), label: 'Evolución del patrimonio' })}
+    ${sec('Cuentas', h`<div class="rows">${A.sort(by(a => Object.keys(ACCK).indexOf(a.kind))).map(a => { const l = (a.hist || []).slice().sort(by(x => x.d)).at(-1), stale = !l || diffDays(l.d, ref) > 35; return row({ a: 'edit', x: 'account|' + a.id, title: a.title, sub: h`${ACCK[a.kind]}, <span class="${stale && 'late'}">${l ? relDate(l.d) : 'sin valor'}</span>`, right: h`<strong>${l ? eur(l.v) : '—'}</strong>` }); })}</div>`, more('Añadir', 'add', 'account'))}` };
+}
+/* ================= Año ================= */
+function fYear(D, ref) {
+  const y = +ref.slice(0, 4), a = L.flow(D, t => t.date.startsWith(y)), b = L.flow(D, t => t.date.startsWith(y - 1)), Mo = Array.from({ length: 12 }, (_, i) => `${y}-${String(i + 1).padStart(2, '0')}`).map(m => [m, L.monthFlow(D, m).exp]), mx = Math.max(...Mo.map(x => x[1]), 1);
+  return { hero: h`${huge(eur(a.exp, false), `gastados en ${y}`)}<div class="cols m12" role="group" aria-label="Gasto por mes">${Mo.map(([m, v]) => h`<button data-a="fgom" data-x="${m}" class="${m === ym(ref) && 'now'} ${m > ym(ref) && 'fut'}" aria-label="${monthName(m + '-01')}: ${eur(v)}"><i style="height:${v ? Math.max(4, v / mx * 100).toFixed(1) : 0}%"></i></button>`)}</div><div class="axis m12">${Mo.map(([m]) => h`<span>${monthName(m + '-01')[0].toUpperCase()}</span>`)}</div>`,
+    body: h`${a.exp > 0 && h`<div class="stats"><div><small>Media al mes</small><b>${eur(a.exp / +ref.slice(5, 7), false)}</b></div>${b.exp > 0 && h`<div><small>En ${y - 1}</small><b>${eur(b.exp, false)}</b></div>`}</div>`}${a.cats.length > 0 && sec('Categorías', bars(a.cats.slice(0, 10).map(([t, v]) => ({ t, v })), v => eur(v, false)))}` };
+}
+act.fgom = m => { fv.m = m; fv.tab = 'mes'; fv.day = null; rerender(); scrollTo(0, 0); };
+/* ================= Proyección ================= */
+function fProj(D, ref) {
+  const s = st(), N = D.accounts.length ? L.netWorth(D, ref) : null, ok = N != null && s.pMonth != null && s.pRate != null && s.pYears > 0, P = ok ? L.project(N, s.pMonth, s.pRate, s.pYears) : null;
+  return { hero: huge(ok ? eur(P.at(-1).y, false) : '—', ok ? `en ${plural(s.pYears, 'año', 'años')}` : N == null ? 'Añade antes una cuenta en Patrimonio' : 'Completa los tres datos'),
+    body: h`${ok && lineChart({ pts: [{ x: 0, y: N }], proj: P.filter((_, i) => i % Math.max(1, Math.round(P.length / 60)) === 0 || i === P.length - 1).map(p => ({ x: p.m, y: p.y })), fmt: v => eur(v, false), fx: m => m ? `${num(m / 12)} años` : 'hoy', label: 'Proyección de patrimonio' })}<form id="pf" class="two three" style="margin-top:22px">${[['pMonth', 'Al mes (€)'], ['pRate', 'Anual (%)'], ['pYears', 'Años']].map(([k, n]) => h`<div class="field"><label for="${k}">${n}</label><input id="${k}" inputmode="decimal" value="${s[k] == null ? '' : String(s[k]).replace('.', ',')}"></div>`)}</form><div class="btns">${btn('Calcular', 'psave', '', 'hot')}</div>` };
+}
+act.psave = () => { const v = Object.fromEntries(['pMonth', 'pRate', 'pYears'].map(k => [k, readNum($('#' + k).value)])); if (Object.values(v).some(x => x == null)) return toast('Completa los tres datos'); if (v.pYears < 1 || v.pYears > 50 || Math.abs(v.pRate) > 30) return toast('Usa entre 1 y 50 años y hasta un 30 %'); document.activeElement?.blur(); S.setSettings({ ...v, pYears: Math.round(v.pYears) }); };
+/** Los siete últimos días, para el resumen de Hoy. */
+export const last7 = (tx, ref) => Array.from({ length: 7 }, (_, i) => { const d = addDays(ref, i - 6); return sum(tx.filter(t => t.type === 'gasto' && t.date === d), t => t.amount); });
+export { monthEnd, stamp, ask, joinS };

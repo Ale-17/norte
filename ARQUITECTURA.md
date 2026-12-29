@@ -1,0 +1,171 @@
+# Norte: arquitectura
+
+Estado: versión 3.1. Las secciones 1 a 7 describen la base, pensada para vivir dentro de Claude; las últimas, el rediseño y la app propia, que es la versión principal.
+
+## 1. Decisión de plataforma
+
+Aplicación web móvil privada, alojada como artefacto en la cuenta de Claude del usuario.
+
+| Necesidad | Solución | Límite conocido |
+|---|---|---|
+| Autenticación | Inicio de sesión de claude.ai | No hay contraseña propia de la app |
+| Base de datos y sincronización | Base de datos del artefacto, en tiempo real | 100 MB, 25.000 documentos, 256 KB por documento |
+| Privacidad | Artefacto privado y reglas de lectura y escritura solo para el propietario | Es control de acceso, no cifrado de extremo a extremo |
+| IA | Claude con la cuenta del usuario, sin claves en el código | Consume los límites de su plan; tope mensual configurable |
+| Coste de servidores | Ninguno propio | Depende de la plataforma |
+| Sin conexión | Copia local y cola de cambios | **Parcial:** si ya está abierta sigue funcionando; abrirla desde cero requiere red |
+| Avisos | Centro de avisos dentro de la app y exportación .ics con alarmas | **No hay notificaciones push propias** |
+
+Alternativa descartada por ahora: app nativa (APK) con servidor propio. Daría push y arranque sin conexión, pero exige crear cuentas en terceros, mantener un servidor e instalar el SDK de Android. El código no depende de la plataforma fuera de `store.js`, `ai.js` y los permisos, así que esa migración queda abierta.
+
+## 2. Módulos
+
+| Fichero | Responsabilidad |
+|---|---|
+| `js/util.js` | HTML escapado, fechas en Europe/Madrid, formato es-ES, iconos |
+| `js/store.js` | Memoria, copia local, cola de salida, adaptador remoto, copias de seguridad |
+| `js/schema.js` | Entidades y campos; genera formularios y valida datos externos |
+| `js/parse.js` | Captura en lenguaje natural, sin red ni IA |
+| `js/logic.js` | Reglas puras: prioridades, objetivos, finanzas, deporte, avisos, revisiones |
+| `js/ui.js` | Hojas, formularios, gráficos |
+| `js/core.js` | Guardar, borrar y completar; filas y cabeceras comunes |
+| `js/views-*.js`, `js/app.js` | Pantallas y rutas |
+| `js/ai.js`, `js/io.js` | Asistente; importación y exportación |
+| `js/gcal.js`, `js/mail.js` | Google Calendar y Gmail en solo lectura |
+| `js/food.js` | Estimación de comidas, calidad, medias y referencia. Funciones puras |
+| `js/day.js` | Plan del día, «Ahora», recomendaciones y progresión. Funciones puras |
+| `js/balance.js` | «Mi día»: lo comido frente a lo gastado, qué hacer y la semana. Funciones puras |
+| `js/money.js` | Presupuesto por categorías, medias, atajos, cobros previstos y detección de suscripciones. Funciones puras |
+| `js/whoop.js` | Lectura del ZIP o los CSV de la exportación oficial de WHOOP. Funciones puras |
+| `js/wlive.js` | WHOOP en directo a través del servidor propio. Apagado de serie |
+| `js/scene.js` | Paisaje WebGL con el sol y la luna a la hora real de Madrid |
+
+### Hoy
+
+- **Ahora** muestra una sola acción, elegida con reglas visibles, y su motivo. **El hilo del día** une lo que tiene hora con huecos propuestos, marcados como propuesta.
+- Horario, comidas y hora de entreno empiezan vacíos. Sin ellos no se supone nada.
+- Las recomendaciones son tres como máximo y salen solo de datos registrados.
+- «Prepárame el día» llama a Claude al pulsarlo. La apertura automática está apagada de serie.
+
+### Comida
+
+- Más de 130 alimentos con valores medios aproximados por 100 g, sin conexión. Todo se muestra como estimado; lo no reconocido se avisa y no se cuenta.
+- Claude calcula textos libres y fotos solo si el usuario lo pide. La foto no se guarda y la respuesta se valida antes de mostrarse.
+- La calidad es una suma fija de señales editables. Las medias usan solo días con dos comidas o más con calorías.
+- La referencia de calorías es opcional: fórmula de Mifflin-St Jeor, recorte del 10 % como máximo y nunca bajo el gasto en reposo.
+
+### Mi día
+
+- Gasto estimado = reposo (Mifflin-St Jeor) × 1,4 + ejercicio. El 1,4 es el límite bajo de la banda sedentaria de FAO/OMS/ONU; el ejercicio se suma aparte para no contarlo dos veces.
+- Ejercicio: si WHOOP da calorías se usan, restando el reposo de ese rato. Si no, se estiman con el peso y valores MET medios; en carrera, 1 kcal por kilo y kilómetro. Sin peso, duración o tipo conocido, no hay cifra.
+- Un día no se juzga hasta que está cerrado (cena anotada, tarde con tres comidas o día pasado). Si falta alguna comida por contar, se dice.
+- Como mucho tres acciones. Nunca propone ayunar, compensar ni entrenar más por haber comido más. Comer bastante menos de lo gastado tres días de siete genera un aviso de cuidado.
+
+### Presupuesto
+
+- Total mensual y reparto por categorías, propias o de serie. Empieza vacío; «Usar mi media» solo aparece con meses cerrados registrados y es editable antes de guardar.
+- `budgetLog` guarda cada cambio con el mes desde el que cuenta, así que los meses pasados no cambian. «Solo este» crea una excepción de un mes. `mBudget` y `budgets` son el formato anterior y se siguen leyendo.
+- Los cobros previstos se descuentan de lo que queda por día. La previsión aparece desde el día 7 y no arrastra lo fijo ni lo extraordinario.
+
+### Gastos y suscripciones
+
+- Un gasto se anota con teclado propio. Los atajos salen de conceptos que ya se han repetido.
+- Una suscripción guarda importe, periodicidad, próximo cobro y aviso. Con «Anotar cada cobro» activo, al llegar la fecha se crea el gasto con un identificador fijo, así que no se duplica. Cada suscripción puede apagarlo.
+- Las suscripciones detectadas en los movimientos o en Gmail son propuestas. La búsqueda en Gmail se hace solo al pulsar el botón y no guarda correos.
+
+### WHOOP
+
+- La versión en línea no tiene conexión directa: la API oficial exige un servidor propio que guarde el secreto de la aplicación. Ese servidor está escrito en `servidor/` y probado con un WHOOP simulado, sin desplegar.
+- `js/wlive.js` lee de ese servidor. Está oculto salvo con `<html data-whoop="directo">`. Los datos quedan en memoria: `db()` los superpone a los guardados y `allowed()` los retira antes de que nada llegue a la IA.
+- Se importa la exportación oficial (WHOOP, Más, Data Export). El archivo se abre en el dispositivo. Los datos importados se guardan en la base privada.
+- Repetir la importación actualiza lo que trajo WHOOP, no pisa lo escrito a mano y une cada entreno con el ya apuntado a la misma hora.
+
+### Gmail
+
+- Solo declara `search_threads`. Se leen remitente, asunto, fecha y extracto de los últimos siete días de Recibidos; ni el cuerpo ni los adjuntos.
+- Los correos viven en memoria. Se guardan los ajustes y los identificadores que el usuario oculta. Claude los ve solo si se activa; sus respuestas sí quedan en la conversación.
+
+### ChatGPT y Meta AI
+
+- Sin conexión directa: sus API necesitan clave de pago y esta página no puede guardarla de forma segura. «Otras IA» prepara el texto, lo comparte con la app del teléfono y convierte la respuesta en propuestas.
+- Ese texto nunca incluye correo ni Google Calendar, y solo incluye salud si está permitida.
+
+### Google Calendar
+
+- Usa el conector oficial de la cuenta de Claude. La app solo declara `list_calendars` y `list_events`: no puede crear, cambiar ni borrar eventos.
+- Los eventos viven en memoria. No van a la base de datos, a la copia local, a las copias de seguridad. El asistente los ve solo si el usuario lo activa. Solo se guardan los calendarios elegidos y su ámbito, en los ajustes.
+- Lee desde el inicio del mes hasta 90 días vista, y otros meses al navegar. Se actualiza cada 5 minutos con la app visible.
+- Un fallo temporal conserva lo leído e indica la hora. Si se pierde el permiso, los eventos se retiran de la pantalla.
+- Un evento con el mismo título, día y hora que uno de Norte se muestra una sola vez.
+
+## 3. Modelo de datos
+
+Un documento por elemento, con `id`, `createdAt` y `updatedAt`. Gana la última escritura.
+
+- **Acción:** `inbox`, `tasks`, `events`, `goals`, `projects`
+- **Deporte:** `routines`, `sessions` (planificado), `workouts` (realizado), `daily` (un documento por día), `meals`, `photos`
+- **Dinero:** `accounts` (con historial de valores), `tx`, `subs`, `homes`
+- **Vida:** `trips` (agrupa reservas, equipaje y documentos), `wishes`, `gifts`
+- **Carrera:** `certs`, `wins`
+- **Sistema:** `memory` (en desuso: no se muestra ni se envía a la IA; se borra desde Ajustes), `proposals`, `reviews`, `meta`
+
+Fechas como `AAAA-MM-DD` y horas como `HH:MM`, siempre hora de Madrid. Importes en euros.
+
+## 4. Navegación
+
+Hoy · Gastos · Apuntar (+) · Comida · Entrenos. El resto está en «Más», el botón de cuadrícula de cada cabecera. Un selector Todo / Personal / Trabajo separa ambos ámbitos.
+
+## 5. Reglas que no se rompen
+
+1. Nada inventado: las finanzas empiezan vacías y lo desconocido se muestra como desconocido.
+2. Cada cifra calculada se etiqueta como real, estimada, objetivo o proyección.
+3. Los objetivos y proyectos sugeridos son propuestas: el usuario acepta, modifica o descarta.
+4. La IA propone y el usuario confirma. Finanzas y salud solo se comparten con ella si se activa.
+5. Lo marcado como confidencial nunca llega a la IA ni a la exportación del currículum.
+6. El descanso cuenta como plan. Sin diagnósticos ni restricciones alimentarias.
+7. El código no contiene datos personales: viven en la base de datos privada.
+
+## 6. Prioridades
+
+1. **Primera versión:** captura, Hoy, tareas, agenda, objetivos, proyectos, deporte, finanzas, vivienda, viajes, carrera, revisiones, asistente, copias de seguridad.
+2. **Añadido el 28 de diciembre de 2026:** Google Calendar en solo lectura. **Segunda versión:** comidas, plan del día, Gmail, puente con otras IA y nuevo diseño. **Después:** Drive.
+3. **Preparado, sin activar:** API oficial de WHOOP con servidor propio (`servidor/LEEME.md`). **Requiere servidor propio:** banca abierta mediante un agregador autorizado.
+
+Mientras tanto: importación de .ics, exportación de WHOOP y CSV bancario, además del registro manual.
+
+## 7. Pruebas y ejecución local
+
+Con Python instalado, desde esta carpeta: `python -m http.server 8420 --bind 127.0.0.1`.
+
+- `http://localhost:8420/app/`: la app en modo local, con datos solo en ese navegador.
+- `http://localhost:8420/tests/`: pruebas de reglas, presupuesto, balance del día, captura, importadores, calendario, correo, comida, plan del día, gastos, suscripciones, WHOOP, su servidor y privacidad. El título muestra el número de fallos.
+- `tests/nube.html`: la app contra una base de datos, una IA, un Google Calendar y un Gmail simulados. Las comprobaciones de sincronización y de calendario se lanzaron a mano desde la consola; no se ejecutan solas al abrir la página. **Borra los datos locales de ese navegador al abrirse.**
+- `tests/whoop-sim.js`: WHOOP y base D1 simulados para ejecutar `servidor/worker.js` en el navegador. No sale ninguna petición a internet.
+- `tests/seed.js`: datos ficticios para revisar pantallas. No se sube con la app.
+
+Sin probar en la plataforma real: respuestas de Claude, lectura real de Gmail, cálculo por foto, dictado, descargas, fotos y sincronización entre dos dispositivos. Los importadores se probaron con ficheros de ejemplo, no con exportaciones reales de WHOOP ni del banco.
+
+## 3.0: rediseño
+
+- `js/land.js` dibuja en SVG el paisaje de cada sección (`land(clave, conSuelo)`), con caché. La última loma lleva el color de la página.
+- `app.js` `frame()` pone `data-sec` en la raíz (colores de página, tarjeta y acción) y añade cabecera a las pantallas que solo tienen `.top`.
+- El bloque «3.0» del final de `app.css` define los colores: `--wash` página, `--paper` tarjeta, `--well` hueco, `--act` acción, `--s1/--s2` cielo, `--r1..--r3` cordilleras.
+- Tipografía: Red Hat Display (títulos y cifras) y Red Hat Text.
+- `day.js`: las propuestas de hora no empiezan antes de `dayStart`.
+- `python tests/correr.py` lanza todas las pruebas.
+
+## App propia (docs/)
+Norte también funciona fuera de Claude como app instalable. `python construir.py` genera `docs/` a partir de `app/` y `movil_src/`; no se edita `docs/` a mano.
+- `movil_src/own.js` ofrece `window.claude.use(...)` con almacenamiento local: datos y fotos en IndexedDB (`norte`), con espejo en localStorage. `S.own` indica a las vistas que están en esta versión.
+- `movil_src/sw.js` guarda la app y las letras en el teléfono (abre sin conexión) y sirve las fotos en `/_blob/<id>`. Cada construcción lleva una versión nueva y la app ofrece «Actualizar».
+- `index.html` lleva una política de contenido que solo permite conectar con su propia web, las fuentes de Google y las API de acceso, Gmail y Calendar.
+- No hay sincronización ni Claude dentro. Gmail y Google Calendar, con `google.js` (apartado 3.1). La copia de seguridad incluye las fotos y se puede restaurar una copia hecha en la versión de Claude (sin sus fotos).
+- Pruebas: `tests/movil.html` (datos ficticios; `?vacio`, `?instalar`, `?r=ruta`).
+- Publicada en https://ale-17.github.io/norte/ con GitHub Pages: rama `main`, carpeta `docs/`.
+
+## 3.1: nota del día, gastos y Google
+
+- `score.js`: nota de 0 a 100, mitad comida y mitad entreno. Comida: energía 35, proteína 25, calidad 25, verdura 15. Entreno: entrenar 60, duración 25 y ritmo 15 si hay objetivo semanal. Comer de menos resta igual que comer de más. Con recuperación baja o seis días seguidos, descansar da 100 y entrenar resta 15.
+- `money.js`: `budget().hoy` es lo que queda por gastar hoy; `cover()` mueve dinero entre categorías solo ese mes. La sección no pide ingresos.
+- `movil_src/google.js`: Gmail y Calendar en solo lectura, con el ID de cliente del usuario (ajuste `gid`). El permiso dura una hora y no se guarda en la base de datos.
+- Estilos: el bloque 3.1 va al final de `app.css`.

@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Norte</title>
+<meta name="claude:search" content="App personal en español para el día a día: gastos con teclado rápido, suscripciones con calendario de cobros, entrenos, recuperación y sueño de WHOOP, comidas y calorías, plan del día, agenda, tareas, objetivos, proyectos, correo y viajes. Una sierra ilustrada con una luz distinta en cada sección y un cielo que cambia con la hora. También: control de gastos, planificador personal, life dashboard.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b1236">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@500..900&family=Red+Hat+Text:wght@400..700&display=swap">
+<link rel="stylesheet" href="css/app.css">
+<style>.splash{position:fixed;z-index:50;inset:0;display:grid;place-items:center;background:linear-gradient(#0b1236,#2b1c50 60%,#7a3d63)}.splash svg{width:112px;height:112px;border-radius:26px}</style>
+</head>
+<body>
+<div id="scene" class="off" aria-hidden="true"><canvas></canvas></div>
+<main id="view" tabindex="-1"><div class="splash" aria-label="Cargando"><svg viewBox="0 0 512 512" aria-hidden="true"><defs><linearGradient id="g" x2="0" y2="1"><stop stop-color="#0b1236"/><stop offset=".55" stop-color="#4a2a6b"/><stop offset="1" stop-color="#ff8a5c"/></linearGradient></defs><rect width="512" height="512" rx="116" fill="url(#g)"/><path d="M256 62l15 53 53 15-53 15-15 53-15-53-53-15 53-15z" fill="#fff6dd"/><path d="M0 396L92 292l52 46L262 206l58 74 34-30 158 158v104H0z" fill="#33205c"/><path d="M262 206l58 74 34-30 158 158-120-18-46-50-40 26-26-70-22-8z" fill="#ff9f73" opacity=".75"/><path d="M0 430c96-40 170 22 270-8s160-26 242 2v88H0z" fill="#140d2e"/></svg></div></main>
+<nav id="nav" aria-label="Principal"></nav>
+<div id="rest"></div>
+<div id="sheets"></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

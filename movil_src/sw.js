@@ -1,0 +1,25 @@
+// Guarda Norte en el teléfono para que abra al instante y sin conexión. La versión y la lista las rellena construir.py.
+const V = 'norte-__VERSION__', FONTS = 'norte-fuentes', FILES = __FILES__;
+self.addEventListener('install', e => e.waitUntil(Promise.all([caches.open(V).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))), letters().catch(() => {})])));
+/** Las letras se guardan ya en la primera visita; si fallan, la app se instala igual. */
+async function letters() {
+  const html = await (await fetch('./', { cache: 'no-cache' })).text(), url = html.match(/href="(https:\/\/fonts\.googleapis\.com\/css2[^"]+)"/)?.[1]?.replaceAll('&amp;', '&'); if (!url) return;
+  const c = await caches.open(FONTS); if (await c.match(url)) return;
+  const r = await fetch(url, { mode: 'cors', credentials: 'omit' }), css = await r.clone().text(); if (!r.ok) return;
+  await c.addAll([...new Set([...css.matchAll(/\/\* latin \*\/[^}]*url\((https:\/\/fonts\.gstatic\.com\/[^)]+)\)/g)].map(m => m[1]))]); await c.put(url, r);
+}
+self.addEventListener('activate', e => e.waitUntil((async () => { for (const k of await caches.keys()) if (k !== V && k !== FONTS && k.startsWith('norte-')) await caches.delete(k); await self.clients.claim(); })()));
+self.addEventListener('message', e => e.data === 'ya' && self.skipWaiting());
+
+const photo = id => new Promise(ok => {
+  const r = indexedDB.open('norte'); r.onerror = () => ok(new Response(null, { status: 404 }));
+  r.onsuccess = () => { const d = r.result, q = d.transaction('blobs').objectStore('blobs').get(id); q.onsuccess = () => { d.close(); ok(q.result ? new Response(q.result.blob, { headers: { 'Content-Type': q.result.blob.type || 'image/jpeg' } }) : new Response(null, { status: 404 })); }; q.onerror = () => { d.close(); ok(new Response(null, { status: 404 })); }; };
+});
+self.addEventListener('fetch', e => {
+  const r = e.request, u = new URL(r.url); if (r.method !== 'GET') return;
+  if (/^fonts\.(googleapis|gstatic)\.com$/.test(u.hostname)) return e.respondWith(caches.open(FONTS).then(async c => { const m = await c.match(r.url); if (m) return m; const n = await fetch(r.url, { mode: 'cors', credentials: 'omit' }); if (n.ok) c.put(r.url, n.clone()); return n; }));
+  if (u.origin !== location.origin) return;
+  const b = u.pathname.match(/\/_blob\/([\w-]+)$/); if (b) return e.respondWith(photo(b[1]));
+  if (!r.url.startsWith(self.registration.scope)) return;
+  e.respondWith(caches.open(V).then(async c => (await c.match(r.mode === 'navigate' ? './' : r, { ignoreSearch: true })) || fetch(r)));
+});

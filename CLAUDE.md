@@ -1,0 +1,33 @@
+# Norte
+
+App personal instalable (PWA) para Android, en español. Se publica sola en https://ale-17.github.io/norte/ al fusionar en `main` (GitHub Pages, carpeta `docs/`).
+
+## Flujo
+1. Edita `app/` y `movil_src/`. Nunca `docs/`: lo genera `python construir.py`.
+2. `python tests/correr.py` debe acabar en 0 fallos. Añade pruebas en `tests/v6.js` o en un archivo nuevo enlazado desde `tests/index.html`.
+3. Mira los cambios visuales a 412×915 y 360×740, en claro, oscuro y sin datos: `python -m http.server 8420` y `/tests/movil.html?r=hoy` (`?vacio` sin datos, `?r=` pantalla). Los datos son ficticios.
+4. `python construir.py`, commit con `docs/` incluido y pull request a `main`. Fusionar publica la app: pide el sí antes.
+5. Tras fusionar, la app instalada muestra «Actualizar».
+
+## Repositorio público
+- Nada personal en código, pruebas, textos, commits ni pull requests: ni nombres, correos, medidas, importes, ciudades o empresas reales. Datos de prueba inventados.
+- Commits como `Ale-17 <Ale-17@users.noreply.github.com>`.
+- Ninguna clave ni token. El ID de cliente de Google lo escribe cada persona en la app.
+
+## Cómo tiene que ser la app
+- Responde siempre en español.
+- Pantallas con el texto mínimo. Sin párrafos explicativos, consejos de relleno ni secciones sobre quien la usa.
+- Muy visual y rápida: lo importante se entiende de un vistazo y se apunta con uno o dos toques.
+- Gastos se centra en gastos y presupuesto. No pide ingresos.
+- La nota del día no premia comer de menos ni entrenar sin descanso. Nada de restricciones extremas ni diagnósticos.
+- Nada inventado: lo desconocido se muestra como desconocido y lo calculado lleva la marca «Estimado».
+- Los objetivos se proponen; se aceptan, cambian o descartan.
+- Borrar, mover fechas o tocar algo externo pide confirmación.
+- Los datos se quedan en el móvil. Gmail y Calendar son de solo lectura y no se guardan. La IA no ve dinero, salud, correo ni agenda salvo que se active.
+
+## Mapa
+`ARQUITECTURA.md` explica cada módulo. Sin dependencias ni compilación: módulos ES y Python estándar.
+- `app/js/`: `views-*.js` pantallas, `score.js` nota del día, `money.js` presupuesto, `food.js` comidas, `day.js` plan del día, `store.js` datos.
+- `movil_src/`: `own.js` almacenamiento local, `google.js` Gmail y Calendar, `sw.js` uso sin conexión.
+- `servidor/`: puente opcional con WHOOP, sin desplegar.
+- Al añadir un módulo en `app/js/`, inclúyelo en la lista de `tests/fresh.html`.

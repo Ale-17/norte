@@ -1,0 +1,100 @@
+// Norte como app propia: base de datos en el teléfono, instalación, pantalla completa y uso sin conexión.
+// Ofrece a la app las mismas piezas que le daba Claude (db, assets, downloads) con almacenamiento local.
+// Los datos no salen del teléfono: la política de contenido de index.html solo permite esta web, las fuentes y, si se conecta, Google (google.js).
+(() => {
+  const root = document.documentElement; root.dataset.own = '1';
+  const inApp = () => matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches;
+
+  // El icono abre ./?app: se recuerda durante la sesión para no enseñar nunca la portada de instalación dentro de la app.
+  if (new URLSearchParams(location.search).has('app')) sessionStorage.setItem('norte-web', '1');
+
+  /* ---------- IndexedDB ---------- */
+  const req = r => new Promise((ok, no) => { r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
+  const open = new Promise((ok, no) => {
+    const r = indexedDB.open('norte', 1);
+    r.onupgradeneeded = () => { r.result.createObjectStore('docs', { keyPath: 'k' }).createIndex('c', 'c'); r.result.createObjectStore('blobs', { keyPath: 'id' }); };
+    r.onsuccess = () => { r.result.onversionchange = () => r.result.close(); ok(r.result); }; r.onerror = () => no(r.error);
+  });
+  /** Ejecuta una transacción y no termina hasta que está escrita en el disco. */
+  const tx = async (store, mode, f) => {
+    const d = await open, t = d.transaction(store, mode, { durability: 'strict' }), end = new Promise((ok, no) => { t.oncomplete = ok; t.onabort = t.onerror = () => no(fail(t.error)); });
+    const out = await f(t.objectStore(store)); await end; return out;
+  };
+  const fail = e => ({ code: e?.name === 'QuotaExceededError' ? 'quota_exceeded' : 'unavailable', cause: e });
+
+  /* ---------- Base de datos ---------- */
+  const subs = new Map(), bus = 'BroadcastChannel' in self ? new BroadcastChannel('norte') : null;
+  const read = async c => (await tx('docs', 'readonly', s => req(s.index('c').getAll(c)))).map(x => ({ id: x.id, data: () => x.d }));
+  const push = c => subs.has(c) && read(c).then(docs => subs.get(c)({ docs, metadata: { fromCache: false } }));
+  if (bus) bus.onmessage = e => push(e.data);
+  const doc = path => {
+    const i = path.indexOf('/'), c = path.slice(0, i), id = path.slice(i + 1), done = () => bus?.postMessage(c);
+    return {
+      set: d => tx('docs', 'readwrite', s => req(s.put({ k: path, c, id, d }))).then(done),
+      update: async d => { await tx('docs', 'readwrite', async s => { const x = await req(s.get(path)); if (!x) throw { code: 'invalid_argument' }; await req(s.put({ ...x, d: { ...x.d, ...d } })); }); done(); },
+      delete: () => tx('docs', 'readwrite', s => req(s.delete(path))).then(done)
+    };
+  };
+  const db = { doc, collection: c => ({ onSnapshot(next, err) { subs.set(c, next); push(c).catch(err); return () => subs.delete(c); } }) };
+
+  /* ---------- Fotos y archivos ---------- */
+  const assets = {
+    upload: async blob => { const id = 'f' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8); await tx('blobs', 'readwrite', s => req(s.put({ id, blob }))); return { id }; },
+    delete: id => tx('blobs', 'readwrite', s => req(s.delete(id)))
+  };
+  const downloads = { save: async ({ filename, data }) => { const a = document.createElement('a'); a.href = URL.createObjectURL(data); a.download = filename; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 6e4); } };
+  /** Las fotos viajan dentro de la copia de seguridad como texto. */
+  const photos = {
+    async out() { const o = {}; for (const x of await tx('blobs', 'readonly', s => req(s.getAll()))) o[x.id] = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => no(r.error); r.readAsDataURL(x.blob); }); return o; },
+    async in(o) {
+      for (const [id, u] of Object.entries(o || {})) {
+        const m = /^[\w-]{1,60}$/.test(id) && typeof u === 'string' && u.match(/^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/); if (!m) continue;
+        const b = new Blob([Uint8Array.from(atob(m[2]), c => c.charCodeAt(0))], { type: m[1] }); await tx('blobs', 'readwrite', s => req(s.put({ id, blob: b })));
+      }
+      return new Set(await tx('blobs', 'readonly', s => req(s.getAllKeys())));
+    }
+  };
+
+  /* ---------- Lo que ve la app ---------- */
+  const kit = { db: () => open.then(() => db), assets: () => assets, downloads: () => downloads };
+  window.claude = {
+    own: true, kit, photos, use: async n => kit[n]?.() ?? null,
+    /** Color de la barra de estado del teléfono: el del cielo de cada pantalla. */
+    tint(c) { const m = document.querySelector('meta[name=theme-color]'); if (c && m.content !== c) m.content = c; },
+    async wipe() { const d = await open; d.close(); await req(indexedDB.deleteDatabase('norte')); for (const k of Object.keys(localStorage)) if (k.startsWith('norte:')) localStorage.removeItem(k); location.replace('./'); },
+    /** Atajos del icono y texto compartido desde otra app. */
+    boot(act) {
+      const q = new URLSearchParams(location.search), a = q.get('a'), t = [q.get('titulo'), q.get('texto'), q.get('enlace')].filter(Boolean).join(' ').trim();
+      if (location.search) history.replaceState(null, '', './' + location.hash);
+      if (t) act.capture(t.slice(0, 2000)); else ({ gasto: () => act.gasto(), comida: () => act.meal(''), entreno: () => act.train(), apuntar: () => act.capture('') })[a]?.();
+    }
+  };
+  navigator.storage?.persist?.();   // pide al teléfono que no borre los datos cuando falte espacio
+
+  /* ---------- Pantalla completa, si se activa en Ajustes ---------- */
+  addEventListener('pointerup', () => {
+    if (!inApp() || document.fullscreenElement) return; let on = false; try { on = JSON.parse(localStorage.getItem('norte:c:meta') || '[]').find(x => x.id === 'settings')?.full; } catch { /* sin ajustes */ }
+    if (on) root.requestFullscreen?.({ navigationUI: 'hide' }).catch(() => {});
+  }, true);
+
+  /* ---------- Instalación ---------- */
+  let ask = null; const box = () => document.getElementById('instalar');
+  addEventListener('beforeinstallprompt', e => { e.preventDefault(); ask = e; box()?.classList.add('ok'); });
+  addEventListener('appinstalled', () => { ask = null; box()?.classList.add('fin'); });
+  document.addEventListener('DOMContentLoaded', () => {
+    if (inApp() || sessionStorage.getItem('norte-web') || !box()) return; box().hidden = false;
+    document.getElementById('i-si').onclick = async () => { if (!ask) return; ask.prompt(); const r = await ask.userChoice; if (r.outcome === 'accepted') ask = null; };
+    document.getElementById('i-no').onclick = () => { sessionStorage.setItem('norte-web', '1'); box().remove(); };
+  });
+
+  /* ---------- Sin conexión y versiones nuevas ---------- */
+  if ('serviceWorker' in navigator) {
+    const had = !!navigator.serviceWorker.controller; let fresh = false;
+    navigator.serviceWorker.register('sw.js').then(r => {
+      const tell = w => { if (!w || !had) return; const t = document.getElementById('toast'); t.innerHTML = '<span>Hay una versión nueva</span><button>Actualizar</button>'; t.classList.add('on'); t.querySelector('button').onclick = () => { fresh = true; w.postMessage('ya'); }; };
+      tell(r.waiting); r.addEventListener('updatefound', () => { const w = r.installing; w?.addEventListener('statechange', () => w.state === 'installed' && tell(w)); });
+      document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && r.update().catch(() => {}));
+    }).catch(e => console.error('Sin conexión', e));
+    navigator.serviceWorker.addEventListener('controllerchange', () => fresh && location.reload());
+  }
+})();

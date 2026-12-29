@@ -1,0 +1,111 @@
+<!DOCTYPE html><html lang="es"><meta charset="utf-8"><title>Pruebas de Norte</title><body><pre id="o">Ejecutando…</pre>
+<script type="module">
+import * as U from '../app/js/util.js';
+import * as L from '../app/js/logic.js';
+import { parse } from '../app/js/parse.js';
+import * as IO from '../app/js/io.js';
+import { sanitize } from '../app/js/schema.js';
+import { COLS, checkDump } from '../app/js/store.js';
+const out = []; let bad = 0;
+const eq = (n, a, b) => { const x = JSON.stringify(a), y = JSON.stringify(b), ok = x === y; if (!ok) bad++; out.push(`${ok ? 'OK   ' : 'FALLO'} ${n}${ok ? '' : `\n        obtenido ${x}\n        esperado ${y}`}`); };
+const near = (n, a, b, e = .01) => eq(n, Math.abs(a - b) < e ? 'ok' : a, 'ok');
+const DB = o => ({ ...Object.fromEntries(COLS.map(c => [c, []])), ...o }), R = '2026-12-28' /* lunes */, ms = d => Date.parse(d + 'T10:00:00Z');
+
+// Fechas
+eq('hora de Madrid en invierno', U.stamp(Date.UTC(2026, 11, 31, 23, 30)), { date: '2027-01-01', time: '00:30', min: 30 });
+eq('hora de Madrid en verano', U.stamp(Date.UTC(2026, 6, 1, 22, 15)).date, '2026-07-02');
+eq('sumar días cruza el cambio de hora', U.addDays('2026-03-28', 2), '2026-03-30');
+eq('mes más corto', U.addMonths('2027-01-31', 1), '2027-02-28');
+eq('mes hacia atrás', U.addMonths('2026-01-15', -2), '2025-11-15');
+eq('lunes es 0', U.dow(R), 0); eq('fecha imposible', U.isDate('2026-02-30'), false);
+// Números y HTML
+eq('número español', [U.readNum('1.234,56'), U.readNum('12.5'), U.readNum('1.200'), U.readNum('−3,5 €'), U.readNum('abc'), U.readNum('')], [1234.56, 12.5, 1200, -3.5, null, null]);
+eq('escape de HTML', String(U.h`<b>${'<img onerror=x>'}</b>`), '<b>&lt;img onerror=x&gt;</b>'); eq('enlaces peligrosos', U.safeUrl('javascript:alert(1)'), '');
+// Captura
+const p = (t, ...k) => { const r = parse(t, R); return k.map(x => r[x]); };
+eq('tarea con fecha y hora', p('Llamar al fisio mañana a las 10', 'kind', 'title', 'due', 'time'), ['task', 'Llamar al fisio', '2026-12-29', '10:00']);
+eq('evento con cena', p('Cena con Marta el viernes a las 21:30', 'kind', 'title', 'due', 'time', 'type'), ['event', 'Cena con Marta', '2027-01-01', '21:30', 'plan']);
+eq('gasto simple', p('cena 24,50€', 'kind', 'title', 'amount', 'cat'), ['gasto', 'Cena', 24.5, 'Restaurantes']);
+eq('pagar no es gasto ya hecho', p('Pagar 45€ al seguro el 3 de enero', 'kind', 'due', 'amount'), ['task', '2027-01-03', 45]);
+eq('nómina', p('nómina 2.000 €', 'kind', 'amount'), ['ingreso', 2000]);
+eq('por la tarde', p('Revisar informe a las 6 de la tarde', 'time', 'title'), ['18:00', 'Revisar informe']);
+eq('mañana por la mañana', p('Reunión mañana a las 9 de la mañana', 'kind', 'due', 'time', 'title'), ['event', '2026-12-29', '09:00', 'Reunión']);
+eq('repetición semanal', p('Sacar plantas cada jueves', 'repeat', 'due', 'title'), ['weekly', '2026-12-31', 'Sacar plantas']);
+eq('duración y prioridad', p('Preparar demo 90 min urgente', 'dur', 'prio', 'title', 'area'), [90, 3, 'Preparar demo', 'trabajo']);
+eq('sin señales va a bandeja', p('mirar lo de las cortinas', 'sure', 'kind'), [false, 'task']);
+eq('fecha numérica del año siguiente', p('Renovar DNI 15/02', 'due'), ['2027-02-15']);
+eq('cumpleaños', p('Cumple de Ana el 4 de marzo', 'kind', 'type', 'repeat', 'due'), ['event', 'cumple', 'yearly', '2027-03-04']);
+eq('idea', p('Idea: app para reservar pistas', 'kind', 'title'), ['idea', 'App para reservar pistas']);
+// Repeticiones
+eq('mensual no deriva en fin de mes', L.occurs({ date: '2027-01-31', repeat: 'monthly' }, '2027-01-01', '2027-05-31'), ['2027-01-31', '2027-02-28', '2027-03-31', '2027-04-30', '2027-05-31']);
+eq('29 de febrero anual', L.occurs({ date: '2024-02-29', repeat: 'yearly' }, '2027-01-01', '2028-12-31'), ['2027-02-28', '2028-02-29']);
+eq('semanal en rango lejano', L.occurs({ date: '2020-01-06', repeat: 'weekly' }, R, '2027-01-04'), [R, '2027-01-04']);
+eq('laborables', L.occurs({ date: '2026-12-01', repeat: 'weekdays' }, '2027-01-01', '2027-01-04'), ['2027-01-01', '2027-01-04']);
+eq('fin de serie y excepción', L.occurs({ date: '2026-12-01', repeat: 'daily', until: '2026-12-04', skip: ['2026-12-02'] }, '2026-12-01', '2026-12-31'), ['2026-12-01', '2026-12-03', '2026-12-04']);
+eq('varios días', L.occurs({ date: '2026-12-30', endDate: '2027-01-02' }, '2027-01-01', '2027-01-31'), ['2027-01-01', '2027-01-02']);
+eq('siguiente vencimiento sin acumular', L.nextDue('weekly', '2026-11-02', R), '2027-01-04');
+// Prioridades y ámbito
+const t = (id, o) => ({ id, title: id, status: 'todo', prio: 0, area: '', createdAt: ms(R), ...o });
+const D1 = DB({ tasks: [t('futura', { due: '2027-03-01' }), t('hoy', { due: R }), t('atrasada', { due: '2026-12-20' }), t('critica', { prio: 3 }), t('bloq', { status: 'blocked', due: R }), t('curro', { area: 'trabajo', due: R })] });
+eq('orden de prioridades', L.rankTasks(D1, R).map(x => x.t.id), ['atrasada', 'hoy', 'curro', 'critica', 'futura']);
+eq('ámbito personal excluye trabajo', L.rankTasks(D1, R, 'personal').some(x => x.t.id === 'curro'), false);
+eq('ámbito trabajo solo trabajo', L.rankTasks(D1, R, 'trabajo').map(x => x.t.id), ['curro']);
+eq('replanificar trabajo salta el fin de semana', L.replan(DB({ tasks: [t('w', { area: 'trabajo', due: '2027-01-01' })] }), '2027-01-02').map(x => x.to), ['2027-01-04']);
+// Objetivos
+const g = o => ({ id: 'g', title: 'g', level: 'mensual', status: 'activo', createdAt: ms('2026-12-01'), ...o });
+eq('progreso descendente', L.goalProgress(g({ mode: 'num', start: 70, target: 60, current: 65 }), DB(), R).p, .5);
+eq('sin datos no inventa progreso', L.goalProgress(g({ mode: 'auto', auto: 'peso', start: 80, target: 75 }), DB(), R).p, null);
+eq('objetivo descuidado', L.goalHealth(g({ mode: 'hitos' }), DB(), R).state, 'descuidado');
+eq('en pausa no molesta', L.goalHealth(g({ status: 'pausado' }), DB(), R).state, 'pausado');
+// Finanzas
+const D2 = DB({ accounts: [{ kind: 'cuenta', liquid: true, hist: [{ d: '2026-11-30', v: 1000 }, { d: '2026-12-15', v: 1500 }] }, { kind: 'deuda', hist: [{ d: '2026-12-01', v: 400 }] }], tx: [{ date: '2026-12-02', type: 'ingreso', amount: 2000 }, { date: '2026-12-03', type: 'gasto', amount: 500, cat: 'Vivienda', fixed: true }, { date: '2026-12-04', type: 'aporte', amount: 300 }] });
+eq('patrimonio resta deudas', [L.netWorth(D2, R), L.netWorth(D2, '2026-11-30')], [1100, 1000]);
+const f = L.monthFlow(D2, '2026-12'); eq('aportar no es gastar', [f.inc, f.exp, f.put, f.saved, f.fixed], [2000, 500, 300, 1500, 500]);
+const m = L.mortgage({ price: 200000, down: 40000, rate: 3, years: 30, tax: 6, costs: 2000 }); near('cuota francesa', m.pay, 674.57); eq('efectivo necesario', [m.cash, m.ltv], [54000, .8]);
+near('hipoteca sin interés', L.mortgage({ price: 120000, down: 0, rate: 0, years: 10 }).pay, 1000);
+near('proyección a un año', L.project(1000, 100, 0, 1).at(-1).y, 2200); near('rentabilidad bruta', L.homeYield({ price: 100000, rent: 500 }).gross, .06, 1e-9); eq('sin alquiler no hay rentabilidad', L.homeYield({ price: 1 }), null);
+// Deporte
+const W = (id, date, kg, reps, d = true) => ({ id, date, state: 'done', ex: [{ name: 'Press', sets: [{ kg, reps, d }] }] }), D3 = DB({ workouts: [W('a', '2026-12-01', 50, 8), W('b', '2026-12-08', 52.5, 6), W('c', '2026-12-10', 90, 1, false)] });
+eq('última vez ignora series no hechas', L.lastTime(D3, 'press').kg, 52.5); eq('marca', L.records(D3)[0].kg, 52.5); eq('nuevo récord', L.newRecords(D3, D3.workouts[1]), ['Press']); eq('la primera vez no es récord', L.newRecords(D3, D3.workouts[0]), []);
+const P = L.buildPlan({ from: R, race: '2027-03-13', kind: 'hyrox', days: [0, 1, 2, 3, 4, 5, 6] }); eq('plan deja un día libre', Math.max(...Object.values(P.reduce((a, s) => (a[U.weekStart(s.date)] = (a[U.weekStart(s.date)] || 0) + 1, a), {}))) <= 6, true); eq('plan descansa la víspera', P.some(s => s.date >= '2027-03-12'), false); eq('plan no empieza en el pasado', P.every(s => s.date >= R), true); eq('plan tiene las tres fases', ['Base', 'Específico', 'Puesta a punto'].every(x => P.some(s => s.phase === x)), true);
+eq('prueba en 5 días, sin plan', L.buildPlan({ from: R, race: '2027-01-02', kind: 'hyrox', days: [0, 2] }), []); eq('recuperación baja sugiere aflojar', L.readiness({ recovery: 20 }).easy, true); eq('sin datos no opina', L.readiness(null), null);
+// Avisos
+const st = { budgets: [], stale: 10, mutedNotices: [], noticeLevel: 'normal' }, D4 = DB({ certs: [{ id: 'c', title: 'X', status: 'obtenida', expires: '2027-01-20' }], projects: [{ id: 'p', title: 'P', status: 'pausado', createdAt: ms('2026-01-01') }, { id: 'q', title: 'Q', status: 'activo', next: 'n', createdAt: ms('2026-12-01') }] });
+eq('avisa de certificación y proyecto parado, no del pausado', L.notices(D4, R, st).map(n => n.id), ['cex-c-2027-01-20', 'prj-q']); eq('silenciar grupo', L.notices(D4, R, { ...st, mutedNotices: ['trabajo'] }).length, 1); eq('posponer', L.notices({ ...D4, meta: [{ id: 'notices', list: [{ id: 'prj-q', until: '2027-01-10' }] }] }, R, st).length, 1);
+// iCalendar
+const ics = ['BEGIN:VCALENDAR', 'BEGIN:VEVENT', 'UID:1', 'DTSTART:20270701T080000Z', 'DTEND:20270701T090000Z', 'SUMMARY:Llamada\\, equipo', 'BEGIN:VALARM', 'SUMMARY:no', 'END:VALARM', 'END:VEVENT', 'BEGIN:VEVENT', 'UID:2', 'DTSTART;TZID=America/Chicago:20270110T090000', 'SUMMARY:Chicago', 'END:VEVENT', 'BEGIN:VEVENT', 'UID:3', 'DTSTART;VALUE=DATE:20270301', 'DTEND;VALUE=DATE:20270304', 'SUMMARY:Viaje lar', ' go', 'END:VEVENT', 'BEGIN:VEVENT', 'UID:4', 'DTSTART;TZID=Europe/Madrid:20270104T190000', 'RRULE:FREQ=WEEKLY;BYDAY=MO,WE;UNTIL=20270131T225959Z', 'EXDATE;TZID=Europe/Madrid:20270111T190000', 'SUMMARY:Clase', 'END:VEVENT', 'BEGIN:VEVENT', 'UID:5', 'STATUS:CANCELLED', 'DTSTART:20270101T100000Z', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n'), I = IO.parseICS(ics);
+eq('ics UTC a Madrid en verano', [I.events[0].time, I.events[0].endTime, I.events[0].title], ['10:00', '11:00', 'Llamada, equipo']); eq('ics Chicago a Madrid', I.events[1].time, '16:00'); eq('ics varios días y línea plegada', [I.events[2].endDate, I.events[2].title], ['2027-03-03', 'Viaje largo']); eq('ics serie de dos días', I.events.slice(3).map(e => [e.date, e.repeat, e.until]), [['2027-01-04', 'weekly', '2027-01-31'], ['2027-01-06', 'weekly', '2027-01-31']]); eq('ics excepción', L.occurs(I.events[3], '2027-01-01', '2027-02-28'), ['2027-01-04', '2027-01-18', '2027-01-25']); eq('ics cancelado omitido', I.skipped, 1);
+const back = IO.parseICS(IO.makeICS([{ id: 'x', title: 'Cena; con ñ, y más ' + 'á'.repeat(60), date: '2027-05-01', time: '21:00', endTime: '23:00', repeat: 'monthly' }], 0)).events[0]; eq('ics ida y vuelta', [back.title.length, back.date, back.time, back.repeat], [79, '2027-05-01', '21:00', 'monthly']);
+eq('líneas ics de 75 bytes', IO.makeICS([{ id: 'x', title: 'ñ'.repeat(200), date: R }]).split('\r\n').every(l => new TextEncoder().encode(l).length <= 75), true);
+// CSV
+const B = IO.parseBank('Cuenta;ES00\nFecha operación;Fecha valor;Concepto;Importe;Saldo\n02/12/2026;02/12/2026;"MERCADONA; MADRID";-45,30;1.000,00\n03/12/2026;03/12/2026;NOMINA;2.000,00;3.000,00\n02/12/2026;02/12/2026;CAFE;-1,50;9\n02/12/2026;02/12/2026;CAFE;-1,50;8\n;;;;'); eq('banco', B.rows.map(r => [r.date, r.type, r.amount, r.cat]), [['2026-12-02', 'gasto', 45.3, 'Supermercado'], ['2026-12-03', 'ingreso', 2000, ''], ['2026-12-02', 'gasto', 1.5, 'Restaurantes'], ['2026-12-02', 'gasto', 1.5, 'Restaurantes']]); eq('cargos idénticos no se confunden', new Set(B.rows.map(r => r.id)).size, 4);
+eq('whoop', IO.parseWhoop('Cycle start time,Cycle end time,Cycle timezone,Recovery score %,Resting heart rate (bpm),Heart rate variability (ms),Skin temp (celsius),Blood oxygen %,Day Strain,Energy burned (cal),Max HR (bpm),Average HR (bpm),Sleep onset,Wake onset,Sleep performance %,Respiratory rate (rpm),Asleep duration (min)\n2026-12-26 23:40:00,2026-12-27 23:10:00,UTC+01:00,67,52,88,33,96,12.4,2500,170,70,2026-12-26 23:40:00,2026-12-27 07:20:00,85,15,432'), [{ date: '2026-12-27', recovery: 67, rhr: 52, hrv: 88, strain: 12.4, sleep: 7.2 }]);
+let err = ''; try { IO.parseWhoop('a,b\n1,2'); } catch (e) { err = e.message.slice(0, 12); } eq('whoop ajeno da error claro', err, 'No reconozco');
+eq('logros confidenciales no se exportan', IO.winsMd([{ title: 'A', date: R, conf: true }, { title: 'B', date: R }]).includes('**A**'), false);
+// Datos externos
+eq('la IA no puede colar campos', sanitize('task', { title: 'x', due: 'mañana', prio: 9, malo: 1, status: 'todo', conf: 'si' }, U.readNum, U.isDate), { title: 'x', status: 'todo', conf: false });
+let e2 = ''; try { checkDump({ app: 'otra' }); } catch { e2 = 'ok'; } eq('copia ajena rechazada', e2, 'ok');
+// Privacidad de la IA
+const { allowed, context } = await import('../app/js/ai.js'), S5 = { lens: 'todo', aiFin: false, aiHealth: false }, D5 = DB({ tx: [{ id: 't', amount: 9, type: 'gasto', date: R, title: 'SECRETO' }], daily: [{ id: R, weight: 80 }], projects: [{ id: 'p', title: 'OCULTO', conf: true, status: 'activo', createdAt: 1 }, { id: 'v', title: 'Visible', status: 'activo', budget: 777, createdAt: ms(R) }], tasks: [t('SECRETA', { project: 'p' }), t('normal', {})], memory: [{ id: 'm', text: 'pesa SECRETO', area: 'cuerpo', kind: 'hecho' }], wins: [{ id: 'w', title: 'SECRETO', conf: true, date: R }], goals: [g({ title: 'SECRETO', area: 'dinero', mode: 'auto', auto: 'patrimonio' })] });
+const A5 = allowed(D5, S5); eq('finanzas y salud cerradas por defecto', [A5.tx.length, A5.daily.length, A5.memory.length, A5.goals.length, A5.wins.length], [0, 0, 0, 0, 0]); eq('lo que cuelga de algo confidencial no sale', A5.tasks.map(x => x.id), ['normal']); const C5 = context(D5, { ...S5, stale: 10, lens: 'todo' }, { date: R, time: '10:00' }); eq('el contexto no filtra secretos', /SECRET|OCULTO|777/.test(C5), false);
+// Google Calendar (eventos ficticios con la forma que devuelve el conector)
+const { normalise } = await import('../app/js/gcal.js'), N = (o, k = ['date', 'time', 'endTime']) => normalise({ id: 'x', status: 'confirmed', summary: 'Prueba', ...o }, 'cal').map(x => k.map(q => x[q]));
+eq('google: hora de otro huso a Madrid', N({ start: { dateTime: '2027-07-01T09:00:00-05:00' }, end: { dateTime: '2027-07-01T10:30:00-05:00' } }), [['2027-07-01', '16:00', '17:30']]);
+eq('google: un día completo no ocupa dos', N({ start: { date: '2027-01-01' }, end: { date: '2027-01-02' } }), [['2027-01-01', '', '']]);
+eq('google: varios días completos', N({ start: { date: '2027-01-30' }, end: { date: '2027-02-02' } }, ['date']), [['2027-01-30'], ['2027-01-31'], ['2027-02-01']]);
+eq('google: cruza la medianoche', N({ start: { dateTime: '2027-01-10T23:00:00+01:00' }, end: { dateTime: '2027-01-11T01:00:00+01:00' } }), [['2027-01-10', '23:00', ''], ['2027-01-11', '', '']]);
+eq('google: acaba justo a medianoche', N({ start: { dateTime: '2027-01-10T22:00:00+01:00' }, end: { dateTime: '2027-01-11T00:00:00+01:00' } }), [['2027-01-10', '22:00', '00:00']]);
+eq('google: rechazados, cancelados y rotos fuera', [N({ start: { date: R }, attendees: [{ self: true, responseStatus: 'declined' }] }), N({ status: 'cancelled', start: { date: R } }), N({}), normalise(null, 'c')], [[], [], [], []]);
+eq('google: sin título ni datos inventados', N({ summary: undefined, start: { date: R } }, ['title', 'place', 'url']), [['Sin título', '', '']]);
+const gi = (o = {}) => ({ ...normalise({ id: 's_20261228T170000Z', summary: 'Dentista', start: { dateTime: R + 'T18:00:00+01:00' }, end: { dateTime: R + 'T19:00:00+01:00' } }, 'c')[0], area: 'vida', ...o }), D6 = o => DB({ gcal: [gi()], ...o });
+eq('google: respeta el ámbito', ['todo', 'personal', 'trabajo'].map(l => L.agenda(D6(), R, R, l).length), [1, 1, 0]); eq('google: calendario de trabajo', L.agenda(DB({ gcal: [gi({ area: 'trabajo' })] }), R, R, 'personal').length, 0);
+eq('google: no duplica lo que ya está en Norte', L.agenda(D6({ events: [{ id: 'e', title: 'Dentista', date: R, time: '18:00' }] }), R, R).map(x => x.type), ['event']);
+eq('google: cuenta como compromiso', L.headline(D6(), { date: R, min: 600 }, 'todo').head, 'Un compromiso hoy, a las 18:00'); eq('google: lo marcado como libre no', L.headline(DB({ gcal: [gi({ free: true })] }), { date: R, min: 600 }, 'todo').head, 'Nada en la agenda');
+eq('google: una serie diaria ocupa un solo hueco en Próximamente', L.upcoming(DB({ gcal: ['2026-12-29', '2026-12-30'].map((d, i) => gi({ date: d, id: 's' + i })) }), R, 'todo').length, 1);
+const G6 = context(D6(), { ...S5, stale: 10, gcal: { on: true } }, { date: R, time: '10:00' }); eq('google: el asistente no recibe eventos y lo sabe', [allowed(D6(), { ...S5, aiFin: true, aiHealth: true }).gcal.length, /Dentista/.test(G6), /NO recibes/.test(G6)], [0, false, true]);
+(await import('./v2.js')).run(eq, near, DB, gi);
+await (await import('./v3.js')).run(eq);
+await (await import('./v4.js')).run(eq);
+(await import('./v5.js')).run(eq, DB); (await import('./v6.js')).run(eq, DB);
+document.getElementById('o').textContent =`${out.length} pruebas, ${bad} fallos\n\n` + out.join('\n'); document.title = `${bad} fallos de ${out.length}`;
+</script>
