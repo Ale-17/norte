@@ -36,7 +36,8 @@ export function plan(db, now, st, lens = 'todo') {
     const o = { k: 'task', title: r.t.title, t: r.t, why: r.why, top: true, dur: r.t.dur || null }; m == null ? later.push(o) : out.push({ ...o, m, e: r.t.dur ? m + r.t.dur : null, proposed: true });
   }
   if (work) out.push({ k: 'work', m: work.a, e: work.b, title: 'Jornada', sub: `hasta las ${st.workTo}` });
-  out.sort((a, b) => (a.m ?? 1e4) - (b.m ?? 1e4) || (a.k === 'work' ? -1 : 1));
+  const at = x => x.m ?? (['trained', 'meal'].includes(x.k) ? -1 : 1e4);           // lo hecho sin hora va delante, nunca a las 00:00
+  out.sort((a, b) => at(a) - at(b) || (a.k === 'work' ? -1 : 1));
   return { items: out, later, fixed: top.fixed, work };
 }
 

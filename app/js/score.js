@@ -1,58 +1,67 @@
-// Puntuación del día: mitad comida, mitad entreno, de 0 a 100. Reglas puras y visibles.
-// Hoy los puntos se suman según avanza el día. Un día pasado con comidas sin anotar se queda sin nota: no se inventa.
-// Cuidado: comer de menos resta igual que comer de más, el descanso merecido puntúa y entrenar agotado no suma más.
-import { addDays, sum, num } from './util.js';
-import * as B from './balance.js';
+// Nota del día: 40 % comida, 40 % entreno y 20 % sueño. Reglas puras y visibles; nada más interviene.
+// Norte propone lo que sale de los registros y la persona lo confirma. Lo que no se sabe queda pendiente: nunca vale cero.
+// No puntúan las calorías, el peso, los minutos, el esfuerzo de WHOOP ni la recuperación.
+import { addDays, sum, num, plural } from './util.js';
+import * as F from './food.js';
 
-const cut = v => Math.max(0, Math.min(1, v));
-export const band = n => n == null ? 'no' : n >= 85 ? 'top' : n >= 70 ? 'alto' : n >= 50 ? 'medio' : 'bajo';
-export const WORD = { top: 'Día redondo', alto: 'Muy buen día', medio: 'Buen día', bajo: 'Día flojo', no: 'Sin nota' };
-const LIVE = { top: 'Día redondo', alto: 'Vas muy bien', medio: 'Vas bien', bajo: 'En marcha', no: 'Sin nota' };
-/** Proteína de referencia: la que eligió el usuario o 1,6 g por kilo si ha dado su peso. */
-export const protRef = (st, kg) => st.protGoal || (kg > 0 ? Math.round(kg * 1.6 / 5) * 5 : null);
-const close = P => { const m = sum(P, p => p.max); return m ? Math.round(sum(P, p => p.got) / m * 100) : null; };   // lo que no se puede medir no cuenta
+export const VER = 2, PART = { c: 40, t: 40, s: 20 };
+/** Factores: clave, nombre, peso y palabras para 0, 50, 75 y 100. */
+export const FACT = {
+  c: [['c1', 'Equilibrio', 35, ['No', 'A medias', 'Bien', 'Muy bien']], ['c2', 'Variedad', 25, ['No', 'Poca', 'Bastante', 'Mucha']], ['c3', 'Suficiente para hoy', 25, ['No', 'A medias', 'Casi', 'Sí']], ['c4', 'En conjunto', 15, ['Mal', 'Regular', 'Bien', 'Muy bien']]],
+  t: [['t1', 'Lo que tocaba', 45, ['No', 'A medias', 'Casi', 'Todo']], ['t2', 'Cómo ha salido', 35, ['Mal', 'Regular', 'Bien', 'Muy bien']], ['t3', 'Esfuerzo adecuado', 20, ['No', 'Regular', 'Casi', 'Justo']]],
+  s: [['s1', 'Duración', 45, ['Nada', 'Corta', 'Casi', 'Suficiente']], ['s2', 'Calidad', 25, ['Mala', 'Regular', 'Buena', 'Muy buena']], ['s3', 'Horario regular', 15, ['No', 'Regular', 'Bastante', 'Sí']], ['s4', 'Al despertar', 15, ['Fatal', 'Regular', 'Bien', 'Como nuevo']]]
+};
+export const LEVEL = [0, 50, 75, 100];
+const fix = v => Math.round(v * 1e4) / 1e4, avg = L => L.length ? fix(sum(L, x => x) / L.length) : null;
+/** Se redondea solo al mostrar, y el medio punto sube. */
+export const show = v => v == null ? null : Math.floor(fix(v) + .5);
+export const band = v => v == null ? 'no' : show(v) >= 90 ? 'top' : show(v) >= 75 ? 'alto' : show(v) >= 60 ? 'medio' : 'bajo';
+export const WORD = { top: 'Muy bien', alto: 'Bien', medio: 'Con margen', bajo: 'Por revisar', no: 'Pendiente' };
+export const whole = (k, v) => FACT[k].every(([f]) => v[f] != null) ? fix(sum(FACT[k], ([f, , w]) => w * v[f]) / 100) : null;
+const part = (k, v) => fix(sum(FACT[k], ([f, , w]) => w * (v[f] ?? 0)) / 100);
+export const total = (c, t, s) => c == null || t == null || s == null ? null : fix((c * PART.c + t * PART.t + s * PART.s) / 100);
 
-function food(A, st) {
-  const T = A.food, P = [], pr = protRef(st, A.kg); if (!T.n) return { score: null, parts: [] };
-  if (A.target && T.kcal != null) { const r = T.kcal / A.target, off = Math.abs(r - 1), v = !A.closed && r <= 1.1 ? cut(r / .9) : off <= .1 ? 1 : cut(1 - (off - .1) / .4); P.push({ k: 'energia', name: 'Energía', max: 35, got: 35 * v, text: `${num(T.kcal, 0)} de ${num(A.target, 0)} kcal` }); }
-  if (pr && T.prot != null) P.push({ k: 'proteina', name: 'Proteína', max: 25, got: 25 * cut(T.prot / pr / .95), text: `${num(T.prot, 0)} de ${num(pr, 0)} g` });
-  if (T.q != null) P.push({ k: 'calidad', name: 'Calidad', max: 25, got: 25 * cut((T.q - 1) / 3) * (A.closed ? 1 : cut(T.n / 3)), text: T.q >= 3.5 ? 'Alta' : T.q >= 2.5 ? 'Media' : 'Baja' });
-  P.push({ k: 'verdura', name: 'Verdura y fruta', max: 15, got: 15 * cut(T.veg / 2), text: `${T.veg} de 2` });
-  return { score: A.state === 'faltan' ? null : close(P), parts: P };
+/* ---------- Lo que proponen los registros ---------- */
+function eaten(meals, d) {
+  const T = F.day(meals, d), main = T.list.filter(m => m.type !== 'snack'), M = main.length ? main : T.list, known = M.filter(m => m.tags?.length || m.items?.length), H = m => [m.tags?.includes('proteina'), m.tags?.includes('verdura'), m.tags?.includes('integral') || m.carb >= 15].filter(Boolean).length, g = new Set(T.list.flatMap(m => [...(m.tags || []).filter(t => ['proteina', 'verdura', 'integral', 'grasa'].includes(t)), ...(m.carb >= 15 ? ['energia'] : [])])).size;
+  return { T, v: { c1: known.length ? avg(known.map(m => [50, 50, 75, 100][H(m)])) : null, c2: g ? g >= 4 ? 100 : g >= 2 ? 75 : 50 : null, c4: T.q == null ? null : T.q >= 3.5 ? 100 : T.q >= 2.5 ? 75 : 50 }, text: { c1: known.length ? plural(known.length, 'comida', 'comidas') : '', c2: g ? plural(g, 'grupo', 'grupos') : '', c4: T.q != null ? 'Según lo anotado' : '' } };
 }
-const trained = (db, d) => db.workouts.some(w => w.state === 'done' && w.date === d);
-function train(db, st, A) {
-  const d = A.d, W = A.works.map(x => x.w), n7 = [0, 1, 2, 3, 4, 5, 6].filter(i => trained(db, addDays(d, -i))).length, G = st.wkGoal || null, day = db.daily.find(x => x.id === d), tired = day?.recovery != null && day.recovery < 34;
-  let run = 0; while (run < 14 && trained(db, addDays(d, -run - 1))) run++;
-  const planned = db.sessions.some(s => s.date === d && s.kind === 'descanso'), earned = tired || run >= 1 || trained(db, addDays(d, -2)) || (G && n7 >= G);
-  const rest = planned && earned || tired || run >= 6 || (G && n7 >= G && !W.length) ? 100 : planned ? 60 : !A.isToday && run >= 1 ? 70 : null;
-  if (!W.length) {
-    if (rest != null) return { score: rest, rest: true, stop: tired || run >= 6, parts: [{ k: 'descanso', name: 'Descanso', max: 100, got: rest, text: tired ? 'Recuperación baja' : run >= 6 ? `${run} días seguidos` : planned ? 'Elegido' : 'Entrenaste ayer' }], n7 };
-    return { score: A.isToday ? 0 : Math.round(cut(n7 / (G || 3)) * 40), parts: [{ k: 'entrenar', name: 'Entreno', max: 100, got: A.isToday ? 0 : cut(n7 / (G || 3)) * 40, text: A.isToday ? 'Pendiente' : 'Sin entrenar' }], n7 };
-  }
-  const min = A.min || sum(W, w => (w.ex || []).reduce((a, e) => a + (e.sets || []).filter(s => s.d).length, 0)) * 3, hard = W.some(w => w.rpe >= 8 || w.strain >= 14), P = [{ k: 'entrenar', name: 'Entreno', max: 60, got: 60, text: 'Hecho' }];
-  P.push({ k: 'duracion', name: 'Duración', max: G ? 25 : 40, got: (G ? 25 : 40) * cut(min / 45), text: min ? `${num(min, 0)} min` : 'Sin anotar' }); if (G) P.push({ k: 'ritmo', name: 'Esta semana', max: 15, got: 15 * cut(n7 / G), text: `${n7} de ${G} días` });
-  let s = close(P); if ((tired && hard) || run >= 6) { P.push({ k: 'exceso', name: run >= 6 ? 'Sin descanso' : 'Recuperación baja', max: 0, got: -15, text: run >= 6 ? `${run + 1} días seguidos` : `${num(day.recovery, 0)} %` }); s = Math.max(0, s - 15); }
-  return { score: s, parts: P, stop: tired || run >= 6, n7 };
+/** Fracción de series hechas, si el entreno llevaba series. Pasarse no suma. */
+export function done(w) { const S = (w.ex || []).flatMap(e => e.sets || []), n = S.filter(s => s.d).length; return S.length ? { n, of: S.length, v: n >= S.length ? 100 : n / S.length >= .75 ? 75 : n ? 50 : null } : null; }
+function trained(db, rec, d) {
+  const W = db.workouts.filter(w => w.state === 'done' && w.date === d), P = db.sessions.filter(s => s.date === d && s.kind !== 'descanso'), own = new Set(), is = (p, w) => w.session === p.id || p.done === w.id;
+  for (const p of P) { const w = W.find(w => is(p, w) && !own.has(w.id)); if (w) own.add(w.id); }
+  let open = P.filter(p => !W.some(w => is(p, w))); for (const w of W) if (open.length && !own.has(w.id)) { own.add(w.id); open = open.slice(1); }   // hacer otra cosa también es cumplir el día
+  const L = W.map(w => { const x = done(w), r = rec?.w?.[w.id] || {}, v = { t1: r.t1 ?? x?.v ?? null, t2: r.t2 ?? null, t3: r.t3 ?? null }; return { w, v, mine: r, text: { t1: x ? `${x.n} de ${plural(x.of, 'serie', 'series')}` : '' }, extra: P.length > 0 && !own.has(w.id), score: whole('t', v), part: part('t', v) }; });
+  const rest = !W.length ? rec?.rest || (db.sessions.some(s => s.date === d && s.kind === 'descanso') ? 'plan' : null) : null, base = L.filter(x => !x.extra), skip = W.length ? open : P, gap = skip.length > 0 && !rec?.rest && !rest;
+  const val = !W.length ? { plan: 100, adapt: 100, no: 0 }[rest] ?? null : gap || base.some(x => x.score == null) ? null : avg([...base.map(x => x.score), ...(rec?.rest === 'no' ? skip.map(() => 0) : [])]);
+  return { list: L, planned: P, skip, rest, isRest: rest === 'plan' || rest === 'adapt', v: val, part: val ?? avg(base.map(x => x.part)) ?? 0, quality: avg(L.map(x => x.score).filter(x => x != null)), n: W.length, rated: L.filter(x => x.score != null).length };
 }
-/** Nota del día con sus dos mitades, cómo se reparten los puntos y lo que más sumaría ahora. */
-export function score(db, st, d, now) {
-  const A = B.analyse(db, st, d, now), F = food(A, st), T = train(db, st, A), open = A.isToday, total = open ? A.food.n || A.works.length || T.rest ? Math.round(((F.score || 0) + (T.score || 0)) / 2) : null : F.score == null ? null : Math.round((F.score + T.score) / 2);
-  const up = [], half = p => Math.round((p.max - p.got) / sum(F.parts, x => x.max) * 50), part = k => F.parts.find(p => p.k === k), add = (pts, icon, text, act) => pts >= 3 && up.push({ pts, icon, text, act });
-  if (open || F.score == null) {
-    if (!A.food.n) add(50, 'food', open ? 'Anota tus comidas' : 'Anota lo que comiste', ['diameal', d]);
-    else {
-      const e = part('energia'), p = part('proteina'), v = part('verdura'), pr = protRef(st, A.kg);
-      if (p && !A.closed) add(half(p), 'food', `${num(Math.max(0, pr - A.food.prot), 0)} g de proteína`, ['diameal', d]); if (v && !A.closed) add(half(v), 'heart', A.food.veg ? 'Una ración más de verdura' : 'Verdura o fruta', ['diameal', d]); if (e && !A.closed && A.food.kcal < A.target * .9) add(half(e), 'bolt', `Quedan ${num(A.left, 0)} kcal`, ['diameal', d]);
-      if (A.state === 'faltan') add(25, 'food', 'Completa las comidas', ['diameal', d]);
-    }
-  }
-  if (open && !A.works.length && !T.rest) { const s = db.sessions.find(x => x.date === d && !x.done && x.kind !== 'descanso'); add(50, 'gym', s ? s.title : 'Entrena', s ? ['startses', s.id] : ['train', '']); }
-  return { d, open, total, band: band(total), word: (open ? LIVE : WORD)[band(total)], food: F, train: T, A, up: up.sort((a, b) => b.pts - a.pts).slice(0, 3), stop: T.stop && !A.works.length };
+function slept(day, rec) {
+  const m = rec?.f || {}, w = day?.sleep > 0 && day.need > 0, v = { s1: m.s1 ?? (w ? fix(Math.min(100, day.sleep / day.need * 100)) : null), s2: m.s2 ?? day?.eff ?? null, s3: m.s3 ?? day?.cons ?? null, s4: m.s4 ?? null };
+  return { v, live: m.s1 == null && w || m.s2 == null && day?.eff != null || m.s3 == null && day?.cons != null, text: { s1: day?.sleep > 0 ? `${num(day.sleep)} h${day.need > 0 ? ` de ${num(day.need)} h` : ''}` : '', s2: day?.eff != null ? 'WHOOP' : '', s3: day?.cons != null ? 'WHOOP' : '' } };
 }
-/** Varios días seguidos, media y racha de días con 70 o más. Hoy solo cuenta para la racha cuando ya llega. */
-export function run(db, st, ref, now, n = 7) {
-  const D = Array.from({ length: n }, (_, i) => score(db, st, addDays(ref, i - n + 1), now)), ok = D.filter(x => x.total != null && !x.open); let streak = 0;
-  for (let i = n - 1; i >= 0; i--) { if (D[i].total >= 70) streak++; else if (!(D[i].open)) break; }
-  return { days: D, n: ok.length, avg: ok.length ? Math.round(sum(ok, x => x.total) / ok.length) : null, streak };
+/** Un día entero. `rec` es lo que la persona ha confirmado; sin cerrar, la nota sigue pendiente. */
+export function score(db, st, d, now, rec = (db.scores || []).find(x => x.id === d)) {
+  const E = eaten(db.meals || [], d), m = rec?.f || {}, cv = { c1: m.c1 ?? E.v.c1, c2: m.c2 ?? E.v.c2, c3: m.c3 ?? null, c4: m.c4 ?? E.v.c4 }, T = trained(db, rec, d), S = slept(db.daily.find(x => x.id === d), rec), closed = !!rec?.closed;
+  const c = { v: whole('c', cv), f: cv, text: E.text, part: part('c', cv), T: E.T }, s = { v: whole('s', S.v), f: S.v, text: S.text, part: part('s', S.v), live: S.live }, t = { ...T };
+  // El sueño leído de WHOOP no se guarda: si ahora no está, vale el resultado que se confirmó al cerrar.
+  const newer = closed && (t.v == null || c.v == null); if (closed) for (const [x, k] of [[c, 'C'], [t, 'T'], [s, 'S']]) if (x.v == null && rec[k] != null) { x.v = rec[k]; x.part = rec[k]; }
+  const all = total(c.v, t.v, s.v), miss = [c.v == null && 'comida', t.v == null && 'entreno', s.v == null && 'sueño'].filter(Boolean), tot = closed ? all : null;
+  return { d, open: d === now.date, closed, newer, ready: all, total: tot, band: band(tot), word: WORD[band(tot)], miss, c, t, s, any: E.T.n > 0 || T.n > 0 || T.rest != null || Object.values(s.f).some(v => v != null) };
 }
+/** Lo que se guarda al confirmar: las respuestas y los resultados, no las cifras de WHOOP. */
+export function seal(X, rec, at) {
+  const f = { ...(rec.f || {}) }; for (const k of ['c1', 'c2', 'c4']) if (X.c.f[k] != null) f[k] = X.c.f[k];
+  const w = Object.fromEntries(X.t.list.map(x => [x.w.id, Object.fromEntries(Object.entries(x.v).filter(e => e[1] != null))])), out = { date: X.d, v: VER, f, w, rest: rec.rest || (X.t.rest === 'plan' ? 'plan' : ''), C: X.c.v, T: X.t.v, S: X.s.v };
+  return X.ready == null ? { ...out, closed: 0 } : { ...out, N: X.ready, closed: at };
+}
+
+/* ---------- Semana, mes y comparación: siempre con los mismos días cerrados ---------- */
+export function period(db, st, a, b, now) {
+  const D = []; for (let d = a; d <= b; d = addDays(d, 1)) D.push(d > now.date ? { d, fut: true, band: 'no' } : score(db, st, d, now));
+  const past = D.filter(x => !x.fut && (!x.open || x.closed)), ok = past.filter(x => x.total != null), m = f => avg(ok.map(f)), seen = D.filter(x => !x.fut), Q = seen.flatMap(x => x.t.list.map(y => y.score)).filter(v => v != null);
+  return { days: D, ok: ok.length, of: past.length, running: b >= now.date, total: m(x => x.total), c: m(x => x.c.v), t: m(x => x.t.v), s: m(x => x.s.v), sessions: sum(seen, x => x.t.n), rated: Q.length, quality: avg(Q), rests: seen.filter(x => x.t.isRest).length };
+}
+/** Diferencia en puntos. Con menos del 70 % de los días cerrados en alguno no hay conclusión. */
+export const versus = (x, y) => [x, y].every(p => p.of > 0 && p.ok / p.of >= .7) ? Object.fromEntries(['total', 'c', 't', 's'].map(k => [k, fix(x[k] - y[k])])) : null;

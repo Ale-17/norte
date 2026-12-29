@@ -1,6 +1,6 @@
 # Norte: arquitectura
 
-Estado: versión 3.1. Las secciones 1 a 7 describen la base, pensada para vivir dentro de Claude; las últimas, el rediseño y la app propia, que es la versión principal.
+Estado: versión 3.2. Las secciones 1 a 7 describen la base, pensada para vivir dentro de Claude; las últimas, el rediseño y la app propia, que es la versión principal.
 
 ## 1. Decisión de plataforma
 
@@ -166,7 +166,7 @@ Norte también funciona fuera de Claude como app instalable. `python construir.p
 
 ## 3.1: nota del día, gastos y Google
 
-- `score.js`: nota de 0 a 100, mitad comida y mitad entreno. Comida: energía 35, proteína 25, calidad 25, verdura 15. Entreno: entrenar 60, duración 25 y ritmo 15 si hay objetivo semanal. Comer de menos resta igual que comer de más. Con recuperación baja o seis días seguidos, descansar da 100 y entrenar resta 15.
+- `legacy.js` (nota usada hasta la 3.2, solo para días anteriores): de 0 a 100, mitad comida y mitad entreno. Comida: energía 35, proteína 25, calidad 25, verdura 15. Entreno: entrenar 60, duración 25 y ritmo 15 si hay objetivo semanal. Comer de menos resta igual que comer de más. Con recuperación baja o seis días seguidos, descansar da 100 y entrenar resta 15.
 - `money.js`: `budget().hoy` es lo que queda por gastar hoy; `cover()` mueve dinero entre categorías solo ese mes. La sección no pide ingresos.
 - `movil_src/google.js`: Gmail y Calendar en solo lectura, con el ID de cliente del usuario (ajuste `gid`). Cada pase dura una hora y no se guarda en la base de datos. Con servidor propio, `/google` guarda allí el permiso duradero, cifrado, y `/google/pase` entrega pases nuevos sin tocar nada (`localStorage` `norte:google`). El correo y los eventos van de Google al móvil, sin pasar por el servidor.
 - Estilos: el bloque 3.1 va al final de `app.css`.
@@ -175,3 +175,15 @@ Norte también funciona fuera de Claude como app instalable. `python construir.p
 
 - `AIMS` (`food.js`) define los objetivos: cada uno ajusta el gasto del día y la proteína por kilo. Comida y Mi día usan la misma cifra, `analyse().target`; con `gFix` manda la que escribe la persona. `macros()` reparte y `ideas()` elige de `MENU` lo que mejor cubre lo que queda.
 - `subMonth()` (`money.js`) da los cobros reales de un mes: los anotados y los previstos. Una suscripción anual cuenta entera en el mes en que se cobra; la media mensual es solo informativa.
+
+## 3.2: nota de tres pilares, cuaderno y fiabilidad
+
+- `score.js`: N = 0,40 comida + 0,40 entreno + 0,20 sueño. Pesos por factor en `FACT`. Los registros proponen y la persona confirma; con algo sin contestar la nota queda pendiente. No puntúan calorías, peso, minutos, esfuerzo de WHOOP, recuperación, tareas ni dinero. Se redondea solo al mostrar.
+- Entreno: media de las sesiones previstas; una extra se enseña pero no sube la media. El descanso previsto o adaptado vale 100 y no cuenta como sesión. No entrenar solo vale 0 si se confirma.
+- Colección `scores` (id = fecha): respuestas y resultado de cada pilar. Las cifras de sueño de WHOOP no se guardan; si están en memoria la nota se recalcula y, si no, vale el resultado confirmado. `scores` y `notes` nunca van a la IA.
+- `period()` da semana y mes solo con días cerrados; hoy abierto y el futuro no cuentan como ausentes. `versus()` calla si alguno de los periodos tiene menos del 70 % de días cerrados.
+- Los días anteriores a la primera nota cerrada enseñan la nota antigua en contorno, fuera de las medias.
+- `notebook.js` lee rutinas escritas o pegadas sin IA y sin inventar cifras. Cada uso crea un entreno propio (`workout.note`), así que cambiar la nota no altera los anteriores. `forWhoop()` escribe solo lo hecho. Copiar no equivale a registrar en WHOOP.
+- Hoy: todos los bloques siguen `settings.hoy` (`hoyV` 5); solo un entreno en curso se adelanta.
+- `toMin()` devuelve `null` sin hora. `norte:gone` recuerda lo borrado para que una copia antigua no lo devuelva sin pedirlo.
+- Compartir desde otra app entra por POST en el service worker y no sale del teléfono: una rutina va al cuaderno y lo demás a Apuntar.

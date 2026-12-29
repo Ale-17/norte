@@ -66,6 +66,7 @@
     boot(act) {
       const q = new URLSearchParams(location.search), a = q.get('a'), t = [q.get('titulo'), q.get('texto'), q.get('enlace')].filter(Boolean).join(' ').trim();
       if (location.search) history.replaceState(null, '', './' + location.hash);
+      if (q.has('compartido')) return caches.open('compartido').then(async c => { const r = await c.match('texto'); await c.delete('texto'); const x = r && await r.text(); if (x) act.shared(x); }).catch(e => console.error('Compartir', e));
       if (t) act.capture(t.slice(0, 2000)); else ({ gasto: () => act.gasto(), comida: () => act.meal(''), entreno: () => act.train(), apuntar: () => act.capture('') })[a]?.();
     }
   };

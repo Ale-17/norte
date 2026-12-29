@@ -17,7 +17,7 @@ atajo = lambda n, a: {'name': n, 'url': f'./?app&a={a}', 'icons': [{'src': 'icon
     'start_url': './?app', 'scope': './', 'display': 'standalone', 'orientation': 'portrait', 'background_color': '#0b1236', 'theme_color': '#0b1236', 'categories': ['lifestyle', 'productivity'],
     'icons': [ico('norte-192', 192, 'any'), ico('norte-512', 512, 'any'), ico('recorte-192', 192, 'maskable'), ico('recorte-512', 512, 'maskable'), ico('mono-512', 512, 'monochrome')],
     'shortcuts': [atajo('Gasto', 'gasto'), atajo('Comida', 'comida'), atajo('Entreno', 'entreno'), atajo('Apuntar', 'apuntar')],
-    'share_target': {'action': './', 'method': 'GET', 'enctype': 'application/x-www-form-urlencoded', 'params': {'title': 'titulo', 'text': 'texto', 'url': 'enlace'}},
+    'share_target': {'action': './compartir', 'method': 'POST', 'enctype': 'multipart/form-data', 'params': {'title': 'titulo', 'text': 'texto', 'url': 'enlace'}},
 }, ensure_ascii=False, indent=1), 'utf8', newline='\n')
 
 p = O / 'index.html'

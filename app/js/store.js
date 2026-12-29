@@ -5,7 +5,7 @@
 import { uid } from './util.js';
 
 export const COLS = ['tasks', 'inbox', 'events', 'goals', 'projects', 'workouts', 'routines', 'sessions', 'daily', 'meals', 'tx', 'accounts',
-  'subs', 'homes', 'trips', 'wishes', 'gifts', 'certs', 'wins', 'memory', 'proposals', 'reviews', 'photos', 'meta'];
+  'subs', 'homes', 'trips', 'wishes', 'gifts', 'certs', 'wins', 'memory', 'proposals', 'reviews', 'photos', 'scores', 'notes', 'meta'];
 
 const KEY = 'norte:';
 const ls = {
@@ -37,12 +37,17 @@ export const all = c => [...data[c].values()];
 export const get = (c, id) => data[c].get(id) || null;
 export const DEFAULTS = {
   lens: 'todo', theme: 'auto', dayStart: '07:00', dayEnd: '23:30',
-  hoy: ['pulso', 'plan', 'correo', 'atencion', 'proximo', 'accesos'], hoyV: 0,
+  hoy: ['pulso', 'dinero', 'atajos', 'ahora', 'plan', 'correo', 'atencion', 'proximo', 'accesos'], hoyV: 0,
   hidden: [], quietFrom: '22:00', quietTo: '08:00', noticeLevel: 'normal', mutedNotices: [],
   aiFin: false, aiHealth: false, aiLimit: 150, aiUse: '', aiCount: 0, budgets: [], stale: 10, restMin: 1, gcal: { on: false, cals: [] },
   mail: { on: false, area: 'vida' }, aiCal: false, aiMail: false, autoBrief: false, full: false, bakAt: '', setup: false, workFrom: '', workTo: '', workDays: [0, 1, 2, 3, 4], trainAt: '', mealAt: {}, gFix: false, kcalGoal: null, protGoal: null, mBudget: null, budgetLog: [], myCats: []
 };
-export const settings = () => { const s = { ...DEFAULTS, ...(get('meta', 'settings') || {}) }; if (s.hoyV === 3) s.hoy = [...s.hoy.slice(0, 1), 'accesos', ...s.hoy.slice(1)]; else if (s.hoyV !== 4) s.hoy = DEFAULTS.hoy; return s; };   // hoyV 4: añade los accesos y respeta el orden elegido en la 3
+/** hoyV 5: cada bloque de Hoy se ordena por separado. Lo elegido en versiones anteriores se conserva. */
+export function hoyOf(s) {
+  if (s.hoyV === 5) return s.hoy; if (s.hoyV !== 3 && s.hoyV !== 4) return DEFAULTS.hoy;
+  const o = s.hoyV === 3 ? [...s.hoy.slice(0, 1), 'accesos', ...s.hoy.slice(1)] : s.hoy; return o.includes('pulso') ? ['pulso', 'dinero', 'atajos', 'ahora', ...o.filter(k => k !== 'pulso')] : ['ahora', ...o];
+}
+export const settings = () => { const s = { ...DEFAULTS, ...(get('meta', 'settings') || {}) }; s.hoy = hoyOf(s); return s; };
 
 /* ---------- Escritura ---------- */
 const mirrorT = {};
@@ -63,17 +68,23 @@ function enqueue(op) {
 const saveOutbox = () => ls.set('outbox', outbox.map(({ busy, ...o }) => o));
 const clean = d => JSON.parse(JSON.stringify(d, (k, v) => v === undefined || (typeof v === 'number' && !isFinite(v)) ? null : v));
 
+/* Lo borrado se recuerda para que una copia antigua no lo devuelva sin preguntar. */
+let gone = ls.get('gone') || {};
+const bury = (c, id) => { gone[c + '/' + id] = Date.now(); const k = Object.keys(gone); if (k.length > 3000) for (const x of k.slice(0, k.length - 3000)) delete gone[x]; ls.set('gone', gone); };
+const back = (c, id) => { if (gone[c + '/' + id]) { delete gone[c + '/' + id]; ls.set('gone', gone); } };
+export const buried = list => list.filter(([c, d]) => !get(c, d.id) && gone[c + '/' + d.id] >= (d.updatedAt || 0)).length;
+
 export function put(c, id, d) {
   id = id || uid();
   const now = Date.now(), prev = data[c].get(id);
   const doc = { ...clean(d), id, createdAt: d.createdAt || prev?.createdAt || now, updatedAt: now };
-  data[c].set(id, doc); mirror(c); enqueue({ col: c, id, op: 'set', data: doc }); emit();
+  back(c, id); data[c].set(id, doc); mirror(c); enqueue({ col: c, id, op: 'set', data: doc }); emit();
   return doc;
 }
 /** Guarda muchos documentos de una vez: una sola escritura de la cola local. */
 export function putMany(list) {
   const now = Date.now(), ids = new Set(list.map(([c, id]) => c + '/' + id)); outbox = outbox.filter(o => o.busy || !ids.has(o.col + '/' + o.id));
-  for (const [c, id, d] of list) { const doc = { ...clean(d), id, createdAt: d.createdAt || data[c].get(id)?.createdAt || now, updatedAt: now }; data[c].set(id, doc); mirror(c); outbox.push({ col: c, id, op: 'set', data: doc, n: ++seq }); }
+  for (const [c, id, d] of list) { const doc = { ...clean(d), id, createdAt: d.createdAt || data[c].get(id)?.createdAt || now, updatedAt: now }; back(c, id); data[c].set(id, doc); mirror(c); outbox.push({ col: c, id, op: 'set', data: doc, n: ++seq }); }
   saveOutbox(); flush(); emit();
 }
 export function patch(c, id, d) {
@@ -86,7 +97,7 @@ export function patch(c, id, d) {
 export function del(c, id) {
   const prev = data[c].get(id);
   if (!prev) return null;
-  data[c].delete(id); mirror(c); enqueue({ col: c, id, op: 'delete' }); emit();
+  bury(c, id); data[c].delete(id); mirror(c); enqueue({ col: c, id, op: 'delete' }); emit();
   return prev;
 }
 export const setSettings = d => patch('meta', 'settings', d);
@@ -180,14 +191,9 @@ export function checkDump(o) {
     if (d && typeof d === 'object' && /^[\w.~:@+-]{1,120}$/.test(d.id || '')) list.push([c, d]);
   return list;
 }
-/** Fusiona una copia: gana la versión más reciente de cada elemento y nunca borra nada. */
-export function restore(list) {
-  let n = 0;
-  for (const [c, d] of list) {
-    const cur = get(c, d.id);
-    if (cur && (cur.updatedAt || 0) >= (d.updatedAt || 0)) continue;
-    put(c, d.id, d); n++;
-  }
-  return n;
+/** Fusiona una copia: gana la versión más reciente de cada elemento y nunca borra nada. Lo borrado después solo vuelve con `all`. */
+export function restore(list, all = false) {
+  const L = list.filter(([c, d]) => { const cur = get(c, d.id); return cur ? (cur.updatedAt || 0) < (d.updatedAt || 0) : all || !(gone[c + '/' + d.id] >= (d.updatedAt || 0)); });
+  if (L.length) putMany(L.map(([c, d]) => [c, d.id, d])); return L.length;
 }
 export function wipeLocal() { for (const c of COLS) ls.del('c:' + c); }

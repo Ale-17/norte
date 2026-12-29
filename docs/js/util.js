@@ -35,7 +35,8 @@ export const weekStart = s => addDays(s, -dow(s));
 export const ym = s => s.slice(0, 7);
 export const monthEnd = s => addDays(addMonths(ym(s) + '-01', 1), -1);
 export const isDate = s => /^\d{4}-\d{2}-\d{2}$/.test(s || '') && S(U(s)) === s;
-export const toMin = t => { const [a, b] = String(t || '').split(':').map(Number); return isNaN(a) ? null : a * 60 + (b || 0); };
+/** Minutos desde medianoche. Sin hora devuelve null: no saberla no es lo mismo que las 00:00. */
+export const toMin = t => { const m = /^(\d{1,2}):(\d{2})/.exec(t || ''); return m ? m[1] * 60 + +m[2] : null; };
 export const toTime = m => `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(Math.round(m % 60)).padStart(2, '0')}`;
 
 export const DAYS = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'];

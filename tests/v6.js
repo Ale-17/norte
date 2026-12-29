@@ -1,7 +1,7 @@
 // Pruebas de la 3.1: nota del día y presupuesto solo con gastos. Todos los datos son ficticios.
 import * as L from '../app/js/logic.js';
 import * as M from '../app/js/money.js';
-import * as Q from '../app/js/score.js';
+import * as Q from '../app/js/legacy.js';
 import { addDays } from '../app/js/util.js';
 
 const R = '2026-12-28', NIGHT = { date: R, min: 1400, time: '23:20' }, NOON = { date: R, min: 900, time: '15:00' }, MORN = { date: R, min: 480, time: '08:00' };

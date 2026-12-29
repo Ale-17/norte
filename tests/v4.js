@@ -42,7 +42,7 @@ export async function run(eq) {
     eq('mcp: basura', [(await hit('/mcp', { method: 'POST', headers: { authorization: 'Bearer ' + KEY }, body: '{' })).status, (await hit('/mcp', { method: 'POST', headers: { authorization: 'Bearer ' + KEY }, body: '[]' })).status], [400, 400]);
     // Lectura
     w.data = sample(30); let r = await read(); const x = r.structuredContent;
-    eq('lectura: un día completo', x.days.find(q => q.date === day(1)), { date: day(1), recovery: 54, rhr: 53, hrv: 71, strain: 9.7, sleep: 7.2, sleepPerf: 81, deep: 1.5, rem: 1.7 });
+    eq('lectura: un día completo', x.days.find(q => q.date === day(1)), { date: day(1), recovery: 54, rhr: 53, hrv: 71, strain: 9.7, sleep: 7.2, sleepPerf: 81, deep: 1.5, rem: 1.7, need: 8, eff: 90.3, cons: 70 });
     eq('lectura: 14 días por defecto y mismo texto', [x.days.length, x.partial, JSON.stringify(x) === r.content[0].text], [14, false, true]);
     eq('lectura: entreno', x.workouts.find(q => q.id === 'ent-1'), { id: 'ent-1', sport: 'running', date: day(1), time: '19:00', min: 45, km: 8.04, strain: 11.3, kcal: 500, hrAvg: 148, hrMax: 176 });
     w.calls.length = 0; eq('lectura: pasa de página', [(await read(30)).structuredContent.days.length, w.calls.filter(c => c[2]).length], [30, 3]);

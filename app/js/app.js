@@ -18,10 +18,11 @@ import './views-sport.js';
 import './views-day.js';
 import './views-food.js';
 import './views-balance.js';
+import './views-note.js';
 import { autoBrief } from './views-ai.js';
 
 /* ================= Ajustes ================= */
-const HOY = { pulso: 'Nota del día y dinero', accesos: 'Accesos', atencion: 'Pendiente de ti', plan: 'Plan del día', correo: 'Correo', proximo: 'Próximamente', avance: 'Objetivo a mover' };
+const HOY = { ahora: 'Ahora', pulso: 'Nota del día', dinero: 'Dinero', atajos: 'Apuntar', accesos: 'Accesos', atencion: 'Pendiente de ti', plan: 'Plan del día', correo: 'Correo', proximo: 'Próximamente', avance: 'Objetivo a mover' };
 const GR = { dinero: 'Dinero', personal: 'Viajes y regalos', trabajo: 'Certificaciones', proyectos: 'Proyectos', tareas: 'Tareas', objetivos: 'Objetivos' };
 const sw = (a, x, on, t) => h`<label class="switch"><input type="checkbox" data-c="${a}" data-x="${x}" ${on ? 'checked' : ''}><i></i><span>${t}</span></label>`;
 const seg = (k, cur, o) => h`<div class="seg" role="radiogroup">${Object.entries(o).map(([v, n]) => h`<button role="radio" aria-checked="${String(cur) === v}" data-a="setv" data-x="${k}|${v}">${n}</button>`)}</div>`;
@@ -104,7 +105,7 @@ V.ajustes = () => {
     ${sec('Mi día', h`<div class="btns" style="margin-top:4px">${btn('Horario', 'setup', '', 'sm soft', 'sun')}${btn('Mis datos', 'foodgoal', '', 'sm soft', 'food')}${btn('Presupuesto', 'budgets', '', 'sm soft', 'money')}</div>`)}
     ${sec(S.own ? 'Compartir con la IA' : 'Claude puede ver', h`${sw('flag', 'aiFin', s.aiFin, 'Mi dinero')}${sw('flag', 'aiHealth', s.aiHealth, 'Mi salud, comidas y entrenos')}${G.conf().on && sw('flag', 'aiCal', s.aiCal, 'Mi Google Calendar')}${M.conf().on && sw('flag', 'aiMail', s.aiMail, 'Remitente, asunto y extracto de mi correo')}${!S.own && h`<h3 style="margin-top:18px">Uso</h3>${sw('flag', 'autoBrief', s.autoBrief, 'Resumen automático al abrir la app')}<div class="field inline"><label for="ail">Consultas al mes, llevas ${used}</label><input id="ail" data-set="aiLimit" inputmode="numeric" value="${s.aiLimit}"></div>`}`)}
     ${sec('Apariencia', h`${seg('theme', s.theme, { auto: 'Automática', light: 'Clara', dark: 'Oscura' })}${S.own && h`<div style="margin-top:10px">${sw('flag', 'full', s.full, 'Ocultar la hora y la batería')}</div>`}`)}
-    ${fold('Pantalla Hoy', h`${s.hoy.filter(k => HOY[k]).map((k, i) => h`<div class="task" style="margin-left:0"><span style="flex:1">${sw('hoy', k, true, HOY[k])}</span><button class="ib" data-a="hoyup" data-x="${k}" ${i ? '' : 'disabled'} aria-label="Subir ${HOY[k]}" style="${i ? '' : 'opacity:.3'}">${ico('up')}</button></div>`)}${Object.keys(HOY).filter(k => !s.hoy.includes(k)).map(k => sw('hoy', k, false, HOY[k]))}
+    ${fold('Pantalla Hoy', h`${s.hoy.filter(k => HOY[k]).map((k, i) => h`<div class="task" style="margin-left:0"><span style="flex:1">${sw('hoy', k, true, HOY[k])}</span><button class="ib" data-a="hoyup" data-x="${k}" ${i ? '' : 'disabled'} aria-label="Subir ${HOY[k]}" style="${i ? '' : 'opacity:.3'}">${ico('up')}</button></div>`)}${Object.keys(HOY).filter(k => !s.hoy.includes(k)).map(k => sw('hoy', k, false, HOY[k]))}<div class="btns">${btn('Orden inicial', 'hoyreset', '', 'sm soft', 'loop')}</div>
       <div class="two"><div class="field"><label for="ds">Mi día empieza</label><input type="time" id="ds" data-set="dayStart" value="${s.dayStart}"></div><div class="field"><label for="de">Y termina</label><input type="time" id="de" data-set="dayEnd" value="${s.dayEnd}"></div></div>`)}
     ${fold('Avisos', h`${seg('noticeLevel', s.noticeLevel, { minimo: 'Solo importantes', normal: 'Todos' })}<div style="margin-top:12px">${Object.entries(GR).map(([k, n]) => sw('mute', k, !s.mutedNotices.includes(k), n))}</div><div class="two"><div class="field"><label for="qf">Silencio desde</label><input type="time" id="qf" data-set="quietFrom" value="${s.quietFrom}"></div><div class="field"><label for="qt">Hasta</label><input type="time" id="qt" data-set="quietTo" value="${s.quietTo}"></div></div><div class="field inline"><label for="stl">Proyecto parado, en días</label><input id="stl" data-set="stale" inputmode="numeric" value="${s.stale}"></div>`)}
     ${fold('Menú Más', Object.entries(MODS).map(([k, m]) => sw('mod', k, !s.hidden.includes(k), m[0])))}
@@ -115,12 +116,13 @@ act.setv = x => { const [k, v] = x.split('|'); S.setSettings({ [k]: v }); };
 const flip = (a, k) => a.includes(k) ? a.filter(x => x !== k) : [...a, k];
 document.addEventListener('change', async e => {
   const t = e.target, s = st();
-  if (t.dataset.c) { const k = t.dataset.x, f = { flag: () => S.setSettings({ [k]: t.checked }), hoy: () => S.setSettings({ hoy: flip(s.hoy, k), hoyV: 4 }), mute: () => S.setSettings({ mutedNotices: flip(s.mutedNotices, k) }), mod: () => S.setSettings({ hidden: flip(s.hidden, k) }) }[t.dataset.c]; f?.(); return; }
+  if (t.dataset.c) { const k = t.dataset.x, f = { flag: () => S.setSettings({ [k]: t.checked }), hoy: () => S.setSettings({ hoy: flip(s.hoy, k), hoyV: 5 }), mute: () => S.setSettings({ mutedNotices: flip(s.mutedNotices, k) }), mod: () => S.setSettings({ hidden: flip(s.hidden, k) }) }[t.dataset.c]; f?.(); return; }
   if (t.dataset.set) { const k = t.dataset.set, n = t.type !== 'time'; const v = n ? readNum(t.value) : t.value; if (v === '' || v == null || v < 0) { toast('Ese valor no es válido'); t.value = s[k]; return; } S.setSettings({ [k]: n ? Math.round(v) : v }); toast('Ajuste guardado'); return; }
   const imp = { 'i-json': impJson, 'i-ics': impIcs, 'i-bank': impBank }[t.id]; if (!imp || !t.files[0]) return;
   try { await imp(await IO.readText(t.files[0])); } catch (err) { console.error(err); sheet('No se pudo importar', h`<p class="lead">${err instanceof SyntaxError ? 'El archivo está dañado o no es una copia de Norte.' : err.message}</p>`, { cls: 'small', foot: btn('Entendido', 'close') }); } t.value = '';
 });
-act.hoyup = k => { const a = [...st().hoy], i = a.indexOf(k); if (i > 0) { [a[i - 1], a[i]] = [a[i], a[i - 1]]; S.setSettings({ hoy: a, hoyV: 4 }); } };
+act.hoyreset = () => { const old = { hoy: st().hoy, hoyV: 5 }; S.setSettings({ hoy: S.DEFAULTS.hoy, hoyV: 5 }); toast('Orden inicial', 'Deshacer', () => S.setSettings(old)); };
+act.hoyup = k => { const a = [...st().hoy], i = a.indexOf(k); if (i > 0) { [a[i - 1], a[i]] = [a[i], a[i - 1]]; S.setSettings({ hoy: a, hoyV: 5 }); } };
 act.wipe = () => S.own ? ask('Borrar todo', 'Se borran todos tus datos y fotos de este móvil. No se puede deshacer. ', 'Borrar para siempre', () => window.claude.wipe(), true) : S.pending() ? toast('Espera a que se sincronicen los cambios pendientes') : S.sync.mode !== 'cloud' ? toast('Ahora mismo esta copia es la única disponible') : ask('Vaciar este dispositivo', 'Tus datos siguen en la nube.', 'Borrar', () => { S.wipeLocal(); toast('Copia local borrada'); });
 
 const exportTo = async (n, t, ty) => { try { await IO.saveFile(n, t, ty); toast(S.own ? 'Guardado en Descargas' : 'Archivo preparado'); return true; } catch (e) { console.error(e); if (e?.code !== 'user_declined') toast('No se pudo descargar el archivo'); } };
@@ -129,7 +131,7 @@ act.icssave = (E, n) => exportTo(n, IO.makeICS(E), 'text/calendar');
 act.icsout = () => { const D = db(), r = today(), E = [...D.events.filter(e => L.inLens(lens())(e) && L.occurs(e, r, addDays(r, 366)).length), ...(lens() === 'trabajo' ? [] : D.trips.flatMap(t => (t.bookings || []).map((b, i) => ({ id: `${t.id}-${i}`, title: b.t, date: b.date, time: b.time, place: t.title }))).filter(b => b.date >= r))]; if (!E.length) return toast('No hay eventos futuros que exportar'); exportTo('norte-agenda.ics', IO.makeICS(E), 'text/calendar'); };
 act.cvout = () => { const W = S.all('wins'); if (!W.some(w => !w.conf)) return toast('No hay logros exportables'); exportTo('logros.md', IO.winsMd(W), 'text/markdown'); };
 const preview = (title, body, yes, fn) => { sheet(title, body, { foot: h`${btn('Cancelar', 'close', '', 'ghost')}${btn(yes, 'impok', '', 'wide')}` }); act.impok = () => { closeSheet(true); fn(); }; };
-function impJson(t) { const o = JSON.parse(t), l = S.checkDump(o); if (!l.length) throw new Error('La copia no contiene datos.'); preview('Restaurar copia', h`<p class="lead">${plural(l.length, 'elemento', 'elementos')} del ${longDate(stamp(Date.parse(o.exportedAt) || Date.now()).date)}.</p>`, 'Restaurar', async () => { let L = l; if (S.own) { const f = await window.claude.photos.in(o.fotos); L = l.filter(([c, d]) => c !== 'photos' || f.has(d.asset)); } toast(`${plural(S.restore(L), 'elemento restaurado', 'elementos restaurados')}`); }); }
+function impJson(t) { let back = false; const o = JSON.parse(t), l = S.checkDump(o); if (!l.length) throw new Error('La copia no contiene datos.'); preview('Restaurar copia', h`<p class="lead">${plural(l.length, 'elemento', 'elementos')} del ${longDate(stamp(Date.parse(o.exportedAt) || Date.now()).date)}.</p>${S.buried(l) > 0 && h`<label class="switch"><input type="checkbox" id="i-all"><i></i><span>Recuperar también ${plural(S.buried(l), 'elemento borrado', 'elementos borrados')}</span></label>`}`, 'Restaurar', async () => { let L = l; const all = back; if (S.own) { const f = await window.claude.photos.in(o.fotos); L = l.filter(([c, d]) => c !== 'photos' || f.has(d.asset)); } toast(`${plural(S.restore(L, all), 'elemento restaurado', 'elementos restaurados')}`); }); const c = $('#i-all'); if (c) c.onchange = () => { back = c.checked; }; }
 function impIcs(t) {
   const { events, skipped } = IO.parseICS(t), r = today(), have = new Set(S.all('events').map(e => e.uid + '|' + (e.rid || e.date))), N = events.filter(e => L.occurs(e, addDays(r, -7), addDays(r, 730)).length && !(e.uid && have.has(e.uid + '|' + (e.rid || e.date)))), pa = N.filter(e => e.partial).length;
   if (!N.length) throw new Error('No hay eventos nuevos a partir de esta semana.'); preview('Importar calendario', h`<p class="lead">${plural(N.length, 'evento nuevo', 'eventos nuevos')} a partir de esta semana.${pa > 0 && ` ${plural(pa, 'tiene', 'tienen')} una repetición especial y solo se importa la primera fecha.`}${skipped > 0 && ` ${skipped} cancelados o sin fecha se omiten.`}</p><div class="rows">${N.slice(0, 6).map(e => row({ title: e.title, sub: cap(longDate(e.date)) + (e.time ? `, ${e.time}` : '') }))}</div><div class="field"><label>¿De qué ámbito son?</label><div class="seg"><button role="radio" aria-checked="true" data-a="icsk" data-x="evento">Personal</button><button role="radio" aria-checked="false" data-a="icsk" data-x="trabajo">Trabajo</button></div></div>`, 'Importar', () => { const M = N.map(e => { const { partial, ...x } = e; return S.put('events', null, { ...x, type: k }); }); toast(`${M.length} eventos importados`, 'Deshacer', () => M.forEach(e => S.del('events', e.id))); });
@@ -139,11 +141,11 @@ function impBank(t) { const { rows } = IO.parseBank(t), N = rows.filter(r => r.t
 
 /* ================= Rutas ================= */
 const TABS = [['hoy', 'Hoy', 'sun'], ['gastos', 'Gastos', 'money'], null, ['comida', 'Comida', 'food'], ['deporte', 'Entrenos', 'gym']];
-const ARG = ['proyecto', 'objetivo', 'viaje', 'entreno', 'revision'];
+const ARG = ['proyecto', 'objetivo', 'viaje', 'entreno', 'revision', 'nota'];
 let route = '', stale = false, inT = 0; const scroll = {};
 function parse() { const r = decodeURIComponent(location.hash.slice(1)) || 'hoy', a = ARG.find(x => r.startsWith(x + '-')); return a ? [a, r.slice(a.length + 1), r] : [V[r] ? r : 'hoy', '', V[r] ? r : 'hoy']; }
 /** Las pantallas sin cabecera propia la reciben aquí: título sobre la sierra, con su línea de contexto. */
-const SEC = { gastos: 'gastos', finanzas: 'gastos', suscripciones: 'subs', comida: 'comida', deporte: 'entrenos', entreno: 'entrenos', dia: 'dia' };
+const SEC = { gastos: 'gastos', finanzas: 'gastos', suscripciones: 'subs', comida: 'comida', deporte: 'entrenos', entreno: 'entrenos', cuaderno: 'entrenos', nota: 'entrenos', dia: 'dia' };
 function frame(v, name) {
   document.documentElement.dataset.sec = v.querySelector('.fh')?.dataset.f || SEC[name] || 'norte';
   const t = v.firstElementChild; if (!t?.classList.contains('top')) return;
@@ -162,7 +164,7 @@ function render() {
     v.innerHTML = String(V[name](arg)); keep.forEach(([id, x]) => { const i = document.getElementById(id); if (i) i.value = x; });
   } catch (e) { console.error(e); v.innerHTML = String(h`${head('Algo ha fallado')}<div class="empty"><p>Tus datos siguen guardados.</p>${btn('Ir a Hoy', 'go', 'hoy')}</div>`); }
   frame(v, name); hydrate(v); clearCharts(); if (name === 'vivienda') calcDraw();
-  const tab = { gastos: 'gastos', suscripciones: 'gastos', finanzas: 'gastos', comida: 'comida', deporte: 'deporte', entreno: 'deporte' }[name] || (['hoy', 'dia'].includes(name) ? 'hoy' : '');
+  const tab = { gastos: 'gastos', suscripciones: 'gastos', finanzas: 'gastos', comida: 'comida', deporte: 'deporte', entreno: 'deporte', cuaderno: 'deporte', nota: 'deporte' }[name] || (['hoy', 'dia'].includes(name) ? 'hoy' : '');
   document.body.dataset.v = name; if (S.own) { const f = $('.fh', v); window.claude.tint(f ? getComputedStyle(f).getPropertyValue('--s1').trim() : skyTop()); }
   $('#nav').innerHTML = String(h`${TABS.map(t => t ? h`<a href="#${t[0]}" ${tab === t[0] ? 'aria-current=page' : ''}>${ico(t[2])}${t[1]}</a>` : h`<button class="cap" data-a="capture" aria-label="Apuntar">${ico('plus')}</button>`)}`);
   const on = $('.tabs [aria-current=true]', v), bar = on?.parentElement; if (bar) bar.scrollLeft = on.offsetLeft - (bar.clientWidth - on.offsetWidth) / 2;

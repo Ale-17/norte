@@ -11,7 +11,7 @@ import { db, st, lens, go, save, complete, remove, head, ibtn, base } from './co
 import { V, rerender } from './views-main.js';
 import { real, on as whoopOn } from './wlive.js';
 
-const FIN = ['tx', 'accounts', 'subs', 'homes'], HEALTH = ['daily', 'workouts', 'meals'], NEVER = ['photos', 'meta', 'reviews', 'proposals', 'memory'];
+const FIN = ['tx', 'accounts', 'subs', 'homes'], HEALTH = ['daily', 'workouts', 'meals'], NEVER = ['photos', 'scores', 'notes', 'meta', 'reviews', 'proposals', 'memory'];
 // Google Calendar y Gmail solo pasan si el usuario lo activa expresamente.
 const KINDS = ['task', 'event', 'goal', 'project', 'session', 'routine', 'trip', 'wish', 'gift', 'cert', 'win', 'tx', 'sub', 'meal', 'workout'];
 export const session = { busy: null };

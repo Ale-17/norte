@@ -3,7 +3,7 @@ import { h, Safe, ico, today, addDays, stamp, longDate, shortDate, relDate, num,
 import * as S from './store.js';
 import * as F from './food.js';
 import * as B from './balance.js';
-import { protRef } from './score.js';
+import { protRef } from './legacy.js';
 import { act, $, $$, sheet, closeSheet, toast, openForm, btn, row, empty, tag, bars, lineChart } from './ui.js';
 import { db, st, fhero, sec, more, ibtn, save } from './core.js';
 import { V, rerender } from './views-main.js';

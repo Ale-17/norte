@@ -20,11 +20,11 @@ let skip = 0, arc = null;
 V.hoy = () => {
   const D = db(), now = stamp(), ref = now.date, s = st(), ln = lens(), H = L.headline(D, now, ln), sun = sunTimes(ref), P = D2.plan(D, now, s, ln), N = D2.next(D, now, s, ln);
   arc = { now: now.min, sun, items: P.items.filter(x => x.k === 'event' && x.m != null), a: Math.min(toMin(s.dayStart), sun.rise - 20), b: Math.max(toMin(s.dayEnd), sun.set + 90) };
-  const parts = { plan: () => thread(P, now, D, ref, ln), correo: () => mail(D, ref), atencion: () => attention(D, ref, s, ln), accesos: () => hub(D, ref, s, ln), proximo: () => soon(D, ref, ln), avance: () => push(D, ref, ln) };
-  const me = ln !== 'trabajo' && s.hoy.includes('pulso'), first = N[0].id === 'live';
+  const parts = { plan: () => thread(P, now, D, ref, ln), correo: () => mail(D, ref), atencion: () => attention(D, ref, s, ln), accesos: () => hub(D, ref, s, ln), proximo: () => soon(D, ref, ln), avance: () => push(D, ref, ln), ahora: () => !first && nowCard(N), pulso: () => me && scoreCard(D, s), dinero: () => me && money(D, ref, s), atajos: () => me && quick(s) };
+  const me = ln !== 'trabajo', first = N[0].id === 'live';                          // un entreno en curso va siempre arriba
   return h`<header class="hero" data-scene="hoy"><div class="top"><span class="date">${cap(longDate(ref))}</span><span class="sp"></span>${tools()}</div>
     <h1>${['ev', 'cur'].includes(N[0].id) ? rest(P, now) : H.head}</h1>${H.sub && h`<p class="sub">${H.sub}</p>`}<div id="arc" role="img" aria-label="Línea del día: ${arc.items.length ? arc.items.map(x => `${toTime(x.m)} ${x.title}`).join(', ') : 'sin horas ocupadas'}"></div></header>
-    ${syncBar()}${first && nowCard(N)}${me && h`${scoreCard(D, s)}${money(D, ref, s)}${quick(s)}`}${!first && nowCard(N)}${!S.own && brief(ref)}${s.hoy.map(k => parts[k]?.())}
+    ${syncBar()}${first && nowCard(N)}${!S.own && brief(ref)}${s.hoy.map(k => parts[k]?.())}
     ${props().length > 0 && h`<div class="rows" style="margin-top:28px">${row({ a: 'go', x: 'propuestas', icon: 'spark', title: `${plural(props().length, 'propuesta', 'propuestas')} para ti` })}</div>`}`;
 };
 
@@ -56,7 +56,7 @@ const doThread = (x, now) => {
   return h`<li class="k-${x.k} ${past && 'past'} ${x.proposed && 'prop'} ${done && 'fin'}"><time>${x.m != null ? toTime(x.m) : ''}</time>${x.k === 'task' ? h`<button class="node" data-a="done" data-x="${x.t.id}" aria-label="Completar ${x.title}">${ico('check')}</button>` : h`<span class="node">${ico(done ? 'check' : IC[x.k])}</span>`}<button class="what" data-a="${to[0]}" data-x="${to[1]}"><b>${x.title}</b>${sub && h`<small>${sub}</small>`}</button></li>`;
 };
 function thread(P, now, D, ref, ln) {
-  const A = L.agenda(D, ref, ref, ln).filter(x => !x.time && ['event', 'trip', 'gift', 'gcal'].includes(x.type)), I = P.items.filter(x => !(x.k === 'slot' && x.missed && now.min > x.m + 360)), i = I.findIndex(x => x.k !== 'work' && (x.m ?? 1e4) > now.min), cut = i < 0 ? I.length : i, hasTop = I.concat(P.later).some(x => x.top);
+  const A = L.agenda(D, ref, ref, ln).filter(x => !x.time && ['event', 'trip', 'gift', 'gcal'].includes(x.type)), I = P.items.filter(x => !(x.k === 'slot' && x.missed && now.min > x.m + 360)), i = I.findIndex(x => x.k !== 'work' && (x.m ?? (['trained', 'meal'].includes(x.k) ? -1 : 1e4)) > now.min), cut = i < 0 ? I.length : i, hasTop = I.concat(P.later).some(x => x.top);
   const left = D.inbox.length, nowLine = h`<li class="tick-now" aria-label="Ahora, ${now.time}"><time>${now.time}</time><i></i></li>`;
   return sec('Hoy', h`${A.length > 0 && h`<div class="allday">${A.map(x => h`<button data-a="open" data-x="${x.type}|${x.id}">${x.title}</button>`)}</div>`}
     ${I.length ? h`<ol class="thread">${I.slice(0, cut).map(x => doThread(x, now))}${nowLine}${I.slice(cut).map(x => doThread(x, now))}</ol>` : h`<p class="lead">Sin nada apuntado.</p>`}

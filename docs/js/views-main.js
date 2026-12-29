@@ -70,7 +70,7 @@ export const captureState = () => cap0.open ? { text: cap0.text, kind: cap0.kind
 act.capture = x => {
   cap0 = { text: typeof x === 'string' ? x : '', kind: null, open: true };
   const el = sheet('Apuntar', h`<div class="capt"><textarea id="cap" rows="3" placeholder="Llamar al fisio mañana a las 10" aria-label="Qué tienes en mente"></textarea><div class="hint" id="caph" aria-live="polite"></div><div class="chips" id="capk" role="radiogroup" aria-label="Guardar como"></div></div>
-    <div class="quick">${[['money', 'Gasto', 'gasto', ''], ['food', 'Comida', 'meal', ''], ['gym', 'Entreno', 'train', ''], ['heart', 'Cómo estoy', 'add', 'daily'], ['loop', 'Suscripción', 'subnew', ''], ['cal', 'Evento', 'add', 'event']].map(([i, t, a, k]) => h`<button data-a="capgo" data-x="${a}:${k}">${ico(i)}${t}</button>`)}</div>`,
+    <div class="quick">${[['money', 'Gasto', 'gasto', ''], ['food', 'Comida', 'meal', ''], ['gym', 'Entreno', 'train', ''], ['heart', 'Cómo estoy', 'add', 'daily'], ['loop', 'Suscripción', 'subnew', ''], ['cal', 'Evento', 'add', 'event'], ['edit', 'Rutina', 'notenew', '']].map(([i, t, a, k]) => h`<button data-a="capgo" data-x="${a}:${k}">${ico(i)}${t}</button>`)}</div>`,
     { focus: '#cap', foot: h`<button class="ib" id="mic" data-a="mic" aria-label="Dictar" hidden>${ico('mic')}</button>${btn('Guardar', 'capsave', '', 'hot wide')}`, onClose: () => { cap0.open = false; stopMic(); if (cap0.text.trim()) { const t = cap0.text; toast('Texto sin guardar', 'Recuperar', () => act.capture(t)); } } });
   $('#cap', el).value = cap0.text; $('#cap', el).oninput = e => { cap0.text = e.target.value; capDraw(); };
   $('#cap', el).onkeydown = e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) act.capsave(); };
@@ -295,11 +295,11 @@ V.vida = () => {
 /* ---------- Búsqueda global ---------- */
 act.search = () => {
   const el = sheet('Buscar', h`<input id="q" type="search" placeholder="Tareas, proyectos, viajes, gastos…" aria-label="Buscar" autocomplete="off"><div id="qr" class="rows" style="margin-top:12px"></div>`, { focus: '#q' });
-  const T = { tasks: 'task', events: 'event', goals: 'goal', projects: 'project', trips: 'trip', wishes: 'wish', gifts: 'gift', certs: 'cert', wins: 'win', homes: 'home', tx: 'tx', subs: 'sub', routines: 'routine', meals: 'meal' }, N = { tasks: 'Tarea', events: 'Evento', goals: 'Objetivo', projects: 'Proyecto', trips: 'Viaje', wishes: 'Plan', gifts: 'Regalo', certs: 'Certificación', wins: 'Logro', homes: 'Vivienda', tx: 'Movimiento', subs: 'Suscripción', routines: 'Rutina', meals: 'Comida' };
+  const T = { tasks: 'task', events: 'event', goals: 'goal', projects: 'project', trips: 'trip', wishes: 'wish', gifts: 'gift', certs: 'cert', wins: 'win', homes: 'home', tx: 'tx', subs: 'sub', routines: 'routine', meals: 'meal', notes: 'note' }, N = { tasks: 'Tarea', events: 'Evento', goals: 'Objetivo', projects: 'Proyecto', trips: 'Viaje', wishes: 'Plan', gifts: 'Regalo', certs: 'Certificación', wins: 'Logro', homes: 'Vivienda', tx: 'Movimiento', subs: 'Suscripción', routines: 'Rutina', meals: 'Comida', notes: 'Cuaderno' };
   $('#q', el).oninput = e => {
     const q = plain(e.target.value.trim()); if (q.length < 2) { $('#qr', el).innerHTML = ''; return; }
     const R = Object.keys(T).flatMap(c => S.all(c).filter(L.inLens(lens())).filter(d => plain([d.title, d.text, d.notes, d.desc, d.place, d.dest, d.who, d.cat].filter(Boolean).join(' ')).includes(q)).map(d => [c, d])).slice(0, 40);
-    $('#qr', el).innerHTML = String(R.length ? h`${R.map(([c, d]) => row({ a: 'found', x: T[c] + '|' + d.id, title: d.title || d.text || d.cat || 'Sin nombre', sub: N[c] + (d.date || d.due ? ', ' + shortDate(d.date || d.due) : '') }))}` : h`<p class="lead" style="padding:14px 0">Sin resultados.</p>`);
+    $('#qr', el).innerHTML = String(R.length ? h`${R.map(([c, d]) => row({ a: 'found', x: T[c] + '|' + d.id, title: d.title || d.text?.split('\n')[0].slice(0, 80) || d.cat || 'Sin nombre', sub: N[c] + (d.date || d.due ? ', ' + shortDate(d.date || d.due) : '') }))}` : h`<p class="lead" style="padding:14px 0">Sin resultados.</p>`);
   };
 };
-act.found = x => { closeAll(); act.open(x); };
+act.found = x => { closeAll(); const [k, id] = x.split('|'); k === 'note' ? go('nota-' + id) : act.open(x); };
