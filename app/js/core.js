@@ -119,6 +119,8 @@ export const head = (title, right, back = true) => h`<div class="top">${back && 
 /** Cabecera de color de las secciones principales. */
 export const fhero = (title, right, body, key = 'gastos') => h`<header class="fh" data-f="${key}">${land(key, true)}${head(title, h`${right}${ibtn('grid', 'go', 'vida', 'Más')}`, false)}${body}</header>`;
 export const tabs = (cur, a, T) => h`<div class="tabs" role="tablist">${T.map(([k, n]) => h`<button data-a="${a}" data-x="${k}" aria-current="${cur === k}">${n}</button>`)}</div>`;
+/** Recorrido de estados: los pasos en orden y, debajo, las salidas. `x` va delante del estado que se elige. */
+export const steps = (M, out, cur, a, x) => { const K = Object.keys(M).filter(k => !out.includes(k)), at = K.indexOf(cur); return h`<div class="prog" role="radiogroup" aria-label="Estado">${K.map((k, i) => h`<button data-a="${a}" data-x="${x}|${k}" role="radio" aria-checked="${i === at}" class="${i < at && 'was'}"><i>${i < at || (i === at && i === K.length - 1) ? ico('check') : i + 1}</i><span>${M[k]}</span></button>`)}</div>${out.length > 0 && h`<div class="chips outs">${out.map(k => h`<button data-a="${a}" data-x="${x}|${k}" role="radio" aria-checked="${k === cur}">${M[k]}</button>`)}</div>`}`; };
 export const ibtn = (icon, a, x, label) => h`<button class="ib" data-a="${a}" data-x="${x}" aria-label="${label}">${ico(icon)}</button>`;
 export const sec = (title, body, b) => h`<section class="s"><header><h2>${title}</h2>${b}</header>${body}</section>`;
 export const more = (label, a, x = '') => h`<button data-a="${a}" data-x="${x}">${label}</button>`;

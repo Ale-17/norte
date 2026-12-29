@@ -5,7 +5,7 @@ import * as S from './store.js';
 import * as L from './logic.js';
 import * as H from './homes.js';
 import { act, frow, $, $$, sheet, closeSheet, toast, empty, btn, row, lineChart, link, tag } from './ui.js';
-import { st, go, fhero, tabs, ibtn, sec, more, head } from './core.js';
+import { st, steps, go, fhero, tabs, ibtn, sec, more, head } from './core.js';
 import { V, rerender } from './views-main.js';
 
 const joinS = a => a.filter(Boolean).join(' · '), pct = v => v == null ? '—' : num(v * 100) + ' %', crit = () => st().hCrit || {};
@@ -32,7 +32,7 @@ V.casa = id => {
     ${sec('Parecidas', h`${C.list.length > 0 && m && h`<div class="hcmp">${[{ ...x, me: 1 }, ...C.list].sort((a, b) => H.perM(a) - H.perM(b)).slice(0, 8).map(a => h`<button data-a="${a.me ? 'edit' : 'go'}" data-x="${a.me ? 'home|' : 'casa-'}${a.id}" class="${a.me && 'me'}"><span>${a.me ? 'Esta' : a.title}</span><i><u style="width:${(H.perM(a) / mx * 100).toFixed(0)}%"></u></i><b>${eur(H.perM(a), false)}</b></button>`)}</div>`}<p class="mute" style="margin-top:10px">${C.med ? `Mediana ${eur(C.med, false)}/m² en tu ${C.scope}, precios pedidos` : `Faltan ${3 - Math.min(3, C.list.length)} parecidas para comparar`}</p>`)}
     ${Q.length > 1 && x.prices?.length > 0 && sec('Precio pedido', lineChart({ pts: Q, fmt: v => eur(v, false), h: 150, label: 'Evolución del precio' }), h`<b>${dif < 0 ? '−' : '+'}${eur(Math.abs(dif), false)}</b>`)}
     ${y && sec('Alquiler', h`<div class="stats"><div><small>Bruta</small><b>${pct(y.gross)}</b></div><div><small>Neta${y.full ? '' : ', faltan gastos'}</small><b>${pct(y.net)}</b></div></div>`, tag('est'))}
-    ${sec('En qué punto está', h`<div class="chips" role="radiogroup" aria-label="Estado">${Object.entries(HSTATUS).map(([k, n]) => h`<button data-a="hstep" data-x="${id}|${k}" role="radio" aria-checked="${(x.status || 'vista') === k}">${n}</button>`)}</div><div class="btns">${btn('Espero respuesta', 'waitnew', x.title, 'soft', 'timer')}${x.offer ? h`<span class="mute">Mi oferta: ${eur(x.offer, false)}</span>` : ''}</div>`)}${x.notes && sec('Notas', h`<p style="white-space:pre-line">${x.notes}</p>`)}`;
+    ${sec('En qué punto está', h`${steps({ ...HSTATUS, ofertada: 'Oferta' }, ['descartada'], x.status || 'vista', 'hstep', id)}<div class="btns">${btn('Espero respuesta', 'waitnew', x.title, 'soft wide', 'timer')}${x.offer ? h`<span class="mute">Mi oferta: ${eur(x.offer, false)}</span>` : ''}</div>`)}${x.notes && sec('Notas', h`<p style="white-space:pre-line">${x.notes}</p>`)}`;
 };
 act.hstep = v => { const [id, k] = v.split('|'); S.patch('homes', id, { status: k }); };
 act.hlegal = v => { const [id, k] = v.split('|'), x = S.get('homes', id); if (k === 'acreditada' && !x.proof) return act.hproof(id, null, null, k); S.patch('homes', id, { legal: k, ...(k === 'acreditada' ? { use: 'vivienda' } : {}) }); };

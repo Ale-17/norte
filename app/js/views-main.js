@@ -5,7 +5,7 @@ import * as S from './store.js';
 import * as L from './logic.js';
 import { QUICK, quickOf } from './views-week.js';
 import { live as liveO } from './orders.js';
-import { act, $, $$, sheet, closeSheet, closeAll, toast, openForm, empty, btn, dot, row, meter, lineChart, onHydrate, link, tag, ask, hydrate } from './ui.js';
+import { act, cico, $, $$, sheet, closeSheet, closeAll, toast, openForm, empty, btn, dot, row, meter, lineChart, onHydrate, link, tag, ask, hydrate } from './ui.js';
 import { db, st, lens, go, save, taskRow, head, fhero, ibtn, sec, more, setTop, base } from './core.js';
 import { parse, guessArea } from './parse.js';
 import { estimate, total, tagsOf, typeAt, moments, day as foodDay } from './food.js';
@@ -40,13 +40,13 @@ act.pick3 = () => {
 act.energy = n => { const d = today(); save('daily', d, { date: d, energy: +n }, true); toast('Energía anotada'); };
 act.sesmove = id => { const s = S.get('sessions', id), old = s.date; S.patch('sessions', id, { date: addDays(old, 1) }); toast('Sesión movida a mañana', 'Deshacer', () => S.patch('sessions', id, { date: old })); };
 const NI = { sub: 'loop', pre: 'loop', can: 'loop', bud: 'money', near: 'money', ord: 'box', eta: 'box', gif: 'gift', doc: 'plane', pak: 'plane', wait: 'timer', cex: 'work', exa: 'work', rep: 'work', prj: 'folder', nxt: 'folder', imp: 'check', gol: 'target' };
-export const noticeRow = n => h`<div class="task nt s${n.sev}" style="margin-left:0"><button class="row" data-a="${n.act ? n.act : 'go'}" data-x="${n.act ? n.arg : n.go}"><span class="ric">${ico(NI[n.id.split('-')[0]] || 'bell')}</span><span class="rt"><b>${n.text}</b></span>${n.label && h`<span class="rr"><strong>${n.label}</strong></span>`}</button>${ibtn('x', 'snoozeask', n.id, 'Posponer o descartar')}</div>`;
+export const noticeRow = n => h`<div class="task nt s${n.sev}" style="margin-left:0"><button class="row" data-a="${n.act ? n.act : 'go'}" data-x="${n.act ? n.arg : n.go}">${cico(NI[n.id.split('-')[0]] || 'bell')}<span class="rt"><b>${n.text}</b></span>${n.label && h`<span class="rr"><strong>${n.label}</strong></span>`}</button>${ibtn('x', 'snoozeask', n.id, 'Posponer o descartar')}</div>`;
 act.snoozeask = id => sheet('Este aviso', h`<div class="rows">${[['3', 'Recordar en 3 días'], ['14', 'Recordar en 2 semanas'], ['3650', 'No volver a mostrarlo']].map(([n, t]) => h`<button class="row" data-a="snz" data-x="${id}|${n}"><span class="rt"><b>${t}</b></span></button>`)}</div>`);
 act.snz = x => { closeSheet(true); act.snooze(x); };
 export function attention(D, ref, s, ln) {
   const q = stamp().time, quiet = s.quietFrom > s.quietTo ? q >= s.quietFrom || q < s.quietTo : q >= s.quietFrom && q < s.quietTo, N = L.notices(D, ref, s, ln).filter(n => !quiet || n.sev === 3), late = L.rankTasks(D, ref, ln).filter(r => r.t.due && r.t.due < ref).length;
   if (!N.length && !late) return '';
-  return sec('Pendiente de ti', h`<div class="rows">${late > 0 && row({ a: 'replan', title: plural(late, 'tarea atrasada', 'tareas atrasadas'), right: h`<strong>Replanificar</strong>` })}${N.slice(0, 3).map(noticeRow)}</div>`, N.length > 3 ? more(`Ver ${N.length}`, 'go', 'avisos') : '');
+  return sec('Pendiente de ti', h`<div class="rows">${late > 0 && row({ a: 'replan', icon: 'list', col: 1, title: plural(late, 'tarea atrasada', 'tareas atrasadas'), right: h`<strong>Replanificar</strong>` })}${N.slice(0, 3).map(noticeRow)}</div>`, N.length > 3 ? more(`Ver ${N.length}`, 'go', 'avisos') : '');
 }
 act.replan = () => {
   const P = L.replan(db(), today(), lens()); if (!P.length) return toast('No hay tareas atrasadas');
@@ -57,11 +57,12 @@ act.replan = () => {
 export function hub(D, ref, s, ln) {
   const T = D.tasks.filter(t => t.status !== 'done' && L.inLens(ln)(t)), n = { agenda: L.agenda(D, ref, ref, ln).filter(x => ['event', 'gcal', 'trip', 'cert'].includes(x.type)).length, tareas: T.filter(t => t.due && t.due <= ref).length || 0, correo: M.conf().on ? M.attention().filter(L.inLens(ln)).length : 0, avisos: L.notices(D, ref, s, ln).length, suscripciones: D.subs.filter(x => !x.off && x.next && x.next >= ref && x.next <= addDays(ref, 7)).length };
   const K = (s.favs?.length ? s.favs : ['agenda', 'tareas', 'correo', 'suscripciones', 'objetivos', 'proyectos', 'viajes', 'avisos', 'planes', 'personas', 'carrera', 'revisiones'].filter(k => !s.hidden.includes(k))).filter(k => MODS[k] && !(ln === 'trabajo' && ['suscripciones', 'viajes', 'planes', 'personas'].includes(k)) && !(ln === 'personal' && k === 'carrera')).slice(0, 7);
-  return h`<nav class="hub" aria-label="Accesos">${K.map(k => h`<button data-a="go" data-x="${k}" aria-label="${MODS[k][0]}${n[k] ? `, ${n[k]}` : ''}"><span>${ico(MODS[k][1])}${n[k] > 0 && h`<em>${n[k]}</em>`}</span>${MODS[k][2] || MODS[k][0]}</button>`)}<button data-a="search"><span>${ico('search')}</span>Buscar</button></nav>`;
+  return h`<nav class="hub" aria-label="Accesos">${K.map(k => h`<button data-a="go" data-x="${k}" aria-label="${MODS[k][0]}${n[k] ? `, ${n[k]}` : ''}" data-f="${TINT[k] || k}"><span>${ico(MODS[k][1])}${n[k] > 0 && h`<em>${n[k]}</em>`}</span>${MODS[k][2] || MODS[k][0]}</button>`)}<button data-a="search" data-f="ajustes"><span>${ico('search')}</span>Buscar</button></nav>`;
 }
 export function soon(D, ref, ln) {
   const U = L.upcoming(D, ref, ln).slice(0, 6); if (!U.length) return '';
-  return sec('Próximamente', h`<div class="hs sn">${U.map(x => { const n = diffDays(ref, x.date); return h`<button data-a="open" data-x="${x.type}|${x.id}"><span><strong>${n}</strong><small>${n === 1 ? 'día' : 'días'}</small></span><b>${x.title}</b><small>${shortDate(x.date).replace(/ \d{4}$/, '')}${x.time && `, ${x.time}`}</small></button>`; })}</div>`, more('Agenda', 'go', 'agenda'));
+  const look = x => ({ trip: 'viaje', cert: 'carrera', goal: 'metas' })[x.type] || (x.type === 'event' && { cumple: 'personas', competicion: 'entrenos' }[D.events.find(e => e.id === x.id)?.type]) || 'agenda';
+  return sec('Próximamente', h`<div class="hs sn">${U.map(x => { const n = diffDays(ref, x.date); const k = look(x); return h`<button data-a="open" data-x="${x.type}|${x.id}" data-f="${k}">${land(k)}<span><strong>${n}</strong><small>${n === 1 ? 'día' : 'días'}</small></span><b>${x.title}</b><small>${shortDate(x.date).replace(/ \d{4}$/, '')}${x.time && `, ${x.time}`}</small></button>`; })}</div>`, more('Agenda', 'go', 'agenda'));
 }
 export function push(D, ref, ln) {
   const G = D.goals.filter(g => g.status === 'activo' && L.inLens(ln)(g)).map(g => ({ g, hl: L.goalHealth(g, D, ref) })).filter(x => x.hl.state !== 'listo').sort((a, b) => (b.hl.state !== 'bien') - (a.hl.state !== 'bien') || b.hl.idle - a.hl.idle)[0];
