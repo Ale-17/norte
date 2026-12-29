@@ -42,15 +42,32 @@ const joinS = a => a.filter(Boolean).join(' · ');
 const CID = /^\d+-[\w-]+\.apps\.googleusercontent\.com$/, ext = (u, t) => h`<a class="btn sm soft" href="${u}" target="_blank" rel="noopener noreferrer">${t}</a>`;
 /** `want`: qué activar al volver. Sin nada, activa las dos cosas la primera vez y después solo renueva. */
 act.gauth = async (want, b) => {
-  const id = st().gid, first = !M.conf().on && !G.conf().on; if (!id) return act.gsetup(want); if (!navigator.onLine) return toast('Sin conexión'); const was = b?.innerHTML; if (b) b.disabled = true; let r;
+  if (!WL.conf().url) return act.gonce(want, b); if (!navigator.onLine) return toast('Sin conexión'); if (b) b.disabled = true;
+  try { const r = await window.claude.google.server(); closeAll(); return await gread(r, want); }
+  catch (e) { if (!e?.code) console.error('Google', e); return e?.code === 'upstream_error' ? toast('Tu servidor no responde') : act.gserv(want); }
+  finally { if (b?.isConnected) b.disabled = false; }
+};
+/** Permiso duradero, guardado en el servidor propio. */
+act.gserv = want => {
+  const u = WL.conf().url, back = u + '/google/vuelta', id = st().gid, el = sheet('Google automático', h`<ol class="steps"><li><b>Añade esta dirección</b><p>Dentro de tu cliente, en «URIs de redireccionamiento autorizados».</p><code>${back}</code><div class="btns">${btn('Copiar', 'gcopy', back, 'sm soft', 'copy')}${ext('https://console.cloud.google.com/auth/clients', 'Abrir')}</div></li>
+    <li><b>Publica la app</b><p>Toca «Publicar aplicación».</p><div class="btns">${ext('https://console.cloud.google.com/auth/audience', 'Abrir')}</div></li>
+    <li><b>Da permiso</b><p>Con tu clave de Norte y el secreto del cliente.</p><div class="btns">${btn('Copiar clave', 'whkey', '', 'sm soft', 'copy')}${ext(`${u}/google?app${id ? '&id=' + encodeURIComponent(id) : ''}`, 'Abrir')}</div></li></ol>`, { foot: h`${btn('Solo una hora', 'gonce', want || '', 'ghost')}${btn('Conectar', 'gsgo', '', 'hot wide')}` });
+  act.gsgo = async (x, b) => { b.disabled = true; try { const r = await window.claude.google.server(); if (el.isConnected) closeSheet(true); await gread(r, want); } catch (e) { toast({ sin_conectar: 'Falta el paso 3', reconectar: 'El permiso ha caducado. Repite el paso 3', config: 'Google rechaza el ID o el secreto', clave: 'La clave del servidor no coincide' }[e?.code] || 'Tu servidor no responde'); } finally { if (b.isConnected) b.disabled = false; } };
+};
+act.gonce = async (want, b) => {
+  const id = st().gid, sh = b?.closest('.sheet'); if (!id) return act.gsetup(want); if (!navigator.onLine) return toast('Sin conexión'); const was = b?.innerHTML; if (b) b.disabled = true; let r;
   try { r = await window.claude.google.connect(id); }
   catch (e) { const T = { popup: 'El móvil ha bloqueado la ventana. Prueba otra vez.', offline: 'Google no responde.', not_granted: 'No has dado permiso.', login: 'Google no reconoce ese ID.' }[e?.code]; if (!e?.code) console.error('Google', e); return T ? toast(T, e.code === 'login' ? 'Revisar' : '', () => act.gsetup(want)) : undefined; }
   finally { if (b?.isConnected) { b.disabled = false; b.innerHTML = was; } }
+  if (sh?.isConnected) closeSheet(true); return gread(r, want);
+};
+async function gread(r, want) {
+  const first = !M.conf().on && !G.conf().on;
   if (!r.mail && !r.cal) return toast('Marca Gmail y Calendar en la ventana de Google'); toast('Leyendo Google…');
   if (r.mail && (first || want === 'mail' || M.conf().on)) { if (M.conf().on) await M.refresh(); else if (!await M.connect('vida')) return sheet('Gmail', h`<p class="lead">${M.explain()}</p>`, { cls: 'small', foot: btn('Entendido', 'close') }); }
   if (r.cal && G.conf().on) await G.refresh(); else if (r.cal && (first || want === 'cal')) return act.gcon();
   toast(M.warning() || G.warning() || 'Google al día'); rerender();
-};
+}
 act.gsetup = want => {
   const o = location.origin, el = sheet('Conectar Google', h`<ol class="steps"><li><b>Crea el acceso</b><p>Tipo: Web application.</p>${ext('https://console.cloud.google.com/auth/overview/personal', 'Abrir')}</li>
     <li><b>Añade este origen</b><p>Dentro del cliente, en «Authorized JavaScript origins».</p><code>${o}</code><div class="btns">${btn('Copiar', 'gcopy', o, 'sm soft', 'copy')}${ext('https://console.cloud.google.com/auth/clients', 'Abrir')}</div></li>
@@ -59,8 +76,8 @@ act.gsetup = want => {
   act.gidsave = () => { const v = $('#gid', el).value.trim(); if (/^GOCSPX/.test(v)) return toast('Eso es el secreto. Hace falta el ID de cliente'); if (!CID.test(v)) return toast('El ID acaba en .apps.googleusercontent.com'); S.setSettings({ gid: v }); closeSheet(true); act.gauth(want); };
 };
 act.gcopy = async t => { try { await navigator.clipboard.writeText(t); toast('Copiado'); } catch { toast('No se pudo copiar'); } };
-act.gown = () => { const m = M.conf().on, g = G.conf().on; sheet('Google', h`<div class="rows">${row({ a: 'gman1', x: 'gauth', icon: 'loop', title: 'Actualizar' })}${row({ a: 'gman1', x: 'gcon', icon: 'cal', title: g ? 'Elegir calendarios' : 'Añadir calendario' })}${row({ a: 'gman1', x: m ? 'moff' : 'mcon', icon: 'mail', title: m ? 'Dejar de leer Gmail' : 'Leer Gmail' })}${g && row({ a: 'gman1', x: 'goff', icon: 'cal', title: 'Dejar de leer el calendario' })}${row({ a: 'gman1', x: 'gquit', icon: 'x', title: 'Desconectar Google' })}</div>`, { cls: 'small' }); };
-act.gquit = () => ask('Desconectar Google', 'En Google no se borra nada.', 'Desconectar', () => { window.claude.google.revoke(); M.disconnect(); G.disconnect(); toast('Google desconectado'); });
+act.gown = () => { const m = M.conf().on, g = G.conf().on; sheet('Google', h`<div class="rows">${row({ a: 'gman1', x: 'gauth', icon: 'loop', title: 'Actualizar' })}${!window.claude.google.auto() && WL.conf().url && row({ a: 'gman1', x: 'gserv', icon: 'bolt', title: 'Actualizar siempre solo' })}${row({ a: 'gman1', x: 'gcon', icon: 'cal', title: g ? 'Elegir calendarios' : 'Añadir calendario' })}${row({ a: 'gman1', x: m ? 'moff' : 'mcon', icon: 'mail', title: m ? 'Dejar de leer Gmail' : 'Leer Gmail' })}${g && row({ a: 'gman1', x: 'goff', icon: 'cal', title: 'Dejar de leer el calendario' })}${row({ a: 'gman1', x: 'gquit', icon: 'x', title: 'Desconectar Google' })}</div>`, { cls: 'small' }); };
+act.gquit = () => ask('Desconectar Google', 'En Google no se borra nada.', 'Desconectar', async () => { M.disconnect(); G.disconnect(); toast(await window.claude.google.revoke() ? 'Google desconectado' : 'Google no ha confirmado la retirada. Revísalo en tu cuenta'); });
 act.gman1 = k => { closeSheet(true); act[k](); };
 let gdraft = [];
 const gdraw = () => { const el = $('#gcals'); if (el) el.innerHTML = String(h`${gdraft.map((c, i) => h`<div style="padding:12px 0"><div class="task" style="margin-left:0"><button class="tick ${c.on && 'on'}" data-a="gpick" data-x="${i}" aria-pressed="${c.on}" aria-label="Mostrar ${c.name}">${ico('check')}</button><button class="row" data-a="gpick" data-x="${i}"><span class="rt"><b>${c.name}</b></span></button></div>${c.on && h`<div class="seg" role="radiogroup" aria-label="Ámbito de ${c.name}">${[['personal', 'Personal'], ['trabajo', 'Trabajo']].map(([k, n]) => h`<button role="radio" aria-checked="${c.area === k}" data-a="garea" data-x="${i}|${k}">${n}</button>`)}</div>`}</div>`)}`); };

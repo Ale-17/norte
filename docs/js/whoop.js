@@ -60,5 +60,11 @@ export function period({ daily, workouts }, [a, b]) {
   const o = Object.fromEntries(['recovery', 'sleep', 'hrv', 'rhr', 'strain', 'weight'].map(k => [k, avg(k)])), any = D.length || W.length;
   return { ...o, n: any ? W.length : null, min: any ? sum(W, w => w.min) : null, days: D.filter(d => ['recovery', 'sleep', 'strain'].some(k => d[k] != null)).length };
 }
+/** Un punto por día, o por semana en periodos de más de cuatro. Entrenos y minutos se acumulan. */
+export function trend({ daily, workouts }, [a, b], k) {
+  const n = diffDays(a, b) + 1, add = k === 'n' || k === 'min', D = new Map(daily.filter(d => d.date >= a && d.date <= b).map(d => [d.date, d])), W = workouts.filter(w => w.state === 'done' && w.date >= a && w.date <= b); let t = 0;
+  const L = Array.from({ length: n }, (_, i) => { const d = addDays(a, i); if (!add) return D.get(d)?.[k] ?? null; for (const w of W) if (w.date === d) t += k === 'n' ? 1 : w.min || 0; return D.size || W.length ? t : null; });
+  if (n <= 28) return L; return Array.from({ length: Math.ceil(n / 7) }, (_, i) => { const s = L.slice(i * 7, i * 7 + 7).filter(v => v != null); return !s.length ? null : add ? s.at(-1) : sum(s, v => v) / s.length; });
+}
 /** Solo hay diferencia si los dos periodos tienen datos de la mitad de los días. Sin WHOOP en ninguno, se comparan los entrenos apuntados. */
 export const fair = (x, y, n) => !x.days && !y.days || Math.min(x.days, y.days) >= n / 2;

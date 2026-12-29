@@ -47,7 +47,7 @@ export function overlay(daily, workouts, L) {
   }
   return { daily: [...M.values()], workouts: W };
 }
-export const apply = D => on() && data ? { ...D, ...overlay(D.daily, D.workouts, data) } : D;
+export const apply = D => on() && data ? { ...D, ...overlay(D.daily, D.workouts, all()) } : D;
 /** Devuelve la lista sin nada que venga de la lectura en directo. */
 export const real = list => list.some(d => d.live === true) ? list.flatMap(d => d.live === true ? (d.raw ? [d.raw] : []) : [d]) : list;
 
@@ -62,19 +62,29 @@ async function read() {
   const r = await mcp.callTool(SERVER, TOOL, { dias: SPAN }, { cache: false }), p = r?.payload ?? r?.structuredContent, o = typeof p === 'string' ? JSON.parse(p) : p, d = tidy(o);
   if (!d) throw { code: 'whoop' }; return { ...d, partial: !!o.partial };
 }
-/* ---------- Histórico: se pide a WHOOP por meses al comparar y vive en memoria mientras la app está abierta ---------- */
-const past = new Map();
-export async function history(spans, ref) {
-  if (!S.own || !on()) return; const need = new Set(), edge = data ? addDays(ref, 1 - SPAN) : '9999', g = gen;
+/* ---------- Histórico: se pide a WHOOP por meses y vive en memoria mientras la app está abierta ---------- */
+const past = new Map(), ask = { busy: false, err: '', at: 0, more: false }; let ver = 0, memo = {};
+export const asking = () => ask;
+/** Meses que faltan por leer para cubrir esos periodos. */
+function missing(spans, ref) {
+  const need = new Set(), edge = data ? addDays(ref, 1 - SPAN) : '9999';
   for (const [a, b] of spans) for (let m = a.slice(0, 7); m <= b.slice(0, 7); m = addDays(monthEnd(m + '-01'), 1).slice(0, 7)) if ((m === a.slice(0, 7) ? a : m + '-01') < edge && !past.has(m)) need.add(m);
-  const L = [...need]; const one = async () => { for (let m; (m = L.shift());) { const to = monthEnd(m + '-01'), d = await direct(`desde=${m}-01&hasta=${to}`); if (d.to !== to) throw { code: 'version' }; if (g === gen) past.set(m, d); } };
+  return [...need];
+}
+export async function history(spans, ref) {
+  if (!S.own || !on()) return; const L = missing(spans, ref), g = gen, one = async () => { for (let m; (m = L.shift());) { const to = monthEnd(m + '-01'), d = await direct(`desde=${m}-01&hasta=${to}`); if (d.to !== to) throw { code: 'version' }; if (g === gen) { past.set(m, d); ver++; } } };
   await Promise.all([one(), one()]);
 }
-/** Lo guardado más todo lo leído de WHOOP, solo para comparar. No pasa por db(), así que no llega a la IA. */
-export function full(D) {
-  const daily = real(D.daily), workouts = real(D.workouts); if (!on()) return { daily, workouts };
+/** Pide lo que falte entre dos fechas y repinta al llegar. Tras un fallo espera un minuto antes de insistir. */
+export function reach(from, to, ref) {
+  if (!S.own || !on() || !data) return; if (ask.busy) { ask.more = true; return; } if (!missing([[from, to]], ref).length) { ask.err = ''; return; } if ( ask.err && Date.now() - ask.at < 6e4) return; const before = ver, g = gen; ask.busy = true; ask.more = false;
+  history([[from, to]], ref).then(() => { ask.err = ''; }, e => { ask.err = e?.code || 'whoop'; ask.at = Date.now(); if (!e?.code) console.error('Histórico', e); }).finally(() => { ask.busy = false; if (g === gen && (ver !== before || ask.err || ask.more)) paint(); });
+}
+/** Todo lo leído de WHOOP, sin repetir. Lo último manda. */
+function all() {
+  if (memo.data === data && memo.ver === ver) return memo.v;
   const days = new Map(), W = new Map(); for (const p of [...past.values(), ...(data ? [data] : [])]) { for (const d of p.days) days.set(d.date, d); for (const w of p.workouts) W.set(w.id, w); }
-  return overlay(daily, workouts, { days: [...days.values()], workouts: [...W.values()] });
+  memo = { data, ver, v: { days: [...days.values()], workouts: [...W.values()] } }; return memo.v;
 }
 const codeOf = e => e?.code && e.code !== 'tool_error' ? e.code : /\b(sin_conectar|reconectar|limite|config|whoop)\b/.exec(String(e?.message || ''))?.[1] || 'whoop';
 export function refresh() {
@@ -85,7 +95,7 @@ export function refresh() {
     finally { if (g === gen) { busy = null; paint(); } }
   })(gen);
 }
-const reset = () => { gen++; data = null; past.clear(); busy = null; Object.assign(state, { status: 'off', code: '', at: 0, partial: false }); };
+const reset = () => { gen++; data = null; past.clear(); ver++; Object.assign(ask, { err: '', at: 0 }); busy = null; Object.assign(state, { status: 'off', code: '', at: 0, partial: false }); };
 export async function connect() { reset(); await refresh(); if (state.status !== 'ok') return false; was = true; S.setSettings({ wlive: { on: true } }); return true; }
 export function disconnect() { reset(); was = false; S.setSettings({ wlive: { on: false } }); }
 

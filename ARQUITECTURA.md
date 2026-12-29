@@ -77,7 +77,7 @@ Alternativa descartada por ahora: app nativa (APK) con servidor propio. Daría p
 
 - La API oficial exige un servidor propio que guarde el secreto de la aplicación. Está en `servidor/`, se despliega en Cloudflare con un botón y solo guarda credenciales, cifradas.
 - `js/wlive.js` lee de ese servidor: en la app instalada, de `/datos`; dentro de Claude, por un conector y solo con `<html data-whoop="directo">`. La dirección y la clave viven en `localStorage` (`norte:whoop`), fuera de la base y de las copias. Los datos quedan en memoria: `db()` los superpone a los guardados y `allowed()` los retira antes de que nada llegue a la IA.
-- **Comparar** pide a WHOOP los meses que hagan falta (`/datos?desde=&hasta=`, 31 días como mucho por petición) y los tiene en memoria mientras la app está abierta. Compara medias de periodos terminados ayer; sin datos de la mitad de los días no muestra diferencia.
+- **Entrenos, Progreso** va por meses y **Comparar**, por periodos: piden a WHOOP los meses que hagan falta (`/datos?desde=&hasta=`, 31 días como mucho por petición) y los tiene en memoria mientras la app está abierta. `db()` los superpone igual que los últimos 30 días. Comparar usa medias de periodos terminados ayer, y suma entrenos y minutos; sin datos de la mitad de los días no muestra diferencia.
 - Se importa la exportación oficial (WHOOP, Más, Data Export). El archivo se abre en el dispositivo. Los datos importados se guardan en la base privada.
 - Repetir la importación actualiza lo que trajo WHOOP, no pisa lo escrito a mano y une cada entreno con el ya apuntado a la misma hora.
 
@@ -130,7 +130,7 @@ Hoy · Gastos · Apuntar (+) · Comida · Entrenos. El resto está en «Más», 
 
 1. **Primera versión:** captura, Hoy, tareas, agenda, objetivos, proyectos, deporte, finanzas, vivienda, viajes, carrera, revisiones, asistente, copias de seguridad.
 2. **Añadido el 28 de diciembre de 2026:** Google Calendar en solo lectura. **Segunda versión:** comidas, plan del día, Gmail, puente con otras IA y nuevo diseño. **Después:** Drive.
-3. **API oficial de WHOOP** con servidor propio (`servidor/LEEME.md`), pendiente de estrenar con una cuenta real. **Requiere servidor propio:** banca abierta mediante un agregador autorizado.
+3. **API oficial de WHOOP** con servidor propio (`servidor/LEEME.md`), en uso. **Requiere servidor propio:** banca abierta mediante un agregador autorizado.
 
 Mientras tanto: importación de .ics, exportación de WHOOP y CSV bancario, además del registro manual.
 
@@ -139,7 +139,7 @@ Mientras tanto: importación de .ics, exportación de WHOOP y CSV bancario, adem
 Con Python instalado, desde esta carpeta: `python -m http.server 8420 --bind 127.0.0.1`.
 
 - `http://localhost:8420/app/`: la app en modo local, con datos solo en ese navegador.
-- `http://localhost:8420/tests/`: pruebas de reglas, presupuesto, balance del día, captura, importadores, calendario, correo, comida, plan del día, gastos, suscripciones, WHOOP, su servidor y privacidad. El título muestra el número de fallos.
+- `http://localhost:8420/tests/`: pruebas de reglas, presupuesto, balance del día, captura, importadores, calendario, correo, comida, plan del día, gastos, suscripciones, WHOOP, Google, su servidor y privacidad. El título muestra el número de fallos.
 - `tests/nube.html`: la app contra una base de datos, una IA, un Google Calendar y un Gmail simulados. Las comprobaciones de sincronización y de calendario se lanzaron a mano desde la consola; no se ejecutan solas al abrir la página. **Borra los datos locales de ese navegador al abrirse.**
 - `tests/whoop-sim.js`: WHOOP y base D1 simulados para ejecutar `servidor/worker.js` en el navegador. No sale ninguna petición a internet.
 - `tests/seed.js`: datos ficticios para revisar pantallas. No se sube con la app.
@@ -168,5 +168,5 @@ Norte también funciona fuera de Claude como app instalable. `python construir.p
 
 - `score.js`: nota de 0 a 100, mitad comida y mitad entreno. Comida: energía 35, proteína 25, calidad 25, verdura 15. Entreno: entrenar 60, duración 25 y ritmo 15 si hay objetivo semanal. Comer de menos resta igual que comer de más. Con recuperación baja o seis días seguidos, descansar da 100 y entrenar resta 15.
 - `money.js`: `budget().hoy` es lo que queda por gastar hoy; `cover()` mueve dinero entre categorías solo ese mes. La sección no pide ingresos.
-- `movil_src/google.js`: Gmail y Calendar en solo lectura, con el ID de cliente del usuario (ajuste `gid`). El permiso dura una hora y no se guarda en la base de datos.
+- `movil_src/google.js`: Gmail y Calendar en solo lectura, con el ID de cliente del usuario (ajuste `gid`). Cada pase dura una hora y no se guarda en la base de datos. Con servidor propio, `/google` guarda allí el permiso duradero, cifrado, y `/google/pase` entrega pases nuevos sin tocar nada (`localStorage` `norte:google`). El correo y los eventos van de Google al móvil, sin pasar por el servidor.
 - Estilos: el bloque 3.1 va al final de `app.css`.
