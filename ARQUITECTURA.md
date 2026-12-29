@@ -14,7 +14,7 @@ Aplicación web móvil privada, alojada como artefacto en la cuenta de Claude de
 | IA | Claude con la cuenta del usuario, sin claves en el código | Consume los límites de su plan; tope mensual configurable |
 | Coste de servidores | Ninguno propio | Depende de la plataforma |
 | Sin conexión | Copia local y cola de cambios | **Parcial:** si ya está abierta sigue funcionando; abrirla desde cero requiere red |
-| Avisos | Centro de avisos dentro de la app y exportación .ics con alarmas | **No hay notificaciones push propias** |
+| Avisos | Centro de avisos dentro de la app, avisos del móvil y exportación .ics con alarmas | Los del móvil necesitan el servidor propio |
 
 Alternativa descartada por ahora: app nativa (APK) con servidor propio. Daría push y arranque sin conexión, pero exige crear cuentas en terceros, mantener un servidor e instalar el SDK de Android. El código no depende de la plataforma fuera de `store.js`, `ai.js` y los permisos, así que esa migración queda abierta.
 
@@ -247,3 +247,11 @@ Norte también funciona fuera de Claude como app instalable. `python construir.p
 - `views-parcel.js`: la búsqueda se lanza a mano desde Pedidos o desde un viaje y el resultado vive en memoria. Solo se guarda lo aceptado, con el identificador del correo (`mail`) para no repetirlo. Lo descartado va a `meta/parcel` y se borra al desconectar Gmail.
 - **Dudoso** (sin estado, sin fecha o sin confirmar) no se puede añadir de un toque: hay que revisarlo en el formulario.
 - Un pedido que ya existe se actualiza por número o por correo. El estado nunca retrocede y lo cerrado no se reabre. Si se parece a uno sin número, se pregunta.
+
+## Avisos del móvil
+
+- `bell.js`: reglas puras. Lista de 14 días con el resumen de la mañana, lo que tiene hora y, si se activa, el cierre del día. No entran dinero, WHOOP, correo ni Google Calendar; lo confidencial sale sin nombre. Un día sin nada nuevo no avisa. Las horas son de Madrid, y las de una reserva, las de la zona del viaje.
+- `alarm.js`: deja la lista en la caché `avisos` del móvil y manda al servidor solo la dirección de aviso y las horas. Se recalcula al cambiar algo y al abrir. Si está activado se guarda por móvil, fuera de las copias.
+- `worker.js`, `/avisos`: guarda ambas cosas cifradas. Un cron de cada minuto manda un mensaje vacío, reserva la hora antes de enviar para no repetirla, reintenta si el servicio falla y olvida la dirección si el permiso se ha retirado.
+- `sw.js`: al despertar, lee la lista y enseña lo que toca. Más de tres a la vez van en uno.
+- **Hay que abrir Norte al menos cada 14 días** para que siga avisando.

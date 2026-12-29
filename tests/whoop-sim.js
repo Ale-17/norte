@@ -13,6 +13,7 @@ const DB = { prepare: sql => { let a = []; const run = async () => {
   if (/'lock'/.test(sql) && /^INSERT/.test(sql)) { const l = rows.get('lock'); if (l && !(l.t < a[2])) return null; rows.set('lock', { v: a[0], t: a[1] }); return { v: a[0] }; }
   if (/'lock'/.test(sql)) { if (rows.get('lock')?.v === a[0]) rows.delete('lock'); return null; }
   if (/LIKE 'state:%'/.test(sql)) { for (const [k, r] of rows) if (k.startsWith('state:') && r.t < a[0]) rows.delete(k); return null; }
+  if (/DO NOTHING/.test(sql)) { if (!cur) rows.set(a[0], { v: a[1], t: a[2] }); return null; } if (/^UPDATE/.test(sql)) { if (cur?.v !== a[3]) return null; rows.set(a[0], { v: a[1], t: a[2] }); return { k: a[0] }; } if (/AND v = \?2/.test(sql)) { if (cur?.v === a[1]) rows.delete(a[0]); return null; }
   if (/^INSERT/.test(sql)) { rows.set(a[0], { v: a[1], t: a[2] }); return null; }
   if (/^DELETE/.test(sql)) { rows.delete(a[0]); return cur || null; } throw new Error('SQL no previsto: ' + sql);
 }; const s = { bind: (...x) => { a = x; return s; }, first: run, run }; return s; } };
@@ -36,13 +37,15 @@ async function whoop(url, o) {
   const at = +(u.searchParams.get('nextToken') || 0), S = L.filter(r => !r.start || r.start >= u.searchParams.get('start')).filter(r => !r.start || !u.searchParams.get('end') || r.start < u.searchParams.get('end'));
   return res({ records: S.slice(at, at + 25), next_token: at + 25 < S.length ? String(at + 25) : '' });
 }
+export const push = { calls: [], status: 201 };
 const Real = Response, net = globalThis.fetch.bind(globalThis);
-globalThis.fetch = (u, o = {}) => String(u?.url || u).startsWith('https://api.prod.whoop.com/') ? whoop(String(u), o) : net(u, o);
+globalThis.fetch = (u, o = {}) => String(u?.url || u).startsWith('https://api.prod.whoop.com/') ? whoop(String(u), o) : String(u).startsWith('https://fcm.googleapis.com/') ? (push.calls.push(o), Promise.resolve(res(null, push.status === 201 ? 201 : push.status))) : net(u, o);
 // El navegador oculta set-cookie en las respuestas; se conserva aparte para poder comprobarlo.
 globalThis.Response = class extends Real { constructor(b, i) { super(b, i); this.sent = i?.headers || {}; } };
 
 /* ---------- Peticiones ---------- */
 export const hit = (path, { method = 'GET', headers = {}, body = '' } = {}, e = env) => worker.fetch({ url: HOST + path, method, headers: new Headers(headers), text: async () => body }, e);
+export const tick = () => worker.scheduled({}, env);
 export const rpc = (method, params, { headers = {}, id = 1, e = env } = {}) => hit('/mcp', { method: 'POST', headers: { authorization: 'Bearer ' + KEY, 'content-type': 'application/json', ...headers }, body: JSON.stringify({ jsonrpc: '2.0', ...(id === null ? {} : { id }), method, ...(params ? { params } : {}) }) }, e);
 export const form = (o, headers = {}) => hit('/conectar', { method: 'POST', headers, body: new URLSearchParams(o).toString() });
 export async function login() {

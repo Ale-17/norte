@@ -40,7 +40,7 @@ export const raw = c => [...data[c].values()];
 export const all = c => c === 'accounts' ? [] : raw(c);
 export const get = (c, id) => (c === 'accounts' ? priv?.get(id) : data[c].get(id)) || null;
 export const DEFAULTS = {
-  lens: 'todo', theme: 'auto', dayStart: '07:00', dayEnd: '23:30',
+  lens: 'todo', theme: 'auto', dayStart: '07:00', dayEnd: '23:30', bell: null,
   hoy: ['pulso', 'dinero', 'atajos', 'ahora', 'plan', 'correo', 'atencion', 'proximo', 'accesos'], hoyV: 0,
   hidden: [], quietFrom: '22:00', quietTo: '08:00', noticeLevel: 'normal', mutedNotices: [],
   aiFin: false, aiHealth: false, aiLimit: 150, aiUse: '', aiCount: 0, budgets: [], stale: 10, restMin: 1, gcal: { on: false, cals: [] },

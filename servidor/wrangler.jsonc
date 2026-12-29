@@ -4,5 +4,6 @@
   "compatibility_date": "2026-07-30",
   "workers_dev": true,
   "preview_urls": false,
+  "triggers": { "crons": ["* * * * *"] },
   "d1_databases": [{ "binding": "DB", "database_name": "norte-whoop", "database_id": "00000000-0000-0000-0000-000000000000" }]
 }

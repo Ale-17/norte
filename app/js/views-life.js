@@ -1,4 +1,5 @@
 // Planes, personas, revisiones y avisos.
+import { able as bellAble } from './alarm.js';
 import { h, ico, today, addDays, addMonths, diffDays, weekStart, monthEnd, ym, stamp, longDate, shortDate, relDate, inDays, monthName, DAY1, eur, num, readNum, plural, cap, by, sum, uid } from './util.js';
 import { WISHK, GIFTS, CERTS, AREAS } from './schema.js';
 import * as S from './store.js';
@@ -54,4 +55,4 @@ act.tomall = x => { const T = x.split(',').map(i => S.get('tasks', i)); T.forEac
 act.letgo = id => { const t = S.get('tasks', id); S.patch('tasks', id, { due: '' }); toast('Sin fecha', 'Deshacer', () => S.patch('tasks', id, { due: t.due })); };
 
 /* ================= Avisos ================= */
-V.avisos = () => { const N = L.notices(db(), today(), st(), lens()), g = [['Importante', N.filter(n => n.sev === 3)], ['Pronto', N.filter(n => n.sev === 2)], ['Sin prisa', N.filter(n => n.sev === 1)]]; return h`${head('Avisos', ibtn('gear', 'go', 'ajustes', 'Configurar avisos'))}${!N.length ? empty('Nada que atender', '') : g.map(([t, l]) => l.length > 0 && sec(t, h`<div class="rows">${l.map(noticeRow)}</div>`))}`; };
+V.avisos = () => { const N = L.notices(db(), today(), st(), lens()), g = [['Importante', N.filter(n => n.sev === 3)], ['Pronto', N.filter(n => n.sev === 2)], ['Sin prisa', N.filter(n => n.sev === 1)]]; return h`${head('Avisos', h`${bellAble() && ibtn('bell', 'bell', '', 'Avisos en el móvil')}${ibtn('gear', 'go', 'ajustes', 'Configurar avisos')}`)}${!N.length ? empty('Nada que atender', '') : g.map(([t, l]) => l.length > 0 && sec(t, h`<div class="rows">${l.map(noticeRow)}</div>`))}`; };

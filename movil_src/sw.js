@@ -26,3 +26,15 @@ self.addEventListener('fetch', e => {
   if (!r.url.startsWith(self.registration.scope)) return;
   e.respondWith(caches.open(V).then(async c => (await c.match(r.mode === 'navigate' ? './' : r, { ignoreSearch: true })) || fetch(r)));
 });
+
+/* ---------- Avisos ---------- */
+// El servidor solo despierta al teléfono, sin contenido. El texto sale de la lista que Norte dejó guardada aquí.
+self.addEventListener('push', e => e.waitUntil((async () => {
+  const c = await caches.open('avisos'), r = await c.match('lista'), L = r ? await r.json() : [], now = Date.now(), T = L.filter(x => x.at <= now + 6e4 && x.at > now - 72e5);
+  const show = (t, o) => self.registration.showNotification(t, { icon: 'iconos/norte-192.png', badge: 'iconos/mono-512.png', lang: 'es', ...o });
+  if (r) await c.put('lista', new Response(JSON.stringify(L.filter(x => x.at > now + 6e4))));
+  if (!T.length) return show('Todo al día', { tag: 'nada', silent: true, data: 'hoy' });   // el navegador obliga a enseñar algo
+  if (T.length > 3) return show(`${T.length} avisos`, { body: T.slice(0, 4).map(x => x.title).join('\n'), tag: 'grupo', data: 'agenda' });
+  for (const x of T) await show(x.title, { body: x.body, tag: x.id, data: x.go });
+})()));
+self.addEventListener('notificationclick', e => { e.notification.close(); const ir = String(e.notification.data || 'hoy'); e.waitUntil((async () => { const w = (await self.clients.matchAll({ type: 'window', includeUncontrolled: true })).find(x => x.url.startsWith(self.registration.scope)); if (w) { await w.focus(); return w.postMessage({ ir }); } return self.clients.openWindow('./?app#' + ir); })()); });
