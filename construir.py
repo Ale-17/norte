@@ -40,9 +40,10 @@ h = hashlib.sha256()
 for f in files:
     h.update(f.encode()); h.update((O / f).read_bytes())
 sw = (M / 'sw.js').read_text('utf8')
-h.update(sw.encode())
+news = json.dumps(json.loads((M / 'novedades.json').read_text('utf8')), ensure_ascii=False)
+h.update(sw.encode() + news.encode())
 lista = ['./'] + [f for f in files if f != 'index.html']
-(O / 'sw.js').write_text(sw.replace('__VERSION__', h.hexdigest()[:10]).replace('__FILES__', json.dumps(lista)), 'utf8', newline='\n')
+(O / 'sw.js').write_text(sw.replace('__VERSION__', h.hexdigest()[:10]).replace('__FILES__', json.dumps(lista)).replace('__NEWS__', news), 'utf8', newline='\n')
 (O / '.nojekyll').write_text('')
 # Cabeceras para la dirección propia en Cloudflare. GitHub Pages las ignora. No va en la lista del trabajador de servicio.
 (O / '_headers').write_text('''/*

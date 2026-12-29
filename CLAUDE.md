@@ -6,8 +6,9 @@ App personal instalable (PWA) para Android, en español. Se publica sola en http
 1. Edita `app/` y `movil_src/`. Nunca `docs/`: lo genera `python construir.py`.
 2. `python tests/correr.py` debe acabar en 0 fallos. Añade pruebas en `tests/v6.js` o en un archivo nuevo enlazado desde `tests/index.html`.
 3. Mira los cambios visuales a 412×915 y 360×740, en claro, oscuro y sin datos: `python -m http.server 8420` y `/tests/movil.html?r=hoy` (`?vacio` sin datos, `?r=` pantalla). Los datos son ficticios.
-4. `python construir.py`, commit con `docs/` incluido y pull request a `main`. Fusionar publica la app: pide el sí antes.
-5. Tras fusionar, la app instalada muestra «Actualizar».
+4. Escribe en `movil_src/novedades.json` lo que trae la versión: de una a tres novedades, cada una con icono de `util.js` y tres o cuatro palabras. Salen en el aviso de versión nueva.
+5. `python construir.py`, commit con `docs/` incluido y pull request a `main`. Fusionar publica la app: pide el sí antes.
+6. Tras fusionar, la app instalada muestra la tarjeta «Norte se renueva».
 
 ## Repositorio público
 - Nada personal en código, pruebas, textos, commits ni pull requests: ni nombres, correos, medidas, importes, ciudades o empresas reales. Datos de prueba inventados.

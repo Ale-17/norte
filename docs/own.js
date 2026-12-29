@@ -99,11 +99,28 @@
     document.getElementById('i-no').onclick = () => { sessionStorage.setItem('norte-web', '1'); box().remove(); };
   });
 
+  /* ---------- Aviso de versión nueva ---------- */
+  const sky = (box, fit) => `<svg viewBox="${box}" preserveAspectRatio="${fit}" aria-hidden="true"><g class="nv-st" fill="#fff">${[[34, 34], [96, 16], [150, 52], [206, 20], [236, 62], [352, 84], [376, 22], [16, 76], [222, -30], [348, -58], [262, -92], [330, -128], [204, -140], [378, -150], [286, -166]].map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="${1 + i % 3 * .25}"/>`).join('')}</g><circle class="nv-sun" cx="288" cy="100" r="46" fill="#ffd9a0"/><g class="nv-star"><circle cx="288" cy="46" r="32" fill="#fff6dd" opacity=".13"/><path d="M288 14l8 24 24 8-24 8-8 24-8-24-24-8 24-8z" fill="#fff6dd"/></g><path d="M-20 176l86-76 34 26 62-52 44 40 28-16 54-26 40 34 26-20 90 84v20H-20z" fill="#4a2a6b"/><path d="M288 72l40 34 26-20 90 84v10h-90l-34-46-22 12-14-30z" fill="#ff9f73" opacity=".85"/><path d="M-20 158c80-26 148 6 224-10s150-18 240 0v60H-20z" fill="#1b1038"/></svg>`, small = () => sky('0 0 400 176', 'xMidYMin slice');
+  const ready = () => document.body ? Promise.resolve() : new Promise(ok => document.addEventListener('DOMContentLoaded', ok, { once: true }));
+  const news = w => new Promise(ok => { const c = new MessageChannel(); c.port1.onmessage = e => ok(Array.isArray(e.data) ? e.data.slice(0, 3) : []); setTimeout(() => ok([]), 700); w.postMessage('novedades', [c.port2]); });
+  const lift = n => { n.classList.add('on'); root.style.setProperty('--nvh', n.offsetHeight + 'px'); }, drop = n => { n.classList.remove('on'); setTimeout(() => n.remove(), 400); };
+  async function card(w, update) {
+    const [L, { h, ico }] = await Promise.all([news(w), import('./js/util.js'), ready()]); document.getElementById('nueva')?.remove();
+    const n = document.createElement('aside'); n.id = 'nueva'; n.setAttribute('role', 'status'); n.innerHTML = String(h`<button class="nv-x" aria-label="Más tarde">${ico('x')}</button><div class="nv-b"><small>Versión nueva</small><strong>Norte se renueva</strong>${L.length > 0 && h`<ul>${L.map(([i, t]) => h`<li>${ico(i)}${t}</li>`)}</ul>`}<button class="nv-go">${ico('spark')}Actualizar</button></div>`); n.insertAdjacentHTML('afterbegin', small()); document.body.append(n);
+    n.querySelector('.nv-x').onclick = () => drop(n);
+    n.querySelector('.nv-go').onclick = () => {
+      const o = document.createElement('div'), b = n.getBoundingClientRect(); o.id = 'amanece'; o.setAttribute('role', 'status'); o.innerHTML = sky('192 -180 192 356', 'xMidYMax slice') + '<p>Actualizando</p>'; o.style.setProperty('--c', `${b.top}px ${innerWidth - b.right}px ${innerHeight - b.bottom}px ${b.left}px round 30px`); document.body.append(o); navigator.vibrate?.(12); sessionStorage.setItem('norte-nueva', '1');
+      setTimeout(update, 1100);
+    };
+    requestAnimationFrame(() => requestAnimationFrame(() => lift(n)));
+  }
+  if (sessionStorage.getItem('norte-nueva')) { sessionStorage.removeItem('norte-nueva'); ready().then(() => { const n = document.createElement('aside'); n.id = 'nueva'; n.className = 'fin'; n.setAttribute('role', 'status'); n.innerHTML = small() + '<div class="nv-b"><strong>Norte, al día</strong></div>'; document.body.append(n); setTimeout(() => lift(n), 900); setTimeout(() => drop(n), 4200); }); }
+
   /* ---------- Sin conexión y versiones nuevas ---------- */
   if ('serviceWorker' in navigator) {
     const had = !!navigator.serviceWorker.controller; let fresh = false;
     navigator.serviceWorker.register('sw.js').then(r => {
-      const tell = w => { if (!w || !had) return; const t = document.getElementById('toast'); t.innerHTML = '<span>Hay una versión nueva</span><button>Actualizar</button>'; t.classList.add('on'); t.querySelector('button').onclick = () => { fresh = true; w.postMessage('ya'); }; };
+      const tell = w => { if (w && had) card(w, () => { fresh = true; w.postMessage('ya'); setTimeout(() => location.reload(), 8000); }).catch(e => console.error('Versión nueva', e)); };
       tell(r.waiting); r.addEventListener('updatefound', () => { const w = r.installing; w?.addEventListener('statechange', () => w.state === 'installed' && tell(w)); });
       document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && r.update().catch(() => {}));
     }).catch(e => console.error('Sin conexión', e));

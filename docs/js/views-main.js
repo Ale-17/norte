@@ -28,7 +28,7 @@ export const copyBar = () => S.own && S.sync.mode === 'cloud' && !S.sync.error &
 export const syncBar = quiet => S.sync.error ? h`<p class="syncbar" role="alert">${S.sync.error}</p>` : S.own && S.sync.mode === 'cloud' ? !quiet && copyBar() : S.sync.mode === 'local' ? h`<p class="syncbar">Los datos se guardan solo en este navegador.</p>` : S.sync.mode === 'lost' ? h`<p class="syncbar" role="alert">${S.own ? 'No puedo guardar bien en este móvil. Exporta una copia y vuelve a abrir Norte.' : 'Sin conexión. Los cambios se enviarán después.'}</p>` : S.sync.late && !S.ready() ? h`<p class="syncbar">Conectando. Puede que no esté al día.</p>` : '';
 
 /** Aviso de Google. En la app propia, si solo falta renovar el permiso, es un botón. */
-export const gbar = (w, code) => !w ? '' : S.own && code === 'needs_reauth' ? h`<button class="syncbar go" data-a="gauth">${ico('loop')}Actualizar Google</button>` : h`<p class="syncbar" role="status">${w}</p>`;
+export const gbar = (w, code) => !w ? '' : S.own && code === 'needs_reauth' ? h`<button class="syncbar go" data-a="gauth"><i>${ico('loop')}</i><span>Google por actualizar</span><b>Actualizar</b></button>` : h`<p class="syncbar" role="status">${w}</p>`;
 
 act.pick3 = () => {
   const D = db(), ref = today(), cur = new Set(S.get('daily', ref)?.top || L.topThree(D, ref, lens()).items.map(x => x.t.id)), R = L.rankTasks(D, ref, lens()).slice(0, 25);

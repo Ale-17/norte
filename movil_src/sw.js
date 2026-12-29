@@ -1,5 +1,6 @@
 // Guarda Norte en el teléfono para que abra al instante y sin conexión. La versión y la lista las rellena construir.py.
 const V = 'norte-__VERSION__', FONTS = 'norte-fuentes', FILES = __FILES__;
+const NEWS = __NEWS__;
 self.addEventListener('install', e => e.waitUntil(Promise.all([caches.open(V).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))), letters().catch(() => {})])));
 /** Las letras se guardan ya en la primera visita; si fallan, la app se instala igual. */
 async function letters() {
@@ -9,7 +10,10 @@ async function letters() {
   await c.addAll([...new Set([...css.matchAll(/\/\* latin \*\/[^}]*url\((https:\/\/fonts\.gstatic\.com\/[^)]+)\)/g)].map(m => m[1]))]); await c.put(url, r);
 }
 self.addEventListener('activate', e => e.waitUntil((async () => { for (const k of await caches.keys()) if (k !== V && k !== FONTS && k.startsWith('norte-')) await caches.delete(k); await self.clients.claim(); })()));
-self.addEventListener('message', e => e.data === 'ya' && self.skipWaiting());
+self.addEventListener('message', e => {
+  if (e.data === 'ya') self.skipWaiting();
+  if (e.data === 'novedades') e.ports[0]?.postMessage(NEWS);   // la versión que espera cuenta lo que trae, también sin conexión
+});
 
 const photo = id => new Promise(ok => {
   const r = indexedDB.open('norte'); r.onerror = () => ok(new Response(null, { status: 404 }));

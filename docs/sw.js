@@ -1,5 +1,6 @@
 // Guarda Norte en el teléfono para que abra al instante y sin conexión. La versión y la lista las rellena construir.py.
-const V = 'norte-3af911f810', FONTS = 'norte-fuentes', FILES = ["./", "css/app.css", "google.js", "iconos/mono-512.png", "iconos/norte-192.png", "iconos/norte-512.png", "iconos/recorte-192.png", "iconos/recorte-512.png", "js/ai.js", "js/alarm.js", "js/app.js", "js/balance.js", "js/bell.js", "js/core.js", "js/day.js", "js/food.js", "js/gcal.js", "js/hints.js", "js/history.js", "js/homes.js", "js/io.js", "js/land.js", "js/legacy.js", "js/logic.js", "js/mail.js", "js/modes.js", "js/money.js", "js/move.js", "js/myai.js", "js/notebook.js", "js/orders.js", "js/parcel.js", "js/parse.js", "js/path.js", "js/scene.js", "js/schema.js", "js/score.js", "js/share.js", "js/store.js", "js/ui.js", "js/util.js", "js/vault.js", "js/views-ai.js", "js/views-balance.js", "js/views-bell.js", "js/views-day.js", "js/views-food.js", "js/views-fullday.js", "js/views-history.js", "js/views-home.js", "js/views-life.js", "js/views-main.js", "js/views-mode.js", "js/views-money.js", "js/views-move.js", "js/views-note.js", "js/views-order.js", "js/views-parcel.js", "js/views-sport.js", "js/views-trip.js", "js/views-week.js", "js/views-work.js", "js/views-zone.js", "js/whoop.js", "js/wlive.js", "manifest.webmanifest", "own.css", "own.js"];
+const V = 'norte-3b8ebe62ba', FONTS = 'norte-fuentes', FILES = ["./", "css/app.css", "google.js", "iconos/mono-512.png", "iconos/norte-192.png", "iconos/norte-512.png", "iconos/recorte-192.png", "iconos/recorte-512.png", "js/ai.js", "js/alarm.js", "js/app.js", "js/balance.js", "js/bell.js", "js/core.js", "js/day.js", "js/food.js", "js/gcal.js", "js/hints.js", "js/history.js", "js/homes.js", "js/io.js", "js/land.js", "js/legacy.js", "js/logic.js", "js/mail.js", "js/modes.js", "js/money.js", "js/move.js", "js/myai.js", "js/notebook.js", "js/orders.js", "js/parcel.js", "js/parse.js", "js/path.js", "js/scene.js", "js/schema.js", "js/score.js", "js/share.js", "js/store.js", "js/ui.js", "js/util.js", "js/vault.js", "js/views-ai.js", "js/views-balance.js", "js/views-bell.js", "js/views-day.js", "js/views-food.js", "js/views-fullday.js", "js/views-history.js", "js/views-home.js", "js/views-life.js", "js/views-main.js", "js/views-mode.js", "js/views-money.js", "js/views-move.js", "js/views-note.js", "js/views-order.js", "js/views-parcel.js", "js/views-sport.js", "js/views-trip.js", "js/views-week.js", "js/views-work.js", "js/views-zone.js", "js/whoop.js", "js/wlive.js", "manifest.webmanifest", "own.css", "own.js"];
+const NEWS = [["spark", "Aviso de versión nueva"]];
 self.addEventListener('install', e => e.waitUntil(Promise.all([caches.open(V).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))), letters().catch(() => {})])));
 /** Las letras se guardan ya en la primera visita; si fallan, la app se instala igual. */
 async function letters() {
@@ -9,7 +10,10 @@ async function letters() {
   await c.addAll([...new Set([...css.matchAll(/\/\* latin \*\/[^}]*url\((https:\/\/fonts\.gstatic\.com\/[^)]+)\)/g)].map(m => m[1]))]); await c.put(url, r);
 }
 self.addEventListener('activate', e => e.waitUntil((async () => { for (const k of await caches.keys()) if (k !== V && k !== FONTS && k.startsWith('norte-')) await caches.delete(k); await self.clients.claim(); })()));
-self.addEventListener('message', e => e.data === 'ya' && self.skipWaiting());
+self.addEventListener('message', e => {
+  if (e.data === 'ya') self.skipWaiting();
+  if (e.data === 'novedades') e.ports[0]?.postMessage(NEWS);   // la versión que espera cuenta lo que trae, también sin conexión
+});
 
 const photo = id => new Promise(ok => {
   const r = indexedDB.open('norte'); r.onerror = () => ok(new Response(null, { status: 404 }));
