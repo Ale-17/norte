@@ -6,7 +6,7 @@
   const inApp = () => matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches;
 
   // El icono abre ./?app: se recuerda durante la sesión para no enseñar nunca la portada de instalación dentro de la app.
-  if (new URLSearchParams(location.search).has('app')) sessionStorage.setItem('norte-web', '1');
+  if (new URLSearchParams(location.search).has('app') || new URLSearchParams(location.search).has('mudanza')) sessionStorage.setItem('norte-web', '1');
 
   /* ---------- IndexedDB ---------- */
   const req = r => new Promise((ok, no) => { r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
@@ -66,6 +66,7 @@
     boot(act) {
       const q = new URLSearchParams(location.search), a = q.get('a'), t = [q.get('titulo'), q.get('texto'), q.get('enlace')].filter(Boolean).join(' ').trim();
       if (location.search) history.replaceState(null, '', './' + location.hash);
+      if (q.has('mudanza')) return act.mudanza();
       if (q.has('compartido')) return caches.open('compartido').then(async c => { const r = await c.match('texto'); await c.delete('texto'); const x = r && await r.text(); if (x) act.shared(x); }).catch(e => console.error('Compartir', e));
       if (t) act.capture(t.slice(0, 2000)); else ({ gasto: () => act.gasto(), comida: () => act.meal(''), entreno: () => act.train(), apuntar: () => act.capture('') })[a]?.();
     }

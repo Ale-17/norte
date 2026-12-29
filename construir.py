@@ -44,4 +44,13 @@ h.update(sw.encode())
 lista = ['./'] + [f for f in files if f != 'index.html']
 (O / 'sw.js').write_text(sw.replace('__VERSION__', h.hexdigest()[:10]).replace('__FILES__', json.dumps(lista)), 'utf8', newline='\n')
 (O / '.nojekyll').write_text('')
+# Cabeceras para la dirección propia en Cloudflare. GitHub Pages las ignora. No va en la lista del trabajador de servicio.
+(O / '_headers').write_text('''/*
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: strict-origin-when-cross-origin
+  X-Robots-Tag: noindex
+/manifest.webmanifest
+  Access-Control-Allow-Origin: https://ale-17.github.io
+''', 'utf8', newline='\n')
 print(len(files) + 2, 'archivos', h.hexdigest()[:10])

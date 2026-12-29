@@ -255,3 +255,10 @@ Norte también funciona fuera de Claude como app instalable. `python construir.p
 - `worker.js`, `/avisos`: guarda ambas cosas cifradas. Un cron de cada minuto manda un mensaje vacío, reserva la hora antes de enviar para no repetirla, reintenta si el servicio falla y olvida la dirección si el permiso se ha retirado.
 - `sw.js`: al despertar, lee la lista y enseña lo que toca. Más de tres a la vez van en uno.
 - **Hay que abrir Norte al menos cada 14 días** para que siga avisando.
+
+## Dirección propia
+
+- `ale-17.github.io` comparte almacenamiento con cualquier otra página de esa cuenta. `norte.<cuenta>.workers.dev` es solo de Norte. `wrangler.jsonc` sirve `docs/` tal cual y `docs/_headers` añade las cabeceras que GitHub Pages no permite.
+- `move.js`: la app antigua abre la nueva y le pasa la copia, las fotos y la conexión del servidor de ventana a ventana. Cada lado exige la dirección exacta y la misma ventana, y la nueva pide confirmación. No se borra nada en la antigua hasta que la persona lo decide. Si las ventanas no se encuentran, queda la copia en archivo.
+- La huella no viaja: la zona privada se abre con su código la primera vez. Los avisos se activan otra vez.
+- El servidor acepta las dos direcciones; la nueva se deduce de la suya, así que no hay que escribirla en el código.

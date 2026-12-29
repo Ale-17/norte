@@ -13,6 +13,7 @@ import './views-order.js';
 import './views-parcel.js';
 import { line as bellLine, able as bellAble } from './views-bell.js';
 import { start as bellStart } from './alarm.js';
+import { offer as moveOffer, start as moveStart } from './views-move.js';
 import './views-work.js';
 import './views-trip.js';
 import './views-week.js';
@@ -121,7 +122,7 @@ V.ajustes = () => {
       <div class="two"><div class="field"><label for="ds">Mi día empieza</label><input type="time" id="ds" data-set="dayStart" value="${s.dayStart}"></div><div class="field"><label for="de">Y termina</label><input type="time" id="de" data-set="dayEnd" value="${s.dayEnd}"></div></div>`)}
     ${fold('Avisos', h`${bellAble() && h`<div class="rows" style="margin-bottom:14px">${row({ a: 'bell', icon: 'bell', title: 'En el móvil', sub: bellLine() })}</div>`}${seg('noticeLevel', s.noticeLevel, { minimo: 'Solo importantes', normal: 'Todos' })}<div style="margin-top:12px">${Object.entries(GR).map(([k, n]) => sw('mute', k, !s.mutedNotices.includes(k), n))}</div><div class="two"><div class="field"><label for="qf">Silencio desde</label><input type="time" id="qf" data-set="quietFrom" value="${s.quietFrom}"></div><div class="field"><label for="qt">Hasta</label><input type="time" id="qt" data-set="quietTo" value="${s.quietTo}"></div></div><div class="field inline"><label for="stl">Proyecto parado, en días</label><input id="stl" data-set="stale" inputmode="numeric" value="${s.stale}"></div>`)}
     ${fold('Menú Más', Object.entries(MODS).map(([k, m]) => sw('mod', k, !s.hidden.includes(k), m[0])))}
-    <div class="rows" style="margin-top:26px">${row({ a: 'zona', icon: 'lock', title: 'Zona privada' })}${S.own && row({ a: 'go', x: 'ias', icon: 'share', title: 'Lo que comparto con la IA' })}</div>
+    <div class="rows" style="margin-top:26px">${row({ a: 'zona', icon: 'lock', title: 'Zona privada' })}${S.own && row({ a: 'go', x: 'ias', icon: 'share', title: 'Lo que comparto con la IA' })}${moveOffer() && row({ a: 'mudar', icon: 'home', title: 'Dirección propia' })}</div>
     ${sec('Datos', h`<p class="mute">${S.own && S.sync.mode === 'cloud' ? `Guardado en este móvil. ${s.bakAt ? `Última copia: ${relDate(s.bakAt)}` : 'Sin copia de seguridad'}${kept === true ? '. El móvil no los borrará aunque falte espacio' : ''}` : { cloud: p ? `${plural(p, 'cambio', 'cambios')} por sincronizar` : S.ready() ? 'Todo sincronizado' : 'Conectando…', local: 'Guardado en este navegador', lost: 'Sin acceso a la nube', connecting: 'Conectando…' }[S.sync.mode]}</p><div class="btns">${S.own && kept === false && btn('Proteger datos', 'keep', '', 'sm', 'lock')}${btn('Exportar copia', 'backup', '', 'sm soft', 'down')}${file('i-json', 'Restaurar copia', '.json,application/json')}${btn('Exportar agenda', 'icsout', '', 'sm soft')}${!S.own && file('i-ics', 'Importar .ics', '.ics,text/calendar')}${btn(S.own ? 'Borrar todo' : 'Vaciar este dispositivo', 'wipe', '', 'sm soft')}${old > 0 && btn('Borrar datos sobre mí', 'memdel', '', 'sm soft', 'trash')}</div>`)}`;
 };
 act.memdel = () => { const M1 = S.all('memory'), P = S.all('proposals').filter(p => p.kind === 'memory'); ask('Borrar datos sobre mí', `${plural(M1.length, 'nota', 'notas')}.`, 'Borrar', () => { M1.forEach(m => S.del('memory', m.id)); P.forEach(m => S.del('proposals', m.id)); toast('Borrado', 'Deshacer', () => { M1.forEach(m => S.put('memory', m.id, m)); P.forEach(m => S.put('proposals', m.id, m)); }); }, true); };
@@ -189,6 +190,6 @@ S.onChange(render);
 let minute = stamp().time; setInterval(() => { const n = stamp().time; if (n !== minute && document.visibilityState === 'visible') { minute = n; if (parse()[0] === 'hoy') render(); } }, 5000);
 
 /* ================= Arranque ================= */
-const boot = d => { S.start(); G.start(); M.start(); WL.start(); bellStart(); S.onChange(autoBrief); render(); if (d?.form) openForm(d.form.kind, d.form.id, {}, { v: d.form.v, more: d.form.more }); else if (d?.cap?.text) act.capture(d.cap.text); if (S.own) window.claude.boot(act); };
+const boot = d => { S.start(); G.start(); M.start(); WL.start(); bellStart(); moveStart(); S.onChange(autoBrief); render(); if (d?.form) openForm(d.form.kind, d.form.id, {}, { v: d.form.v, more: d.form.more }); else if (d?.cap?.text) act.capture(d.cap.text); if (S.own) window.claude.boot(act); };
 const hot = window.claude?.hot; hot?.snapshot?.(() => ({ form: formState(), cap: captureState() }));
 hot?.ready ? hot.ready(boot) : boot(hot?.data);

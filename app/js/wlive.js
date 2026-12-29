@@ -21,6 +21,9 @@ export const secret = () => conf().key || keep({ key: [...crypto.getRandomValues
 export const address = s => { const m = /^(?:https:\/\/)?((?:[a-z0-9-]+\.){2}workers\.dev)(?:[/?#].*)?$/i.exec(String(s || '').trim()); return m ? 'https://' + m[1].toLowerCase() : ''; };
 export const setServer = s => { const url = address(s); if (url) keep({ url }); return url; };
 
+/** Conexión que llega de la mudanza, ya comprobada. */
+export const adopt = ({ url, key }) => { const u = address(url); if (u) keep({ url: u, key }); };
+
 export const offered = () => S.own || document.documentElement.dataset.whoop === 'directo';
 export const on = () => offered() && !!S.settings().wlive?.on;
 const paint = () => document.dispatchEvent(new Event('rerender'));
