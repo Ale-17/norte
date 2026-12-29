@@ -112,6 +112,9 @@ const fieldHtml = f => {
   return h`<div class="field t-${type}" data-f="${k}" ${!visible(f) && new Safe('hidden')}>${!x.big && type !== 'check' && h`<label for="f-${k}">${label}</label>`}${control(f)}<p class="err" id="e-${k}" hidden></p></div>`;
 };
 function redraw(k) { const f = F.fields.find(f => f[0] === k), el = $(`[data-f="${k}"]`, F.el); if (el) { const at = $('.chips', el)?.scrollLeft; el.outerHTML = String(fieldHtml(f)); const c = at && $(`[data-f="${k}"] .chips`, F.el); if (c) c.scrollLeft = at; } }
+/** Una fila de datos fuera de los formularios generados. */
+export const frow = (id, label, icon, v, type = 'text', attrs = '') => { const t = ['date', 'time'].includes(type), i = h`<input id="${id}" type="${type === 'num' ? 'text' : type}" ${type === 'num' && new Safe('inputmode="decimal"')} class="${t && !v && 'none'}" value="${v ?? ''}" placeholder="Añadir" autocomplete="off" ${new Safe(attrs)}>`; return h`<div class="field fr"><label for="${id}">${ico(icon)}<span>${label}</span></label>${t ? h`<span class="dv">${i}</span>` : i}</div>`; };
+document.addEventListener('input', e => { if (e.target.closest?.('.dv')) e.target.classList.toggle('none', !e.target.value); });
 /** Los datos sueltos seguidos comparten tarjeta. */
 const grouped = L => { const o = []; for (const f of L) { const r = isRow(f); if (r && o.at(-1)?.r) o.at(-1).l.push(f); else o.push({ r, l: [f] }); } return o.map(g => g.r ? h`<div class="fg">${g.l.map(fieldHtml)}</div>` : g.l.map(fieldHtml)); };
 

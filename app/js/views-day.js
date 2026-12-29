@@ -6,7 +6,7 @@ import * as D2 from './day.js';
 import * as F from './food.js';
 import * as M from './mail.js';
 import * as G from './gcal.js';
-import { act, $, $$, sheet, closeSheet, toast, btn, row, onHydrate } from './ui.js';
+import { act, frow, $, $$, sheet, closeSheet, toast, btn, row, onHydrate } from './ui.js';
 import { db, st, lens, go, sec, more, ibtn } from './core.js';
 import { scoreCard, scoreTile, dayStrip } from './views-balance.js';
 import { budget } from './money.js';
@@ -92,9 +92,9 @@ function mail(D, ref) {
 
 /* ---------- A tu medida: horario, comidas y entreno ---------- */
 act.setup = () => {
-  const s = st(), WD = ['L', 'M', 'X', 'J', 'V', 'S', 'D']; let days = [...(s.workDays || [])], x = (id, l, v) => h`<div class="field"><label for="${id}">${l}</label><input type="time" id="${id}" value="${v || ''}"></div>`;
-  const el = sheet('Mi horario', h`<h3 style="margin-top:4px">Trabajo</h3><div class="two">${x('su-wf', 'Entro a las', s.workFrom)}${x('su-wt', 'Salgo a las', s.workTo)}</div><div class="seg" style="margin-top:10px" id="su-d">${WD.map((d, i) => h`<button data-a="suday" data-x="${i}" role="checkbox" aria-checked="${days.includes(i)}">${d}</button>`)}</div>
-    <h3 style="margin-top:24px">Entreno</h3>${x('su-tr', 'Suelo entrenar a las', s.trainAt)}<h3 style="margin-top:24px">Comidas</h3><div class="two three">${x('su-ma', 'Desayuno', s.mealAt?.desayuno)}${x('su-mb', 'Comida', s.mealAt?.comida)}${x('su-mc', 'Cena', s.mealAt?.cena)}</div>`, { foot: btn('Guardar', 'susave', '', 'hot wide') });
+  const s = st(), WD = ['L', 'M', 'X', 'J', 'V', 'S', 'D']; let days = [...(s.workDays || [])], x = (id, l, ic, v) => frow(id, l, ic, v || '', 'time');
+  const el = sheet('Mi horario', h`<h3>Trabajo</h3><div class="days" id="su-d" role="group" aria-label="Días de trabajo">${WD.map((d, i) => h`<button data-a="suday" data-x="${i}" role="checkbox" aria-checked="${days.includes(i)}">${d}</button>`)}</div><div class="fg">${x('su-wf', 'Entro', 'work', s.workFrom)}${x('su-wt', 'Salgo', 'home', s.workTo)}</div>
+    <h3>Entreno</h3><div class="fg">${x('su-tr', 'Suelo entrenar', 'gym', s.trainAt)}</div><h3>Comidas</h3><div class="fg">${x('su-ma', 'Desayuno', 'sun', s.mealAt?.desayuno)}${x('su-mb', 'Comida', 'food', s.mealAt?.comida)}${x('su-mc', 'Cena', 'moon', s.mealAt?.cena)}</div>`, { cls: 'fsx plain', sec: 'dia', foot: btn('Guardar', 'susave', '', 'hot wide') });
   act.suday = i => { i = +i; days = days.includes(i) ? days.filter(d => d !== i) : [...days, i].sort(); $$('#su-d button', el).forEach(b => b.setAttribute('aria-checked', days.includes(+b.dataset.x))); };
   act.susave = () => {
     const v = i => $('#' + i, el).value, a = v('su-wf'), b = v('su-wt'); if (!!a !== !!b) return toast('Pon la hora de entrada y la de salida'); if (a && b <= a) return toast('La salida tiene que ser posterior a la entrada');

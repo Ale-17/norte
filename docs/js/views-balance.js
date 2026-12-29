@@ -56,7 +56,7 @@ function day(D, s, now) {
     ${B.week(D, s, now.date, now).low && h`<div class="note">${ico('heart')}<div><b>Varios días comiendo muy poco</b><p>Si te notas sin fuerza, consúltalo.</p></div></div>`}
     ${T.kcal != null && A.need && sec('Comido y gastado', h`<div class="pts eb">${[['Comido', T.kcal, 'c'], ['Gastado', A.need, 'g']].map(([n, v, k]) => h`<div class="pt ${k}"><span>${n}</span><small>${num(v, 0)} kcal</small><i><u style="width:${(v / Math.max(T.kcal, A.need) * 100).toFixed(0)}%"></u></i></div>`)}</div>`, more('Detalle', 'diahow', d))}
     ${items.length > 0 && sec(d === now.date ? 'Hoy' : cap(longDate(d)), h`<div class="meals">${items.map(x => h`<button data-a="${x.a}" data-x="${x.x}"><time>${x.t || ''}</time><span><b>${x.title}</b></span><span class="kc ${x.ex && 'ex'}">${x.v}</span></button>`)}</div>`)}
-    ${items.length > 0 && h`<div class="btns" style="margin-top:22px">${btn(S.own ? 'Preguntar a una IA' : 'Preguntar a Claude', 'diaai', d, 'soft', 'spark')}</div>`}`;
+    ${items.length > 0 && h`<div class="btns" style="margin-top:22px">${btn(S.own ? 'Preguntar a una IA' : 'Preguntar a Claude', 'diaai', d, 'soft wide', 'spark')}</div>`}`;
   return { hero, body };
 }
 const bigN = P => h`<div class="huge">${sh(P.total)}</div><p class="under">${P.of ? `${P.ok} de ${plural(P.of, 'día', 'días')} con nota${P.running && P.ok ? ', en curso' : ''}` : 'Aún sin días terminados'}</p>`;
@@ -105,9 +105,9 @@ act.czsave = () => {
 act.diameal = d => act.meal('', d);
 act.diawork = d => d === today() ? act.train() : act.add('workout|' + JSON.stringify({ date: d }));
 /** Cómo estoy, sin teclado: dos escalas y dos cifras con más y menos. Solo se guarda lo que se toca. */
-const face = n => new Safe(`<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="14" cy="16" r="2.2"/><circle cx="26" cy="16" r="2.2"/><path d="M12 ${27 - (n - 3) * 1.2}Q20 ${27 + (n - 3) * 3.4} 28 ${27 - (n - 3) * 1.2}"/></svg>`);
+export const face = n => new Safe(`<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="14" cy="16" r="2.2"/><circle cx="26" cy="16" r="2.2"/><path d="M12 ${27 - (n - 3) * 1.2}Q20 ${27 + (n - 3) * 3.4} 28 ${27 - (n - 3) * 1.2}"/></svg>`);
 const bolt = n => h`<span class="bat" aria-hidden="true">${[1, 2, 3, 4, 5].map(i => h`<i class="${i <= n && 'on'}"></i>`)}</span>`;
-const MOOD = ['Muy mal', 'Mal', 'Normal', 'Bien', 'Muy bien'], ENER = ['Sin fuerzas', 'Baja', 'Normal', 'Alta', 'A tope'];
+export const MOOD = ['Muy mal', 'Mal', 'Normal', 'Bien', 'Muy bien'], ENER = ['Sin fuerzas', 'Baja', 'Normal', 'Alta', 'A tope'];
 act.diabody = d => {
   const D = db(), x = D.daily.find(y => y.id === d) || {}, prev = D.daily.filter(y => y.id < d && y.weight > 0).sort((a, b) => a.id < b.id ? 1 : -1)[0]?.weight, v = {}, get = k => k in v ? v[k] : x[k] ?? null, rnd = (n, k) => +n.toFixed(k);
   const el = sheet(d === today() ? '¿Cómo estás?' : cap(longDate(d)), h`<div id="dbd"></div>`, { foot: h`${btn('Más datos', 'dbmore', d, 'soft')}${btn('Guardar', 'dbsave', '', 'hot wide')}` });

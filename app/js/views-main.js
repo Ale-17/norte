@@ -240,7 +240,7 @@ const gone = r => h`${head('No encontrado')}${empty('Esto ya no existe', '', btn
 /* ---------- Propuestas ---------- */
 V.propuestas = () => {
   const P = props().sort(by(p => p.order ?? 99)), K = { goal: 'Meta', project: 'Proyecto', routine: 'Rutina' };
-  return h`${head('Propuestas')}${P.length ? h`<div class="rows" style="margin-top:8px">${P.map(p => h`<div style="padding:18px 0"><small>${K[p.kind]}</small><h3>${p.title}</h3><div class="btns">${btn('Aceptar', 'prop', p.id + '|ok', 'sm')}${btn('Modificar', 'prop', p.id + '|edit', 'sm soft')}${btn('Descartar', 'prop', p.id + '|no', 'sm ghost')}</div></div>`)}</div>` : empty('No quedan propuestas', '', btn('Ir a Metas', 'go', 'objetivos'))}`;
+  return h`${fhero('Propuestas', '', h`<div class="huge">${P.length}</div><p class="under">por decidir</p>`, 'metas')}${P.length ? h`<div class="props">${P.map(p => h`<div><small>${ico({ goal: 'target', project: 'folder' }[p.kind] || 'loop')}${K[p.kind]}</small><h3>${p.title}</h3><div class="btns">${btn('Aceptar', 'prop', p.id + '|ok', 'sm')}${btn('Modificar', 'prop', p.id + '|edit', 'sm soft')}${btn('Descartar', 'prop', p.id + '|no', 'sm ghost')}</div></div>`)}</div>` : empty('No quedan propuestas', '', btn('Ir a Metas', 'go', 'objetivos'))}`;
 };
 act.prop = x => {
   const [id, a] = x.split('|'), p = S.get('proposals', id); if (!p) return;
