@@ -61,7 +61,7 @@
     own: true, kit, photos, use: async n => kit[n]?.() ?? null,
     /** Color de la barra de estado del teléfono: el del cielo de cada pantalla. */
     tint(c) { const m = document.querySelector('meta[name=theme-color]'); if (c && m.content !== c) m.content = c; },
-    async wipe() { const d = await open; d.close(); await req(indexedDB.deleteDatabase('norte')); for (const k of Object.keys(localStorage)) if (k.startsWith('norte:')) localStorage.removeItem(k); location.replace('./'); },
+    async wipe() { const d = await open; d.close(); await req(indexedDB.deleteDatabase('norte')); await req(indexedDB.deleteDatabase('norte-llave')); for (const k of Object.keys(localStorage)) if (k.startsWith('norte:')) localStorage.removeItem(k); location.replace('./'); },
     /** Atajos del icono y texto compartido desde otra app. */
     boot(act) {
       const q = new URLSearchParams(location.search), a = q.get('a'), t = [q.get('titulo'), q.get('texto'), q.get('enlace')].filter(Boolean).join(' ').trim();

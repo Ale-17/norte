@@ -52,7 +52,7 @@ export const ENT = {
     ['title', 'Qué quieres conseguir', 'text', { req: 1, big: 1 }], ['level', 'Horizonte', 'seg', { opts: LEVELS, req: 1 }], ['area', 'Área', 'chips', { opts: AREAS }],
     ['why', 'Por qué te importa', 'area'], ['due', 'Fecha objetivo', 'date'],
     ['mode', 'Cómo se mide', 'chips', { opts: { hitos: 'Por hitos', num: 'Con un número', tareas: 'Por tareas asociadas', auto: 'Con datos de la app' } }],
-    ['auto', 'Dato de la app', 'select', { opts: { '': 'Elige un dato', ...Object.fromEntries(Object.entries(AUTO).map(([k, v]) => [k, v[0]])) }, when: ['mode', 'auto'] }],
+    ['auto', 'Dato de la app', 'select', { opts: { '': 'Elige un dato', ...Object.fromEntries(Object.entries(AUTO).filter(([k]) => !['patrimonio', 'liquidez', 'aportado'].includes(k)).map(([k, v]) => [k, v[0]])) }, when: ['mode', 'auto'] }],
     ['start', 'Valor inicial', 'num', { when: ['mode', 'num', 'auto'] }], ['current', 'Valor actual', 'num', { when: ['mode', 'num'] }],
     ['target', 'Valor objetivo', 'num', { when: ['mode', 'num', 'auto'] }], ['unit', 'Unidad', 'text', { when: ['mode', 'num'], ph: 'kg, €, horas…' }],
     ['milestones', 'Hitos', 'list'],

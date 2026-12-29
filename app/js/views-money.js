@@ -1,4 +1,4 @@
-// Gastos: el mes, las suscripciones, el patrimonio, el año y la proyección.
+// Gastos: el mes, las suscripciones y el año.
 import { h, Safe, ico, today, addDays, addMonths, diffDays, weekStart, monthEnd, ym, stamp, longDate, shortDate, relDate, inDays, monthName, DAY1, eur, num, readNum, plural, cap, by, sum, plain } from './util.js';
 import { ACCK, EVERY } from './schema.js';
 import * as S from './store.js';
@@ -12,16 +12,14 @@ import { V, rerender } from './views-main.js';
 const joinS = a => a.filter(Boolean).join(' · ');
 export const mono = (t, c = '') => h`<span class="mono ${c}" style="--c:${M.shade(t)}">${cap(plain(t).replace(/[^a-z0-9]/g, '').slice(0, 1)) || '·'}</span>`;
 let fv = { m: null, tab: 'mes', day: null };
-const TABS = [['mes', 'Mes'], ['fijos', 'Suscripciones'], ['ano', 'Año']], WORTH = [['patrimonio', 'Patrimonio'], ['futuro', 'Proyección']];
+const TABS = [['mes', 'Mes'], ['fijos', 'Suscripciones'], ['ano', 'Año']];
 const page = () => {
-  const D = db(), ref = today(), m = fv.m || ym(ref), X = { mes: fMonth, patrimonio: fWorth, fijos: fSubs, ano: fYear, futuro: fProj }[fv.tab](D, ref, m);
-  return h`${fhero(fv.tab === 'fijos' ? 'Suscripciones' : 'Gastos', ibtn('plus', { fijos: 'subnew', patrimonio: 'addacc' }[fv.tab] || 'gasto', '', 'Añadir'), h`${tabs(fv.tab, 'ftab', D.accounts.length || WORTH.some(t => t[0] === fv.tab) ? [...TABS, ...WORTH] : TABS)}${X.hero}`, fv.tab === 'fijos' ? 'subs' : 'gastos')}${X.body}`;
+  const D = db(), ref = today(), m = fv.m || ym(ref), X = { mes: fMonth, fijos: fSubs, ano: fYear }[fv.tab](D, ref, m);
+  return h`${fhero(fv.tab === 'fijos' ? 'Suscripciones' : 'Gastos', ibtn('plus', fv.tab === 'fijos' ? 'subnew' : 'gasto', '', 'Añadir'), h`${tabs(fv.tab, 'ftab', TABS)}${X.hero}`, fv.tab === 'fijos' ? 'subs' : 'gastos')}${X.body}`;
 };
 V.gastos = () => { if (fv.tab === 'fijos') fv.tab = 'mes'; return page(); };
-V.finanzas = () => { fv.tab = 'patrimonio'; return page(); };
 V.suscripciones = () => { fv.tab = 'fijos'; return page(); };
 act.ftab = k => { if (k === 'fijos') return go('suscripciones'); fv.tab = k; go('gastos'); };
-act.addacc = () => act.add('account');
 act.fm = n => { fv.m = ym(addMonths((fv.m || ym(today())) + '-01', +n)); fv.day = null; rerender(); };
 act.fday2 = d => { fv.day = fv.day === d ? null : d; rerender(); };
 const huge = (n, under) => h`<div class="huge">${n}</div>${under && h`<p class="under">${under}</p>`}`;
@@ -208,14 +206,6 @@ let ran = ''; export function autoCharge() {
 }
 S.onChange(() => { if (ran && S.all('subs').some(s => s.auto && !s.off && s.next && s.next <= today())) ran = ''; autoCharge(); });
 
-/* ================= Patrimonio ================= */
-function fWorth(D, ref) {
-  const A = D.accounts, N = L.netWorth(D, ref), Q = L.worthSeries(D, ref), old = Q.length > 1 ? Q.at(-2) : null, inv = sum(A.filter(a => ['fondo', 'acciones', 'cripto', 'pension'].includes(a.kind)), a => L.accAt(a, ref)), debt = sum(A.filter(a => a.kind === 'deuda'), a => Math.abs(L.accAt(a, ref) || 0));
-  if (!A.length) return { hero: huge('—', 'Patrimonio'), body: h`<div class="btns lead-btns">${btn('Añadir cuenta', 'add', 'account', 'hot', 'plus')}</div>` };
-  return { hero: huge(eur(N, false), old && `${N >= old.y ? '+' : '−'}${eur(Math.abs(N - old.y), false)} desde el ${shortDate(old.x)}`), body: h`<div class="stats">${[['Disponible', L.liquid(D, ref)], ['Invertido', inv], ['Deudas', debt]].filter(x => x[1]).map(([n, v]) => h`<div><small>${n}</small><b>${eur(v, false)}</b></div>`)}</div>
-    ${Q.length > 1 && lineChart({ pts: Q, fmt: v => eur(v, false), label: 'Evolución del patrimonio' })}
-    ${sec('Cuentas', h`<div class="rows">${A.sort(by(a => Object.keys(ACCK).indexOf(a.kind))).map(a => { const l = (a.hist || []).slice().sort(by(x => x.d)).at(-1), stale = !l || diffDays(l.d, ref) > 35; return row({ a: 'edit', x: 'account|' + a.id, title: a.title, sub: h`${ACCK[a.kind]}, <span class="${stale && 'late'}">${l ? relDate(l.d) : 'sin valor'}</span>`, right: h`<strong>${l ? eur(l.v) : '—'}</strong>` }); })}</div>`, more('Añadir', 'add', 'account'))}` };
-}
 /* ================= Año ================= */
 function fYear(D, ref) {
   const y = +ref.slice(0, 4), a = L.flow(D, t => t.date.startsWith(y)), b = L.flow(D, t => t.date.startsWith(y - 1)), Mo = Array.from({ length: 12 }, (_, i) => `${y}-${String(i + 1).padStart(2, '0')}`).map(m => [m, L.monthFlow(D, m).exp]), mx = Math.max(...Mo.map(x => x[1]), 1);
@@ -223,13 +213,6 @@ function fYear(D, ref) {
     body: h`${a.exp > 0 && h`<div class="stats"><div><small>Media al mes</small><b>${eur(a.exp / +ref.slice(5, 7), false)}</b></div>${b.exp > 0 && h`<div><small>En ${y - 1}</small><b>${eur(b.exp, false)}</b></div>`}</div>`}${a.cats.length > 0 && sec('Categorías', bars(a.cats.slice(0, 10).map(([t, v]) => ({ t, v })), v => eur(v, false)))}` };
 }
 act.fgom = m => { fv.m = m; fv.tab = 'mes'; fv.day = null; rerender(); scrollTo(0, 0); };
-/* ================= Proyección ================= */
-function fProj(D, ref) {
-  const s = st(), N = D.accounts.length ? L.netWorth(D, ref) : null, ok = N != null && s.pMonth != null && s.pRate != null && s.pYears > 0, P = ok ? L.project(N, s.pMonth, s.pRate, s.pYears) : null;
-  return { hero: huge(ok ? eur(P.at(-1).y, false) : '—', ok ? `en ${plural(s.pYears, 'año', 'años')}` : N == null ? 'Añade antes una cuenta en Patrimonio' : 'Completa los tres datos'),
-    body: h`${ok && lineChart({ pts: [{ x: 0, y: N }], proj: P.filter((_, i) => i % Math.max(1, Math.round(P.length / 60)) === 0 || i === P.length - 1).map(p => ({ x: p.m, y: p.y })), fmt: v => eur(v, false), fx: m => m ? `${num(m / 12)} años` : 'hoy', label: 'Proyección de patrimonio' })}<form id="pf" class="two three" style="margin-top:22px">${[['pMonth', 'Al mes (€)'], ['pRate', 'Anual (%)'], ['pYears', 'Años']].map(([k, n]) => h`<div class="field"><label for="${k}">${n}</label><input id="${k}" inputmode="decimal" value="${s[k] == null ? '' : String(s[k]).replace('.', ',')}"></div>`)}</form><div class="btns">${btn('Calcular', 'psave', '', 'hot')}</div>` };
-}
-act.psave = () => { const v = Object.fromEntries(['pMonth', 'pRate', 'pYears'].map(k => [k, readNum($('#' + k).value)])); if (Object.values(v).some(x => x == null)) return toast('Completa los tres datos'); if (v.pYears < 1 || v.pYears > 50 || Math.abs(v.pRate) > 30) return toast('Usa entre 1 y 50 años y hasta un 30 %'); document.activeElement?.blur(); S.setSettings({ ...v, pYears: Math.round(v.pYears) }); };
 /** Los siete últimos días, para el resumen de Hoy. */
 export const last7 = (tx, ref) => Array.from({ length: 7 }, (_, i) => { const d = addDays(ref, i - 6); return sum(tx.filter(t => t.type === 'gasto' && t.date === d), t => t.amount); });
 export { monthEnd, stamp, ask, joinS };

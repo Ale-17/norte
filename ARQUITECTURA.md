@@ -187,3 +187,12 @@ Norte también funciona fuera de Claude como app instalable. `python construir.p
 - Hoy: todos los bloques siguen `settings.hoy` (`hoyV` 5); solo un entreno en curso se adelanta.
 - `toMin()` devuelve `null` sin hora. `norte:gone` recuerda lo borrado para que una copia antigua no lo devuelva sin pedirlo.
 - Compartir desde otra app entra por POST en el service worker y no sale del teléfono: una rutina va al cuaderno y lo demás a Apuntar.
+
+## Zona privada
+
+- Se entra desde Ajustes. Reúne cuentas, aportaciones, objetivos de patrimonio y proyección. `S.all('accounts')` devuelve siempre una lista vacía: con la zona abierta, solo `views-zone.js` lee los datos, con `Z.data()`.
+- `vault.js` cifra todo en un documento (`vault/main`) con AES-GCM de 256 bits y un nonce nuevo en cada guardado. La clave es aleatoria y se guarda envuelta: con el código de recuperación (125 bits, HKDF), con el PIN (PBKDF2, 600.000 vueltas, unido a una clave HMAC no exportable en la base `norte-llave`) y, si hay soporte, con WebAuthn y su extensión PRF. Sin PRF no se ofrece la huella: una passkey por sí sola no cifra.
+- Migración: se cifra, se vuelve a leer, se compara y solo entonces se borra lo legible (`gather()`). Si se corta a medias no se pierde nada y termina al abrir la próxima vez.
+- Las copias llevan el documento cifrado y solo la llave del código. Para recuperar en otro móvil hace falta ese código. Con la zona creada, una copia antigua no devuelve cuentas a la vista: se traen desde los ajustes de la zona.
+- Se cierra al cambiar de pantalla, al pasar a segundo plano y tras 1, 2 o 5 minutos sin uso. Cinco PIN fallidos obligan a esperar cada vez más.
+- Límites: el freno de intentos es local; quien controle un móvil desbloqueado con herramientas forenses podría atacar un PIN de seis cifras. No protege de un dispositivo comprometido ni de capturas de pantalla.

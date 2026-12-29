@@ -28,6 +28,8 @@ export function toast(msg, label, fn, ms = 5200) {
   toastT = setTimeout(hide, ms);
 }
 
+toast.hide = () => { clearTimeout(toastT); $('#toast').classList.remove('on'); $('#toast').innerHTML = ''; };
+
 /* ---------- Hojas inferiores ---------- */
 const stack = [];
 export const sheetOpen = () => stack.length;

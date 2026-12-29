@@ -11,7 +11,7 @@ import { db, st, lens, go, save, complete, remove, head, ibtn, base } from './co
 import { V, rerender } from './views-main.js';
 import { real, on as whoopOn } from './wlive.js';
 
-const FIN = ['tx', 'accounts', 'subs', 'homes'], HEALTH = ['daily', 'workouts', 'meals'], NEVER = ['photos', 'scores', 'notes', 'meta', 'reviews', 'proposals', 'memory'];
+const FIN = ['tx', 'subs', 'homes'], HEALTH = ['daily', 'workouts', 'meals'], NEVER = ['photos', 'scores', 'notes', 'accounts', 'vault', 'meta', 'reviews', 'proposals', 'memory'];
 // Google Calendar y Gmail solo pasan si el usuario lo activa expresamente.
 const KINDS = ['task', 'event', 'goal', 'project', 'session', 'routine', 'trip', 'wish', 'gift', 'cert', 'win', 'tx', 'sub', 'meal', 'workout'];
 export const session = { busy: null };
@@ -47,7 +47,7 @@ export function context(D, s, now) {
   dl('Tareas mejor puntuadas',L.rankTasks(A, ref).slice(0, 15).map(r => `[${r.t.id}] ${r.t.title}${r.t.due ? `, vence ${r.t.due}` : ''}${r.t.dur ? `, ${r.t.dur} min` : ', duración desconocida'}${r.why.length ? `; ${r.why.join('; ')}` : ''}`)),
   dl('Objetivos activos', A.goals.filter(g => g.status === 'activo').map(g => { const p = L.goalProgress(g, A, ref), x = L.goalHealth(g, A, ref); return `[${g.id}] ${g.title} (${g.level}): ${p.p == null ? 'sin medir' : Math.round(p.p * 100) + ' %'}, ${L.HEALTH[x.state]}, ${x.idle} días sin avance`; })),
   dl('Proyectos', A.projects.filter(p => p.status !== 'terminado').map(p => { const x = L.projectHealth(p, A, ref, s.stale); return `[${p.id}] ${p.title} (${p.status}): próximo paso ${x.next || 'sin definir'}, ${x.idle} días sin avance`; })),
-  s.aiFin && s.lens !== 'trabajo' ? dl('Dinero', [A.accounts.length ? `Patrimonio registrado ${eur(L.netWorth(A, ref))}, disponible ${eur(L.liquid(A, ref))}` : 'Patrimonio desconocido: no hay cuentas registradas', (f => f.n ? `Este mes: ingresos ${eur(f.inc)}, gastos ${eur(f.exp)}, aportado ${eur(f.put)}${f.hasInc ? '' : ' (faltan ingresos, no se puede calcular el ahorro)'}` : 'Este mes no hay movimientos registrados')(L.monthFlow(A, ym(ref))), ...budget(A, s, ref)]) : '',
+  s.aiFin && s.lens !== 'trabajo' ? dl('Dinero', [(f => f.n ? `Este mes: ingresos ${eur(f.inc)}, gastos ${eur(f.exp)}${f.hasInc ? '' : ' (faltan ingresos, no se puede calcular el ahorro)'}` : 'Este mes no hay movimientos registrados')(L.monthFlow(A, ym(ref))), ...budget(A, s, ref)]) : '',
   s.aiHealth && s.lens !== 'trabajo' ? dl('Deporte', [plural(A.workouts.filter(w => w.state === 'done' && w.date >= weekStart(ref)).length, 'entreno esta semana', 'entrenos esta semana'), ...L.records(A).slice(0, 8).map(r => `${r.name}: mejor marca ${r.kg ? num(r.kg) + ' kg × ' : ''}${r.reps} reps el ${r.date}`)]) : '',
   s.aiHealth && s.lens !== 'trabajo' ? food(A, s, ref) : '',
   s.aiHealth && s.lens !== 'trabajo' ? daily(A, s, now) : ''].filter(Boolean).join('\n\n');

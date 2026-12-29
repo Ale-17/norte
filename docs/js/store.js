@@ -5,7 +5,7 @@
 import { uid } from './util.js';
 
 export const COLS = ['tasks', 'inbox', 'events', 'goals', 'projects', 'workouts', 'routines', 'sessions', 'daily', 'meals', 'tx', 'accounts',
-  'subs', 'homes', 'trips', 'wishes', 'gifts', 'certs', 'wins', 'memory', 'proposals', 'reviews', 'photos', 'scores', 'notes', 'meta'];
+  'subs', 'homes', 'trips', 'wishes', 'gifts', 'certs', 'wins', 'memory', 'proposals', 'reviews', 'photos', 'scores', 'notes', 'vault', 'meta'];
 
 const KEY = 'norte:';
 const ls = {
@@ -33,8 +33,12 @@ let queued = false;
 const emit = () => { if (queued) return; queued = true; setTimeout(() => { queued = false; listeners.forEach(f => f()); }, 16); };
 
 /* ---------- Lectura ---------- */
-export const all = c => [...data[c].values()];
-export const get = (c, id) => data[c].get(id) || null;
+// Las cuentas viven cifradas en la zona privada (vault.js). Para el resto de la app esa colección está siempre vacía.
+let priv = null;
+export const setPrivate = p => { priv = p; };
+export const raw = c => [...data[c].values()];
+export const all = c => c === 'accounts' ? [] : raw(c);
+export const get = (c, id) => (c === 'accounts' ? priv?.get(id) : data[c].get(id)) || null;
 export const DEFAULTS = {
   lens: 'todo', theme: 'auto', dayStart: '07:00', dayEnd: '23:30',
   hoy: ['pulso', 'dinero', 'atajos', 'ahora', 'plan', 'correo', 'atencion', 'proximo', 'accesos'], hoyV: 0,
@@ -53,7 +57,7 @@ export const settings = () => { const s = { ...DEFAULTS, ...(get('meta', 'settin
 const mirrorT = {};
 function mirror(c) {
   clearTimeout(mirrorT[c]);
-  mirrorT[c] = setTimeout(() => ls.set('c:' + c, all(c)), 250);
+  mirrorT[c] = setTimeout(() => ls.set('c:' + c, raw(c)), 250);
 }
 function enqueue(op) {
   // Une los cambios seguidos sobre el mismo documento para gastar menos escrituras.
@@ -72,12 +76,15 @@ const clean = d => JSON.parse(JSON.stringify(d, (k, v) => v === undefined || (ty
 let gone = ls.get('gone') || {};
 const bury = (c, id) => { gone[c + '/' + id] = Date.now(); const k = Object.keys(gone); if (k.length > 3000) for (const x of k.slice(0, k.length - 3000)) delete gone[x]; ls.set('gone', gone); };
 const back = (c, id) => { if (gone[c + '/' + id]) { delete gone[c + '/' + id]; ls.set('gone', gone); } };
-export const buried = list => list.filter(([c, d]) => !get(c, d.id) && gone[c + '/' + d.id] >= (d.updatedAt || 0)).length;
+/** Con la zona privada creada, sus datos solo se restauran desde dentro. */
+export const open = list => priv?.on() ? list.filter(([c, d]) => c !== 'vault' && !priv.mine(c, d)) : list;
+export const buried = list => open(list).filter(([c, d]) => !data[c].get(d.id) && gone[c + '/' + d.id] >= (d.updatedAt || 0)).length;
 
 export function put(c, id, d) {
   id = id || uid();
-  const now = Date.now(), prev = data[c].get(id);
+  const now = Date.now(), prev = c === 'accounts' ? get(c, id) : data[c].get(id);
   const doc = { ...clean(d), id, createdAt: d.createdAt || prev?.createdAt || now, updatedAt: now };
+  if (c === 'accounts') { const r = priv?.put(id, doc) || null; emit(); return r; }
   back(c, id); data[c].set(id, doc); mirror(c); enqueue({ col: c, id, op: 'set', data: doc }); emit();
   return doc;
 }
@@ -88,6 +95,7 @@ export function putMany(list) {
   saveOutbox(); flush(); emit();
 }
 export function patch(c, id, d) {
+  if (c === 'accounts') return put(c, id, { ...get(c, id), ...d });
   const prev = data[c].get(id);
   if (!prev) return put(c, id, d);
   const part = { ...clean(d), updatedAt: Date.now() }, doc = { ...prev, ...part };
@@ -95,11 +103,19 @@ export function patch(c, id, d) {
   return doc;
 }
 export function del(c, id) {
+  if (c === 'accounts') { const r = priv?.del(id) || null; emit(); return r; }
   const prev = data[c].get(id);
   if (!prev) return null;
   bury(c, id); data[c].delete(id); mirror(c); enqueue({ col: c, id, op: 'delete' }); emit();
   return prev;
 }
+/** Quita lo que ya está cifrado y no deja rastro en la cola ni en la lista de borrados. */
+export function purge(list) {
+  for (const [c, id] of list) { outbox = outbox.filter(o => o.busy || o.col !== c || o.id !== id); data[c].delete(id); clearTimeout(mirrorT[c]); ls.set('c:' + c, raw(c)); outbox.push({ col: c, id, op: 'delete', n: ++seq }); }
+  saveOutbox(); flush(); emit();
+}
+/** Espera a que lo pendiente de una colección esté escrito de verdad. */
+export async function settled(c) { for (let i = 0; i < 100; i++) { if (!outbox.some(o => o.col === c)) { if (remote) return true; ls.set('c:' + c, raw(c)); return !!ls.get('c:' + c)?.length; } if (!remote) { outbox = outbox.filter(o => o.col !== c); saveOutbox(); continue; } await new Promise(r => setTimeout(r, 100)); } return false; }
 export const setSettings = d => patch('meta', 'settings', d);
 
 /* ---------- Cola de salida ---------- */
@@ -183,7 +199,7 @@ export async function start() {
 }
 
 /* ---------- Copia de seguridad ---------- */
-export const dump = () => ({ app: 'norte', version: 1, exportedAt: new Date().toISOString(), data: Object.fromEntries(COLS.map(c => [c, all(c)])) });
+export const dump = () => ({ app: 'norte', version: 1, exportedAt: new Date().toISOString(), data: Object.fromEntries(COLS.map(c => [c, c === 'vault' && priv ? raw(c).map(priv.forCopy) : raw(c)])) });
 export function checkDump(o) {
   if (!o || o.app !== 'norte' || typeof o.data !== 'object') throw new Error('El archivo no es una copia de Norte.');
   const list = [];
@@ -193,7 +209,7 @@ export function checkDump(o) {
 }
 /** Fusiona una copia: gana la versión más reciente de cada elemento y nunca borra nada. Lo borrado después solo vuelve con `all`. */
 export function restore(list, all = false) {
-  const L = list.filter(([c, d]) => { const cur = get(c, d.id); return cur ? (cur.updatedAt || 0) < (d.updatedAt || 0) : all || !(gone[c + '/' + d.id] >= (d.updatedAt || 0)); });
+  const L = open(list).filter(([c, d]) => { const cur = data[c].get(d.id); return cur ? (cur.updatedAt || 0) < (d.updatedAt || 0) : all || !(gone[c + '/' + d.id] >= (d.updatedAt || 0)); });
   if (L.length) putMany(L.map(([c, d]) => [c, d.id, d])); return L.length;
 }
 export function wipeLocal() { for (const c of COLS) ls.del('c:' + c); }
