@@ -282,7 +282,7 @@ act.search = () => {
   const T = { tasks: 'task', events: 'event', goals: 'goal', projects: 'project', trips: 'trip', wishes: 'wish', gifts: 'gift', certs: 'cert', wins: 'win', homes: 'home', orders: 'order', tx: 'tx', subs: 'sub', routines: 'routine', meals: 'meal', notes: 'note' }, N = { tasks: 'Tarea', events: 'Evento', goals: 'Meta', projects: 'Proyecto', trips: 'Viaje', wishes: 'Plan', gifts: 'Regalo', certs: 'Certificación', wins: 'Logro', homes: 'Vivienda', orders: 'Pedido', tx: 'Movimiento', subs: 'Suscripción', routines: 'Rutina', meals: 'Comida', notes: 'Cuaderno' };
   $('#q', el).oninput = e => {
     const q = plain(e.target.value.trim()); if (q.length < 2) { $('#qr', el).innerHTML = ''; return; }
-    const R = Object.keys(T).flatMap(c => S.all(c).filter(L.inLens(lens())).filter(d => plain([d.title, d.text, d.notes, d.desc, d.place, d.dest, d.who, d.cat, d.shop, d.num, d.wait].filter(Boolean).join(' ')).includes(q)).map(d => [c, d])).slice(0, 40);
+    const R = Object.keys(T).flatMap(c => S.all(c).filter(d => c !== 'tx' || d.type === 'gasto').filter(L.inLens(lens())).filter(d => plain([d.title, d.text, d.notes, d.desc, d.place, d.dest, d.who, d.cat, d.shop, d.num, d.wait].filter(Boolean).join(' ')).includes(q)).map(d => [c, d])).slice(0, 40);
     $('#qr', el).innerHTML = String(R.length ? h`${R.map(([c, d]) => row({ a: 'found', x: T[c] + '|' + d.id, title: d.title || d.text?.split('\n')[0].slice(0, 80) || d.cat || 'Sin nombre', sub: N[c] + (d.date || d.due ? ', ' + shortDate(d.date || d.due) : '') }))}` : h`<p class="lead" style="padding:14px 0">Sin resultados.</p>`);
   };
 };

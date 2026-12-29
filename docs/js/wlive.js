@@ -40,11 +40,13 @@ export function overlay(daily, workouts, L) {
     const cur = M.get(x.date), wh = cur?.wh || [], o = {}; for (const k of F) if (x[k] != null && (cur?.[k] == null || wh.includes(k))) o[k] = x[k];
     if (Object.keys(o).length) M.set(x.date, { createdAt: Date.parse(x.date), ...(cur || {}), id: x.date, date: x.date, ...o, live: true, raw: cur || null });
   }
-  for (const w of L.workouts) {
-    const s = toMin(w.startedAt), i = W.findIndex(m => m.state === 'done' && !m.live && m.date === w.date && (toMin(m.startedAt) != null && s != null ? Math.abs(toMin(m.startedAt) - s) <= 60 : m.kind === w.kind)), m = W[i];
-    if (m) W[i] = { ...m, ...Object.fromEntries(['strain', 'kcal', 'hrAvg', 'hrMax', 'min', 'km'].map(k => [k, m[k] ?? w[k]])), live: true, raw: m };
-    else W.push({ ...w, state: 'done', ex: [], src: 'whoop', createdAt: Date.parse(w.date), live: true, raw: null });
-  }
+  // Primero lo que la persona ha enlazado; después la hora más cercana; sin hora, solo si no hay duda.
+  const free = m => m.state === 'done' && !m.live && !m.wl, near = (m, w) => { const a = toMin(m.startedAt), b = toMin(w.startedAt); return m.date === w.date && a != null && b != null && Math.abs(a - b) <= 60 ? Math.abs(a - b) : null; }, loose = (m, w) => m.date === w.date && m.kind === w.kind && (toMin(m.startedAt) == null || toMin(w.startedAt) == null), took = new Set(), alone = [];
+  const put = (i, w) => { const m = W[i]; W[i] = { ...m, ...Object.fromEntries(['strain', 'kcal', 'hrAvg', 'hrMax', 'min', 'km'].map(k => [k, m[k] ?? w[k]])), wid: w.id, live: true, raw: m }; took.add(w.id); };
+  for (const w of L.workouts) { const i = W.findIndex(m => m.wl === w.id && m.state === 'done' && !m.live); if (i >= 0) put(i, w); }
+  for (const w of L.workouts) { if (took.has(w.id)) continue; const c = W.map((m, i) => ({ i, d: free(m) ? near(m, w) : null })).filter(x => x.d != null).sort((a, b) => a.d - b.d)[0]; c ? put(c.i, w) : alone.push(w); }
+  const pairs = alone.map(w => W.flatMap((m, i) => free(m) && loose(m, w) ? [i] : []));
+  alone.forEach((w, k) => { const c = pairs[k]; if (c.length === 1 && pairs.filter(p => p.includes(c[0])).length === 1) put(c[0], w); else W.push({ ...w, state: 'done', ex: [], src: 'whoop', createdAt: Date.parse(w.date), live: true, raw: null }); });
   return { daily: [...M.values()], workouts: W };
 }
 export const apply = D => on() && data ? { ...D, ...overlay(D.daily, D.workouts, all()) } : D;

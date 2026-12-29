@@ -232,3 +232,11 @@ Norte también funciona fuera de Claude como app instalable. `python construir.p
 - **Origen de los datos:** la cabecera enseña la hora de la última lectura de Google Calendar y de WHOOP, y marca lo que no se ha podido actualizar.
 - **Vista compacta** (`compact`): nota y dinero en una línea y solo lo siguiente del plan.
 - **Puesta a punto** (`act.inicio`): accesos, horario, vista y día de revisión (`revDay`). Se puede saltar y volver a ella desde Ajustes. Todo funciona sin conexión.
+
+## Detalles cerrados en el repaso del plan
+
+- **Superseries y circuitos** (`notebook.js`): la cabecera da las vueltas a las líneas que solo dicen repeticiones o tiempo, y A1/A2 van juntos. Si la cabecera no dice cuántas vueltas, no se inventan. El grupo (`g`) llega al entreno y al texto para WHOOP.
+- **Enlace con WHOOP** (`overlay()`): primero lo elegido (`wl`, solo el identificador), después la hora más cercana y, sin hora, solo si hay una pareja posible. Con duda se pregunta en el entreno. `wl: 'no'` lo deja separado.
+- **Descanso cambiado:** el motivo (`why`) es opcional, se guarda con la nota del día y no puntúa.
+- **Buscar** solo enseña gastos, nunca aportaciones ni ingresos antiguos.
+- **Conservación:** Ajustes dice si el móvil protege los datos cuando falta espacio y deja pedirlo.

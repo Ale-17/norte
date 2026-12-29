@@ -42,7 +42,7 @@ const nav = (title, a, back, fwd, wb, wf) => h`<div class="mnav">${ibtn('back', 
 
 function card(X, [k, n, icon]) {
   const P = X[k], w = Q.PART[k], rest = k === 't' && P.isRest, one = k === 't' && P.list.length === 1, f = k !== 't' ? [P.f, P.text] : one ? [P.list[0].v, P.list[0].text] : null;
-  const why = k === 't' ? rest ? P.rest === 'plan' ? 'Descanso previsto' : 'Descanso adaptado' : P.rest === 'no' && !P.n ? 'Sin entreno' : !P.n ? 'Sin anotar' : one ? P.list[0].w.title : plural(P.n, 'entreno', 'entrenos') : k === 'c' && !P.T.n && P.v == null ? 'Sin anotar' : '';
+  const why = k === 't' ? rest ? P.rest === 'plan' ? 'Descanso previsto' : joinS(['Descanso adaptado', (S.get('scores', X.d) || {}).why?.toLowerCase()]) : P.rest === 'no' && !P.n ? 'Sin entreno' : !P.n ? 'Sin anotar' : one ? P.list[0].w.title : plural(P.n, 'entreno', 'entrenos') : k === 'c' && !P.T.n && P.v == null ? 'Sin anotar' : '';
   return h`<button class="dimc d-${k}" data-a="diaset" data-x="${X.d}|${k}"><header><span class="ric">${ico(rest ? 'moon' : icon)}</span><span><b>${k === 't' ? tName(X) : n}</b><small>${joinS([why, P.v != null ? `${dec(P.v * w / 100)} de ${w} puntos` : `${w} % de la nota`])}</small></span><strong>${sh(P.v)}</strong></header>
     ${f && !rest && h`<div class="fx">${Q.FACT[k].map(([id, name]) => h`<span class="${f[0][id] == null && 'no'}"><i><u style="width:${f[0][id] ?? 0}%"></u></i><small>${name}</small></span>`)}</div>`}${k === 't' && P.list.length > 1 && h`<div class="fx">${P.list.map(x => h`<span class="${x.score == null && 'no'}"><i><u style="width:${x.score ?? 0}%"></u></i><small>${x.w.title}${x.extra ? ' (extra)' : ''}</small></span>`)}</div>`}</button>`;
 }
@@ -79,20 +79,22 @@ function month(D, s, now) {
 let Z = null;
 const zday = () => { const D = db(), r = { ...Z.rec, id: Z.d, closed: 0 }; return Q.score(D, st(), Z.d, stamp(), r); };
 act.diaset = x => {
-  const [d, k] = x.split('|'), old = S.get('scores', d); Z = { d, old, rec: { f: { ...(old?.f || {}) }, w: structuredClone(old?.w || {}), rest: old?.rest || '' } };
+  const [d, k] = x.split('|'), old = S.get('scores', d); Z = { d, old, rec: { f: { ...(old?.f || {}) }, w: structuredClone(old?.w || {}), rest: old?.rest || '', why: old?.why || '' } };
   const el = Z.el = sheet(d === today() ? 'Tu nota de hoy' : `Nota, ${longDate(d)}`, h`<div class="cztop"><div id="czr"></div><div id="czl"></div></div><div id="cz"></div>`, { cls: 'full', foot: h`<button class="btn hot wide" data-a="czsave" id="czs"></button>` });
   const X = zday(); $('#czr', el).innerHTML = String(rings(X)); czdraw(); if (k) setTimeout(() => $('#cz-' + k, el)?.scrollIntoView({ block: 'start', behavior: 'smooth' }), 260);
 };
 const pick = (k, [id, name, , W], v, mine, text, wid = '') => h`<div class="fq ${v == null && 'no'}"><div><b>${name}</b><small>${joinS([text, v != null && !Q.LEVEL.includes(v) && String(sh(v))])}</small></div><div class="lv" role="radiogroup" aria-label="${name}">${Q.LEVEL.map((l, i) => h`<button data-a="czset" data-x="${id}|${l}|${wid}" role="radio" aria-checked="${v === l}" class="${v === l && mine == null && 'auto'}">${W[i]}</button>`)}</div></div>`;
+const WHY = ['Cansancio', 'Molestias', 'Sin tiempo', 'Viaje', 'Otro plan'];
 function czdraw() {
   const X = zday(), { el, rec } = Z, box = (k, n, body) => h`<section class="czb d-${k}" id="cz-${k}"><header><i></i><h3>${n}</h3><b>${sh(X[k].v)}</b></header>${body}</section>`, T = X.t;
-  const train = h`${T.list.map(x => h`${(T.list.length > 1 || x.extra) && h`<h4>${x.w.title}${x.extra ? ', extra' : ''}</h4>`}${Q.FACT.t.map(f => pick('t', f, x.v[f[0]], x.mine[f[0]], x.text[f[0]], x.w.id))}`)}${(!T.n || T.skip.length > 0) && h`<div class="fq ${!T.rest && !rec.rest && 'no'}"><div><b>${T.n ? `${T.skip.map(p => p.title).join(', ')}, sin hacer` : T.planned.length ? T.planned.map(p => p.title).join(', ') : 'Sin entrenos anotados'}</b></div><div class="lv two" role="radiogroup" aria-label="Entreno">${[[T.rest === 'plan' ? 'plan' : 'adapt', 'Tocaba descansar'], ['no', 'No entrené']].map(([v, n]) => h`<button data-a="czrest" data-x="${v}" role="radio" aria-checked="${(rec.rest || T.rest) === v}">${n}</button>`)}</div></div>`}`;
+  const train = h`${T.list.map(x => h`${(T.list.length > 1 || x.extra) && h`<h4>${x.w.title}${x.extra ? ', extra' : ''}</h4>`}${Q.FACT.t.map(f => pick('t', f, x.v[f[0]], x.mine[f[0]], x.text[f[0]], x.w.id))}`)}${(!T.n || T.skip.length > 0) && h`<div class="fq ${!T.rest && !rec.rest && 'no'}"><div><b>${T.n ? `${T.skip.map(p => p.title).join(', ')}, sin hacer` : T.planned.length ? T.planned.map(p => p.title).join(', ') : 'Sin entrenos anotados'}</b></div><div class="lv two" role="radiogroup" aria-label="Entreno">${[[T.rest === 'plan' ? 'plan' : 'adapt', 'Tocaba descansar'], ['no', 'No entrené']].map(([v, n]) => h`<button data-a="czrest" data-x="${v}" role="radio" aria-checked="${(rec.rest || T.rest) === v}">${n}</button>`)}</div></div>${T.planned.length > 0 && rec.rest && h`<div class="chips" role="radiogroup" aria-label="Motivo" style="margin-top:10px">${WHY.map(y => h`<button data-a="czwhy" data-x="${y}" role="radio" aria-checked="${rec.why === y}">${y}</button>`)}</div>`}`}`;
   $('#cz', el).innerHTML = String(h`${box('c', 'Comida', Q.FACT.c.map(f => pick('c', f, X.c.f[f[0]], rec.f[f[0]], X.c.text[f[0]])))}${box('t', tName(X), train)}${box('s', 'Sueño y descanso', Q.FACT.s.map(f => pick('s', f, X.s.f[f[0]], rec.f[f[0]], X.s.text[f[0]])))}`);
   $('#czl', el).innerHTML = String(lines(X)); const svg = $('.rings', el), m = mid(X); svg.classList.toggle('soft', X.ready == null);
   for (const [k, r] of RAD) { const c = $(`[data-k=${k}]`, svg), v = X[k].v ?? X[k].part; c.setAttribute('stroke-dasharray', dash(r, v)); c.classList.toggle('nil', !(v > 0)); } const t = $('text', svg); t.textContent = m; t.setAttribute('class', m.length > 2 ? 'sm' : '');
   const no = $$('.fq.no', el).length; $('#czs', el).textContent = X.ready != null ? `Guardar un ${sh(X.ready)}` : no ? `Guardar, ${no === 1 ? 'falta 1' : `faltan ${no}`}` : 'Guardar'; $('#czs', el).classList.toggle('soft', X.ready == null);
 }
 act.czset = x => { const [id, l, w] = x.split('|'), o = w ? Z.rec.w[w] ||= {} : Z.rec.f; o[id] = o[id] === +l ? undefined : +l; if (o[id] === undefined) delete o[id]; navigator.vibrate?.(8); czdraw(); };
+act.czwhy = y => { Z.rec.why = Z.rec.why === y ? '' : y; czdraw(); };
 act.czrest = v => { Z.rec.rest = Z.rec.rest === v ? '' : v; navigator.vibrate?.(8); czdraw(); };
 act.czsave = () => {
   const { d, old, rec } = Z, X = zday(); S.put('scores', d, Q.seal(X, rec, Date.now())); closeSheet(true); if (X.ready != null) navigator.vibrate?.([20, 60, 30]);

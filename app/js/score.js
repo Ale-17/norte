@@ -53,7 +53,7 @@ export function score(db, st, d, now, rec = (db.scores || []).find(x => x.id ===
 /** Lo que se guarda al confirmar: las respuestas y los resultados, no las cifras de WHOOP. */
 export function seal(X, rec, at) {
   const f = { ...(rec.f || {}) }; for (const k of ['c1', 'c2', 'c4']) if (X.c.f[k] != null) f[k] = X.c.f[k];
-  const w = Object.fromEntries(X.t.list.map(x => [x.w.id, Object.fromEntries(Object.entries(x.v).filter(e => e[1] != null))])), out = { date: X.d, v: VER, f, w, rest: rec.rest || (X.t.rest === 'plan' ? 'plan' : ''), C: X.c.v, T: X.t.v, S: X.s.v };
+  const w = Object.fromEntries(X.t.list.map(x => [x.w.id, Object.fromEntries(Object.entries(x.v).filter(e => e[1] != null))])), out = { date: X.d, v: VER, f, w, rest: rec.rest || (X.t.rest === 'plan' ? 'plan' : ''), ...(rec.why && ['adapt', 'no'].includes(rec.rest) ? { why: rec.why } : {}), C: X.c.v, T: X.t.v, S: X.s.v };
   return X.ready == null ? { ...out, closed: 0 } : { ...out, N: X.ready, closed: at };
 }
 

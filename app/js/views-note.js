@@ -20,7 +20,7 @@ V.cuaderno = () => {
 const list = L => { const q = plain(find), R = q ? L.filter(n => plain(`${n.title || ''} ${n.text}`).includes(q)) : L; return h`${!q && fresh()}${R.map(paper)}${q && !R.length && h`<p class="lead">Sin resultados.</p>`}`; };
 act.notenew = t => { const n = S.put('notes', null, { title: '', text: typeof t === 'string' ? t : '', fav: false }); go('nota-' + n.id); if (!t) setTimeout(() => $('#nt')?.focus(), 350); return n; };
 
-const reading = r => r.ex.length > 0 && h`<div class="nex">${r.ex.map(e => h`<div class="${e.doubt && 'doubt'}"><b>${e.name}</b><span>${e.n} × ${e.reps || '¿reps?'}${e.kg != null ? ` · ${num(e.kg, 2)} kg${e.each ? '/mano' : ''}` : ''}</span></div>`)}</div>`;
+const reading = r => r.ex.length > 0 && h`<div class="nex">${r.ex.map((e, i) => h`${e.g && e.g !== r.ex[i - 1]?.g && h`<small class="exg">${e.g}</small>`}${!e.g && r.ex[i - 1]?.g && h`<small class="exg">Después</small>`}<div class="${e.doubt && 'doubt'}"><b>${e.name}</b><span>${e.n} × ${e.reps || '¿reps?'}${e.kg != null ? ` · ${num(e.kg, 2)} kg${e.each ? '/mano' : ''}` : ''}</span></div>`)}</div>`;
 const tools = r => r.ex.length > 0 && h`${btn('Empezar', 'notego', '', 'hot', 'gym')}${btn('Ya hecho', 'notedone', '', 'soft', 'check')}${btn('Rutina', 'noterut', '', 'soft', 'loop')}`;
 V.nota = id => {
   const n = S.get('notes', id); if (!n) return h`${head('Cuaderno')}${empty('Esta nota ya no existe', '', btn('Ir al cuaderno', 'go', 'cuaderno'))}`; const r = N.read(n.text), used = db().workouts.filter(w => w.note === id && w.state === 'done').sort(by(w => w.date, -1));
@@ -50,7 +50,7 @@ act.notedone = () => {
   act.ndt = (i, b) => { off.has(+i) ? off.delete(+i) : off.add(+i); const b1 = $(`[data-a=ndt][data-x="${i}"]`, el); b1.classList.toggle('on', !off.has(+i)); b1.setAttribute('aria-pressed', !off.has(+i)); };
   const one = (a, v) => $$(`[data-a=${a}]`, el).forEach(b => b.setAttribute('aria-checked', b.dataset.x === String(v))); act.ndk = k => { kind = k; one('ndk', k); }; act.ndr = v => { rpe = rpe === +v ? null : +v; one('ndr', rpe); };
   act.ndsave = () => {
-    const ex = N.toRoutine(r).map((e, i) => ({ name: e.name, rest: e.rest, each: e.each, u: e.reps, target: `${e.sets} × ${e.reps}`, sets: Array.from({ length: e.sets }, () => ({ kg: e.kg, reps: parseInt(e.reps) || null, d: !off.has(i) })) })), min = readNum($('#nd-m', el).value);
+    const ex = N.toRoutine(r).map((e, i) => ({ name: e.name, rest: e.rest, each: e.each, ...(e.g ? { g: e.g } : {}), u: e.reps, target: `${e.sets} × ${e.reps}`, sets: Array.from({ length: e.sets }, () => ({ kg: e.kg, reps: parseInt(e.reps) || null, d: !off.has(i) })) })), min = readNum($('#nd-m', el).value);
     const w = S.put('workouts', null, { title: t, kind, place: '', date: $('#nd-d', el).value || today(), startedAt: '', state: 'done', min: min > 0 ? min : null, rpe, ex, notes: '', note: n.id }); closeSheet(true); go('entreno-' + w.id); toast('Entreno guardado', 'Deshacer', () => { S.del('workouts', w.id); go('nota-' + n.id); });
   };
 };

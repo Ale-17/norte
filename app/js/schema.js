@@ -115,7 +115,7 @@ export const ENT = {
   order: { col: 'orders', one: 'pedido', art: 'el', icon: 'box', fields: [
     ['title', 'Qué has pedido', 'text', { req: 1, big: 1 }], ['shop', 'Tienda', 'text'], ['amount', 'Importe (€)', 'money'], ['date', 'Pedido el', 'date'],
     ['eta', 'Entrega prevista', 'date'], ['need', 'Me hace falta para', 'date'], ['status', 'Estado', 'chips', { opts: ORDERS }], ['gift', 'Es un regalo', 'ref', { col: 'gifts' }],
-    ['url', 'Enlace de seguimiento', 'url', adv], ['num', 'Número de pedido', 'text', adv], ['back', 'Devolver antes de', 'date', adv], ['trip', 'Viaje o evento', 'ref', { col: 'trips', ...adv }], ['notes', 'Notas', 'area', adv]] },
+    ['url', 'Enlace de seguimiento', 'url', adv], ['num', 'Número de pedido', 'text', adv], ['back', 'Devolver antes de', 'date', adv], ['trip', 'Viaje o evento', 'ref', { col: 'trips', ...adv }], ['project', 'Proyecto', 'ref', { col: 'projects', ...adv }], ['notes', 'Notas', 'area', adv]] },
   cert: { col: 'certs', one: 'preparación', art: 'la', icon: 'work', fields: [
     ['title', 'Nombre', 'text', { req: 1, big: 1 }], ['field', 'Área', 'pick', { from: 'fields' }], ['issuer', 'Entidad', 'text'], ['status', 'Estado', 'seg', { opts: CERTS }], ['exam', 'Fecha de examen', 'date'], ['next', 'Siguiente paso', 'text'], ['topics', 'Temario', 'list'],
     ['got', 'Obtenida el', 'date', { when: ['status', 'obtenida'] }], ['expires', 'Caduca el', 'date', { when: ['status', 'obtenida'] }], ['url', 'Enlace', 'url', adv], ['notes', 'Notas', 'area', adv]] },

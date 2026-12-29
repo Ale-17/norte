@@ -6,7 +6,7 @@ import * as S from './store.js';
 import * as L from './logic.js';
 import { act, $, $$, sheet, closeSheet, closeAll, sheetOpen, toast, openForm, formState, hydrate, clearCharts, btn, row, ask } from './ui.js';
 import { db, st, lens, go, head, sec } from './core.js';
-import { V, MODS, syncBar, captureState } from './views-main.js';
+import { V, MODS, syncBar, captureState, rerender } from './views-main.js';
 import './views-life.js';
 import { calcDraw } from './views-home.js';
 import './views-order.js';
@@ -106,6 +106,8 @@ act.goff = () => ask('Desconectar Google Calendar', 'En Google no se borra nada.
 
 const opened = new Set(), fold = (t, body) => h`<details class="fold" data-k="${t}" ${opened.has(t) ? 'open' : ''}><summary>${t}${ico('next')}</summary><div>${body}</div></details>`;
 addEventListener('toggle', e => { const k = e.target.dataset?.k; if (k) opened[e.target.open ? 'add' : 'delete'](k); }, true);
+let kept = null; navigator.storage?.persisted?.().then(v => { kept = v; }).catch(() => {});
+act.keep = async () => { kept = await navigator.storage?.persist?.().catch(() => false) || false; toast(kept ? 'El móvil conservará tus datos' : 'El móvil no lo permite. Guarda copias'); rerender(); };
 V.ajustes = () => {
   const s = st(), p = S.pending(), used = s.aiUse === today().slice(0, 7) ? s.aiCount : 0, old = S.all('memory').length;
   return h`${head('Ajustes')}${syncBar()}${links(s)}
@@ -117,7 +119,7 @@ V.ajustes = () => {
     ${fold('Avisos', h`${seg('noticeLevel', s.noticeLevel, { minimo: 'Solo importantes', normal: 'Todos' })}<div style="margin-top:12px">${Object.entries(GR).map(([k, n]) => sw('mute', k, !s.mutedNotices.includes(k), n))}</div><div class="two"><div class="field"><label for="qf">Silencio desde</label><input type="time" id="qf" data-set="quietFrom" value="${s.quietFrom}"></div><div class="field"><label for="qt">Hasta</label><input type="time" id="qt" data-set="quietTo" value="${s.quietTo}"></div></div><div class="field inline"><label for="stl">Proyecto parado, en días</label><input id="stl" data-set="stale" inputmode="numeric" value="${s.stale}"></div>`)}
     ${fold('Menú Más', Object.entries(MODS).map(([k, m]) => sw('mod', k, !s.hidden.includes(k), m[0])))}
     <div class="rows" style="margin-top:26px">${row({ a: 'zona', icon: 'lock', title: 'Zona privada' })}${S.own && row({ a: 'go', x: 'ias', icon: 'share', title: 'Lo que comparto con la IA' })}</div>
-    ${sec('Datos', h`<p class="mute">${S.own && S.sync.mode === 'cloud' ? `Guardado en este móvil. ${s.bakAt ? `Última copia: ${relDate(s.bakAt)}` : 'Sin copia de seguridad'}` : { cloud: p ? `${plural(p, 'cambio', 'cambios')} por sincronizar` : S.ready() ? 'Todo sincronizado' : 'Conectando…', local: 'Guardado en este navegador', lost: 'Sin acceso a la nube', connecting: 'Conectando…' }[S.sync.mode]}</p><div class="btns">${btn('Exportar copia', 'backup', '', 'sm soft', 'down')}${file('i-json', 'Restaurar copia', '.json,application/json')}${btn('Exportar agenda', 'icsout', '', 'sm soft')}${!S.own && file('i-ics', 'Importar .ics', '.ics,text/calendar')}${btn(S.own ? 'Borrar todo' : 'Vaciar este dispositivo', 'wipe', '', 'sm soft')}${old > 0 && btn('Borrar datos sobre mí', 'memdel', '', 'sm soft', 'trash')}</div>`)}`;
+    ${sec('Datos', h`<p class="mute">${S.own && S.sync.mode === 'cloud' ? `Guardado en este móvil. ${s.bakAt ? `Última copia: ${relDate(s.bakAt)}` : 'Sin copia de seguridad'}${kept === true ? '. El móvil no los borrará aunque falte espacio' : ''}` : { cloud: p ? `${plural(p, 'cambio', 'cambios')} por sincronizar` : S.ready() ? 'Todo sincronizado' : 'Conectando…', local: 'Guardado en este navegador', lost: 'Sin acceso a la nube', connecting: 'Conectando…' }[S.sync.mode]}</p><div class="btns">${S.own && kept === false && btn('Proteger datos', 'keep', '', 'sm', 'lock')}${btn('Exportar copia', 'backup', '', 'sm soft', 'down')}${file('i-json', 'Restaurar copia', '.json,application/json')}${btn('Exportar agenda', 'icsout', '', 'sm soft')}${!S.own && file('i-ics', 'Importar .ics', '.ics,text/calendar')}${btn(S.own ? 'Borrar todo' : 'Vaciar este dispositivo', 'wipe', '', 'sm soft')}${old > 0 && btn('Borrar datos sobre mí', 'memdel', '', 'sm soft', 'trash')}</div>`)}`;
 };
 act.memdel = () => { const M1 = S.all('memory'), P = S.all('proposals').filter(p => p.kind === 'memory'); ask('Borrar datos sobre mí', `${plural(M1.length, 'nota', 'notas')}.`, 'Borrar', () => { M1.forEach(m => S.del('memory', m.id)); P.forEach(m => S.del('proposals', m.id)); toast('Borrado', 'Deshacer', () => { M1.forEach(m => S.put('memory', m.id, m)); P.forEach(m => S.put('proposals', m.id, m)); }); }, true); };
 act.setv = x => { const [k, v] = x.split('|'); S.setSettings({ [k]: v }); };
