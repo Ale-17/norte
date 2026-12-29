@@ -283,3 +283,16 @@ Norte también funciona fuera de Claude como app instalable. `python construir.p
 - Cada elemento guarda su origen en `imp` (clave, lote, procedencia y huella) y `meta/historico` tiene los lotes. Así no se duplica al repetir y se deshace solo ese lote; lo editado después se queda. Un enlace solo se guarda si su destino existe.
 - Un pedido antiguo sin confirmar pierde la fecha prevista, que pasa a las notas, para no avisar de un retraso viejo. Una vivienda importada cuenta como anuncio sin comprobar.
 - El histórico real no va nunca en el repositorio. Las pruebas usan datos inventados.
+
+## Zona privada: acceso e histórico
+
+- Se entra con el icono de incógnito, arriba a la izquierda en Hoy.
+- `past.js` lee un archivo `norte-private-finance-historical-v1` y lo convierte en apuntes con fecha, que se guardan cifrados en `past` dentro de la zona. No crean cuentas ni movimientos y no suman en el patrimonio ni en la proyección. Se elige desde dentro de la zona, en sus ajustes. El identificador sale del contenido, así que repetir el archivo no duplica.
+
+## IA propia y permisos
+
+- `myai.js` es la única puerta a la IA del servidor (`/comida` y `/pregunta`): exige conexión, cuenta cada llamada contra el tope mensual (`aiLimit`) y no repite una pregunta idéntica mientras la app siga abierta. Nunca se llama sola.
+- `/pregunta` recibe justo el texto que se ve en la pantalla IA, tras pedir permiso (`askAi`). No se guarda ni se registra. Hace un solo intento.
+- Si falla, se agota el tope o se quita el permiso, queda copiar el texto y, en Comida, el cálculo del móvil.
+- `V.permisos`, en Ajustes, reúne lo que Norte lee, avisa o calcula, y desde ahí se quita.
+- La sincronización entre dispositivos no está hecha: el plan la deja para cuando haga falta más de uno.

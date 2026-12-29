@@ -1,5 +1,5 @@
 // Pantalla Hoy: qué toca ahora, el hilo del día, el cuerpo, las recomendaciones y el correo que pide algo.
-import { h, ico, today, addDays, stamp, longDate, relDate, weekStart, ym, toMin, toTime, num, eur, plural, cap, esc, DAY1 } from './util.js';
+import { h, ico, today, addDays, stamp, longDate, shortDate, relDate, weekStart, ym, toMin, toTime, num, eur, plural, cap, esc, DAY1 } from './util.js';
 import * as S from './store.js';
 import * as L from './logic.js';
 import * as D2 from './day.js';
@@ -26,7 +26,7 @@ V.hoy = () => {
   arc = { now: now.min, sun, items: P.items.filter(x => x.k === 'event' && x.m != null), a: Math.min(toMin(s.dayStart), sun.rise - 20), b: Math.max(toMin(s.dayEnd), sun.set + 90) };
   const parts = { plan: () => thread(P, now, D, ref, ln), correo: () => mail(D, ref), atencion: () => attention(D, ref, s, ln), accesos: () => hub(D, ref, s, ln), proximo: () => soon(D, ref, ln), avance: () => push(D, ref, ln), ahora: () => h`${!first && nowCard(N)}${checks(s, mode, now)}${ideas(D, now, s, ln, N[skip % N.length].id)}`, pulso: () => me && (s.compact ? dayStrip(D0, s, ref, true) : scoreCard(D0, s)), dinero: () => me && (s.compact ? purse(D, ref, s) : money(D, ref, s)), atajos: () => me && quick(s, D) };
   const me = ln !== 'trabajo', first = N[0].id === 'live';                          // un entreno en curso va siempre arriba
-  return h`<header class="hero ${s.compact && 'cmp'}" data-scene="hoy"><div class="top"><span class="date">${cap(longDate(ref))}</span><span class="sp"></span>${tools()}</div>
+  return h`<header class="hero ${s.compact && 'cmp'}" data-scene="hoy"><div class="top">${ibtn('incog', 'zona', '', 'Zona privada')}<span class="date">${cap(longDate(ref).split(' ')[0])} ${shortDate(ref)}</span><span class="sp"></span>${tools()}</div>
     <h1>${['ev', 'cur'].includes(N[0].id) ? rest(P, now) : H.head}</h1>${H.sub && h`<p class="sub">${H.sub}</p>`}${pills(mode)}<div id="arc" role="img" aria-label="Línea del día: ${arc.items.length ? arc.items.map(x => `${toTime(x.m)} ${x.title}`).join(', ') : 'sin horas ocupadas'}"></div></header>
     ${syncBar()}${first && nowCard(N)}${me && tripCard(D, s, now)}${!S.own && brief(ref)}${blocks.map(k => parts[k]?.())}
     ${props().length > 0 && h`<div class="rows" style="margin-top:28px">${row({ a: 'go', x: 'propuestas', icon: 'spark', title: `${plural(props().length, 'propuesta', 'propuestas')} para ti` })}</div>`}`;

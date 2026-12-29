@@ -15,7 +15,7 @@ const bad = m => { throw new Error(m); }, own = Object.hasOwn;
 /* ---------- Leer ---------- */
 export function open(text) {
   if (text.length > 5e6) bad('El archivo es demasiado grande.'); const o = JSON.parse(text);
-  if (/private-finance/.test(o?.format || '')) bad('El patrimonio va cifrado en la zona privada y no se importa desde aquí.');
+  if (/private-finance/.test(o?.format || '')) throw Object.assign(new Error('Este archivo va cifrado en la zona privada: Ajustes de la zona, Traer de un archivo.'), { zone: true });
   if (o?.app === 'norte') bad('Es una copia de Norte. Usa «Restaurar copia» en Ajustes.');
   if (o?.format !== FORMAT || !Array.isArray(o.records)) bad('El archivo no es un histórico de Norte.');
   if (!o.records.length) bad('El histórico está vacío.'); if (o.records.length > 3000) bad('El histórico tiene demasiados registros.');

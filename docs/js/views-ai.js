@@ -1,5 +1,6 @@
 // Lo que une a Claude con el resto: resumen del día, tareas a partir del correo y puente con otras IA.
 import { h, ico, today, addDays, stamp, relDate, longDate, num, plural, cap, isDate, toTime } from './util.js';
+import * as AI from './myai.js';
 import * as S from './store.js';
 import * as L from './logic.js';
 import * as D2 from './day.js';
@@ -80,10 +81,25 @@ V.ias = () => { const p = picked(), M0 = S.all('memory').sort((a, b) => a.create
   <div class="chips">${Object.entries(SC).map(([k, v]) => h`<button data-a="iak" data-x="${k}" aria-pressed="${ia.q === v[1]}">${v[0]}</button>`)}</div>
   ${sec('Qué le cuentas', h`<div class="shg">${Object.entries(CATS).map(([k, [n, i]]) => h`<button data-a="iapick" data-x="${k}" role="checkbox" aria-checked="${p.includes(k)}">${ico(i)}<span>${n}</span></button>`)}</div>`)}
   ${sec('Esto es lo que sale', h`<textarea id="ia-t" rows="9" aria-label="Texto que se comparte. Puedes cambiarlo">${iaText()}</textarea>${ia.mine && h`<div class="btns" style="margin-top:8px">${btn('Rehacer el texto', 'iaredo', '', 'sm soft', 'loop')}</div>`}<p class="offl nw">${ico('lock')}Nunca sale: patrimonio, lo confidencial, WHOOP, correo ni Google Calendar</p>`)}
-  <div class="btns">${navigator.share && btn('Compartir con la app', 'iashare', '', 'hot', 'share')}${btn('Copiar', 'iacopy', '', navigator.share ? 'soft' : 'hot', 'copy')}</div><div class="btns">${S.own && h`<a class="btn sm soft" href="https://claude.ai/new" target="_blank" rel="noopener noreferrer" data-ia>${ico('link')}Claude</a>`}<a class="btn sm soft" href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer" data-ia>${ico('link')}ChatGPT</a><a class="btn sm soft" href="https://www.meta.ai/" target="_blank" rel="noopener noreferrer" data-ia>${ico('link')}Meta AI</a></div>
+  ${AI.ready() && h`<div class="btns">${btn('Preguntar a mi IA', 'iago', '', 'hot wide', 'spark')}</div>`}<div class="btns">${navigator.share && btn('Compartir con la app', 'iashare', '', AI.ready() ? 'soft' : 'hot', 'share')}${btn('Copiar', 'iacopy', '', navigator.share || AI.ready() ? 'soft' : 'hot', 'copy')}</div><div class="btns">${S.own && h`<a class="btn sm soft" href="https://claude.ai/new" target="_blank" rel="noopener noreferrer" data-ia>${ico('link')}Claude</a>`}<a class="btn sm soft" href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer" data-ia>${ico('link')}ChatGPT</a><a class="btn sm soft" href="https://www.meta.ai/" target="_blank" rel="noopener noreferrer" data-ia>${ico('link')}Meta AI</a></div>
   ${sec('Sobre mí', h`<div class="rows">${M0.map(m => h`<div class="task" style="margin-left:0">${row({ a: 'edit', x: 'memory|' + m.id, title: m.text, sub: [MEMK[m.kind], m.area === 'cuerpo' ? 'solo con comida o entrenos' : m.area === 'dinero' ? 'solo con gastos' : ''].filter(Boolean).join(' · ') })}${ibtn('trash', 'memrm', m.id, `Borrar ${m.text.slice(0, 40)}`)}</div>`)}</div>${!M0.length && h`<p class="lead">Gustos o datos que quieras repetir siempre.</p>`}<div class="btns">${btn('Añadir', 'add', 'memory', 'sm soft', 'plus')}</div>`)}
   ${sec('Trae la respuesta', h`<textarea id="ia-a" rows="5" placeholder="Pega aquí lo que te haya contestado" aria-label="Respuesta de la otra IA">${ia.ans}</textarea><div class="btns">${!S.own && btn('Convertir en tareas', 'iause', '', '', 'spark')}${btn('Guardar como nota', 'iakeep', '', 'soft')}</div>`)}`; };
 document.addEventListener('input', e => { const t = e.target; if (t.id === 'ia-q') { ia.q = t.value; ia.mine = false; $('#ia-t').value = iaText(); } if (t.id === 'ia-t') { ia.text = t.value; ia.mine = true; } if (t.id === 'ia-a') ia.ans = t.value; });
+/* ---------- Preguntar a la IA del servidor propio: sale justo el texto que se ve en pantalla ---------- */
+let run = null;
+act.iago = () => {
+  if (run) return; const t = $('#ia-t').value.trim(); if (!ia.q.trim() && !ia.mine) { toast('Escribe tu pregunta'); return $('#ia-q').focus(); } if (t.length > AI.MAX) return toast(AI.WHY.datos);
+  const el = sheet('Tu IA', h`<div id="iar" aria-live="polite"></div>`, { foot: h`<div id="iaf" class="fdf"></div>`, onClose: () => { run?.abort(); run = null; } }), put = (x, f) => { const a = $('#iar', el), b = $('#iaf', el); if (a) a.innerHTML = String(x); if (b) b.innerHTML = String(f); };
+  const go1 = async () => {
+    const me = run = new AbortController(); put(h`<div class="askai busy"><span class="orbit">${ico('spark')}</span><h2>Pensando</h2><p>${ia.q.slice(0, 140)}</p></div>`, btn('Cancelar', 'close', '', 'ghost'));
+    try { const o = await AI.call('/pregunta', { texto: t }, me.signal), r = AI.plainText(o?.respuesta); if (run !== me) return; if (!r) throw { code: 'ia' }; put(h`<p class="iaans">${r}</p><p class="mute" style="margin-top:14px">Respuesta de una IA. Puede equivocarse.</p>`, h`${btn('Copiar', 'iarcopy', '', 'ghost')}${btn('Guardar en la bandeja', 'iarkeep', '', 'hot wide')}`);
+      act.iarcopy = async () => { try { await navigator.clipboard.writeText(r); toast('Copiado'); } catch { toast('No se pudo copiar'); } }; act.iarkeep = () => { const d = S.put('inbox', null, { text: r }); closeSheet(true); toast('Guardada en la bandeja', 'Deshacer', () => S.del('inbox', d.id)); }; }
+    catch (e) { if (run !== me || e?.code === 'fuera') return; if (!e?.code) console.error('IA', e?.name); put(h`<div class="askai"><span class="orbit">${ico('share')}</span><h2>Sin respuesta</h2><p>${AI.WHY[e?.code] || AI.WHY.ia}</p></div>`, h`${btn('Copiar el texto', 'iacopy', '', 'ghost')}${btn('Cerrar', 'close', '', 'wide')}`); }
+    finally { if (run === me) run = null; }
+  };
+  if (st().askAi) return go1(); put(h`<div class="askai"><span class="orbit">${ico('spark')}</span><h2>Preguntar a tu IA</h2><p>El texto que ves va a la IA de tu Cloudflare. No se guarda allí.</p></div>`, h`${btn('Ahora no', 'close', '', 'ghost')}${btn('Permitir', 'iaok', '', 'hot wide')}`);
+  act.iaok = () => { S.setSettings({ askAi: true }); go1(); };
+};
 act.iak = k => { ia.q = SC[k][1]; ia.pick = SC[k][2]; ia.mine = false; rerender(); };
 act.iapick = k => { const p = picked(), n = p.includes(k) ? p.filter(x => x !== k) : Object.keys(CATS).filter(x => x === k || p.includes(x)); ia.pick = null; ia.mine = false; S.setSettings({ share: n }); rerender(); };
 act.iaredo = () => { ia.mine = false; rerender(); };

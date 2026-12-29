@@ -5,6 +5,7 @@ import * as S from './store.js';
 import * as L from './logic.js';
 import * as Z from './vault.js';
 import * as IO from './io.js';
+import * as PA from './past.js';
 import { act, $, $$, sheet, closeSheet, closeAll, toast, btn, row, lineChart, ask } from './ui.js';
 import { fhero, tabs, ibtn, sec, more, go } from './core.js';
 import { V, rerender } from './views-main.js';
@@ -20,7 +21,7 @@ const mode = () => step || (Z.state() === 'none' ? 'new' : 'in');
 V.zona = () => {
   if (step === 'code') return codeStep(); if (Z.state() === 'open' && !['change', 'again'].includes(step)) return inner();
   const m = mode(), w = m === 'in' ? Z.wait() : 0, noPin = m === 'in' && !Z.has('pin'); clearTimeout(tick); if (w) tick = setTimeout(() => inside() && rerender(), 1000);
-  return h`${fhero('Zona privada', '', h`<div class="zin"><span class="zico">${ico('lock')}</span><h2>${noPin ? 'Código de recuperación' : w ? `Espera ${w} s` : SAY[m]}</h2>${!noPin && h`<div class="zdots" id="zd" aria-label="${pin.length} de ${LEN} cifras">${dots()}</div>`}</div>`, 'zona')}
+  return h`${fhero('Zona privada', '', h`<div class="zin"><span class="zico">${ico('incog')}</span><h2>${noPin ? 'Código de recuperación' : w ? `Espera ${w} s` : SAY[m]}</h2>${!noPin && h`<div class="zdots" id="zd" aria-label="${pin.length} de ${LEN} cifras">${dots()}</div>`}</div>`, 'zona')}
     ${noPin ? h`<div class="btns lead-btns">${btn('Escribir el código', 'zcode', '', 'hot wide')}</div>` : h`<div class="pad zpad">${['1', '2', '3', '4', '5', '6', '7', '8', '9', m === 'in' && Z.has('bio') ? 'bio' : '', '0', 'del'].map(k => k ? h`<button data-a="${k === 'bio' ? 'zfinger' : 'zkey'}" data-x="${k === 'bio' ? '' : k}" ${(w > 0 || busy) && 'disabled'} aria-label="${{ del: 'Borrar', bio: 'Huella o cara' }[k] || k}">${k === 'del' ? ico('del') : k === 'bio' ? ico('finger') : k}</button>` : h`<span></span>`)}</div>`}
     ${m === 'in' && h`<div class="btns" style="justify-content:center">${!noPin && btn('Usar el código', 'zcode', '', 'ghost')}${btn('Empezar de cero', 'zreset', '', 'ghost')}</div>`}`;
 };
@@ -62,7 +63,7 @@ const offer = () => { if (Z.state() === 'open') sheet('Entrar con huella o cara'
 act.zbio = () => { closeAll(); return hold(async () => { try { const ok = await Z.addFinger(); toast(ok ? 'Huella activada' : 'Este móvil no lo permite. Usa el PIN'); } catch (e) { if (e?.name !== 'NotAllowedError') console.error('Huella', e?.name); toast('No se ha activado'); } rerender(); }); };
 
 /* ================= Dentro ================= */
-const inner = () => { const B = Z.data(), D = { accounts: B.accounts, tx: B.tx }, ref = today(), X = tab === 'hoy' ? worth(D, B, ref) : proj(D, B, ref); return h`${fhero('Zona privada', h`${ibtn('gear', 'zset', '', 'Ajustes de la zona')}${ibtn('lock', 'zlock', '', 'Cerrar la zona')}`, h`${tabs(tab, 'ztab', [['hoy', 'Patrimonio'], ['luego', 'Proyección']])}${X.hero}`, 'zona')}${X.body}`; };
+const inner = () => { const B = Z.data(), D = { accounts: B.accounts, tx: B.tx }, ref = today(), old = B.past.length > 0, X = tab === 'antes' && old ? past(B) : tab === 'luego' ? proj(D, B, ref) : worth(D, B, ref); return h`${fhero('Zona privada', h`${ibtn('gear', 'zset', '', 'Ajustes de la zona')}${ibtn('lock', 'zlock', '', 'Cerrar la zona')}`, h`${tabs(tab === 'antes' && !old ? 'hoy' : tab, 'ztab', [['hoy', 'Patrimonio'], ['luego', 'Proyección'], ...(old ? [['antes', 'Histórico']] : [])])}${X.hero}`, 'zona')}${X.body}`; };
 act.ztab = k => { tab = k; rerender(); };
 const goalRow = (g, D, ref) => { const v = L.autoValue(g.auto, D, ref), p = v != null && g.target ? Math.max(0, Math.min(100, (v - (g.start || 0)) / ((g.target - (g.start || 0)) || 1) * 100)) : 0; return h`<button class="zgoal" data-a="zgoal" data-x="${g.id}"><span><b>${g.title}</b><strong>${num(p, 0)} %</strong></span><i><u style="width:${p.toFixed(1)}%"></u></i><small>${v == null ? 'Sin valor' : eur(v, false)} de ${eur(g.target, false)}${g.due ? ` · ${shortDate(g.due)}` : ''}</small></button>`; };
 function worth(D, B, ref) {
@@ -72,6 +73,15 @@ function worth(D, B, ref) {
     ${Q.length > 1 && lineChart({ pts: Q, fmt: v => eur(v, false), label: 'Evolución del patrimonio' })}
     ${sec('Cuentas', h`<div class="rows">${A.sort(by(a => Object.keys(ACCK).indexOf(a.kind))).map(a => { const l = (a.hist || []).slice().sort(by(x => x.d)).at(-1), stale = !l || diffDays(l.d, ref) > 35; return row({ a: 'edit', x: 'account|' + a.id, title: a.title, sub: h`${ACCK[a.kind]}, <span class="${stale && 'late'}">${l ? relDate(l.d) : 'sin valor'}</span>`, right: h`<strong>${l ? eur(l.v) : '—'}</strong>` }); })}</div>`, more('Añadir', 'add', 'account'))}
     ${sec('Objetivos', h`${B.goals.map(g => goalRow(g, D, ref))}${!B.goals.length && h`<div class="btns" style="margin-top:4px">${btn('Poner un objetivo', 'zgoal', '', 'soft', 'target')}</div>`}`, B.goals.length > 0 && more('Añadir', 'zgoal'))}` };
+}
+/* ---------- Histórico: apuntes con su fecha, fuera de todas las sumas ---------- */
+const pcard = x => h`<details class="fdm zpa"><summary><span class="ric">${ico(PA.kind(x)[1])}</span><span><small>${x.d ? shortDate(x.d, '0000-01-01') : 'Sin fecha'}</small><b>${PA.kind(x)[0]}</b></span><strong>${x.lines.length === 1 && x.lines[0][1].length < 12 ? x.lines[0][1] : ''}</strong></summary><dl>${x.lines.map(([k, v]) => h`<div class="${v.length > 24 && 'long'}"><dt>${k}</dt><dd>${v}</dd></div>`)}</dl>${(x.note || x.src) && h`<p class="mute">${[x.note, x.src].filter(Boolean).join('\n')}</p>`}`;
+const past = B => ({ hero: huge(num(B.past.length, 0), B.past.length === 1 ? 'apunte antiguo, no suma' : 'apuntes antiguos, no suman'), body: h`<div class="fdl">${PA.order(B.past).map(x => h`${pcard(x)}<div class="btns">${btn('Borrar', 'zpdel', x.id, 'sm soft', 'trash')}</div></details>`)}</div>` });
+act.zpdel = id => { const x = Z.data().past.find(p => p.id === id); Z.change(B => { B.past = B.past.filter(p => p.id !== id); }); rerender(); toast('Borrado', 'Deshacer', () => { if (Z.state() === 'open') { Z.change(B => { B.past.push(x); }); rerender(); } }); };
+function pastIn(o) {
+  const L = PA.read(o), have = new Set(Z.data().past.map(x => x.id)), N = L.filter(x => !have.has(x.id)); closeAll(); if (!N.length) return toast('Ya lo tenías todo');
+  sheet(plural(N.length, 'apunte antiguo', 'apuntes antiguos'), h`<div class="fdl">${PA.order(N).map(x => h`${pcard(x)}</details>`)}</div><p class="mute" style="margin-top:14px">Se cifran en la zona. No suman en tu patrimonio.</p>`, { foot: h`${btn('Cancelar', 'close', '', 'ghost')}${btn('Guardar', 'zpgo', '', 'hot wide')}` });
+  act.zpgo = () => { if (Z.state() !== 'open') return; Z.change(B => { B.past.push(...N); }); closeAll(); tab = 'antes'; rerender(); scrollTo(0, 0); toast('Guardado en la zona privada'); };
 }
 function proj(D, B, ref) {
   const s = B.proj, N = D.accounts.length ? L.netWorth(D, ref) : null, ok = N != null && s.pMonth != null && s.pRate != null && s.pYears > 0, P = ok ? L.project(N, s.pMonth, s.pRate, s.pYears) : null;
@@ -89,7 +99,7 @@ act.zgoal = id => {
 /* ---------- Ajustes ---------- */
 act.zset = async () => {
   const can = Z.has('bio') || await Z.canFinger(); if (Z.state() !== 'open') return;
-  sheet('Ajustes de la zona', h`<div class="rows">${can && row({ a: Z.has('bio') ? 'znobio' : 'zbio', icon: 'finger', title: Z.has('bio') ? 'Quitar huella o cara' : 'Entrar con huella o cara' })}${row({ a: 'zpin', icon: 'lock', title: 'Cambiar el PIN' })}${row({ a: 'znew', icon: 'loop', title: 'Nuevo código de recuperación' })}</div><h3 style="margin-top:20px">Se cierra sola a los</h3><div class="seg" role="radiogroup">${[1, 2, 5].map(m => h`<button data-a="zidle" data-x="${m}" role="radio" aria-checked="${Z.data().idle === m}">${m} min</button>`)}</div><div class="btns" style="margin-top:20px"><label class="btn soft">${ico('up')}Traer de una copia<input type="file" id="z-file" accept="application/json,.json" hidden></label></div>`);
+  sheet('Ajustes de la zona', h`<div class="rows">${can && row({ a: Z.has('bio') ? 'znobio' : 'zbio', icon: 'finger', title: Z.has('bio') ? 'Quitar huella o cara' : 'Entrar con huella o cara' })}${row({ a: 'zpin', icon: 'lock', title: 'Cambiar el PIN' })}${row({ a: 'znew', icon: 'loop', title: 'Nuevo código de recuperación' })}</div><h3 style="margin-top:20px">Se cierra sola a los</h3><div class="seg" role="radiogroup">${[1, 2, 5].map(m => h`<button data-a="zidle" data-x="${m}" role="radio" aria-checked="${Z.data().idle === m}">${m} min</button>`)}</div><div class="btns" style="margin-top:20px"><label class="btn soft">${ico('up')}Traer de un archivo<input type="file" id="z-file" accept="application/json,.json" hidden></label></div>`);
 };
 act.znobio = () => { closeAll(); Z.dropFinger(); toast('Huella quitada'); };
 act.zpin = () => { closeAll(); step = 'change'; pin = ''; rerender(); };
@@ -99,10 +109,10 @@ document.addEventListener('click', e => { if (e.target.closest?.('label')?.query
 document.addEventListener('change', async e => {
   if (e.target.id !== 'z-file' || !e.target.files[0]) return; held = 0;
   try {
-    const o = JSON.parse(await IO.readText(e.target.files[0])); S.checkDump(o); const end = n => { closeAll(); rerender(); toast(n ? `${plural(n, 'elemento recuperado', 'elementos recuperados')}` : 'No había nada nuevo'); };
+    const o = JSON.parse(await IO.readText(e.target.files[0])); if (PA.is(o)) return pastIn(o); S.checkDump(o); const end = n => { closeAll(); rerender(); toast(n ? `${plural(n, 'elemento recuperado', 'elementos recuperados')}` : 'No había nada nuevo'); };
     if (!Z.needsCode(o)) return end(await Z.absorb(o)); const el = sheet('Código de esa copia', h`<div class="field"><input id="zq" autocapitalize="characters" autocomplete="off" spellcheck="false" aria-label="Código de recuperación"></div>`, { cls: 'small', focus: '#zq', foot: btn('Recuperar', 'zqgo', '', 'hot wide') });
     act.zqgo = async () => { const n = await Z.absorb(o, $('#zq', el).value); n == null ? toast('Ese código no abre') : end(n); };
-  } catch (err) { console.error('Copia', err?.name); toast('Ese archivo no es una copia de Norte'); }
+  } catch (err) { console.error('Copia', err?.name); toast('Ese archivo no es de Norte'); }
 });
 
 /* ---------- Cierre ---------- */

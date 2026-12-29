@@ -2,17 +2,13 @@
 import { h, ico, num, cap, today, addDays, relDate, longDate, stamp, readNum, sum, plural } from './util.js';
 import * as S from './store.js';
 import * as F from './food.js';
-import * as WL from './wlive.js';
+import { WHY, ready, call } from './myai.js';
 import { act, $, $$, sheet, closeSheet, toast, btn, tag } from './ui.js';
 import { save, st } from './core.js';
 import { plate, dayQ, stars } from './views-food.js';
 
-const WHY = { sin_ia: 'Tu servidor aún no tiene la IA.', limite_ia: 'La IA ha llegado a su límite de hoy.', clave: 'La clave del servidor no coincide.', ia: 'La IA no ha podido leerlo.', servidor: 'Tu servidor no responde.', origen: 'Tu servidor no acepta esta web.' }, ICO = { desayuno: 'sun', comida: 'food', snack: 'heart', cena: 'moon' };
-export const ready = () => S.own && !!WL.address(WL.conf().url) && !!WL.conf().key;
-async function ask(texto, signal) {
-  const { url, key } = WL.conf(); let r; try { r = await fetch(url + '/comida', { method: 'POST', headers: { Authorization: 'Bearer ' + key }, body: JSON.stringify({ texto }), cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer', signal: AbortSignal.any([signal, AbortSignal.timeout(60000)]) }); } catch (e) { throw { code: signal.aborted ? 'fuera' : 'servidor' }; }
-  const o = await r.json().catch(() => null); if (!r.ok) throw { code: o?.error || 'servidor' }; const list = F.readDay(o); if (!list.length) throw { code: 'ia' }; return { list, doubt: String(o.dudas || '').slice(0, 200) };
-}
+const ICO = { desayuno: 'sun', comida: 'food', snack: 'heart', cena: 'moon' };
+async function ask(texto, signal) { const o = await call('/comida', { texto }, signal), list = F.readDay(o); if (!list.length) throw { code: 'ia' }; return { list, doubt: String(o.dudas || '').slice(0, 200) }; }
 
 let W = null;
 act.fullday = (d, text) => {
