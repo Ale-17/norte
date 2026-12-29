@@ -110,10 +110,10 @@ act.snooze = x => {
 };
 
 /* ---------- Filas compartidas ---------- */
-export const taskRow = (t, why) => {
+export const taskRow = (t, why, mv) => {
   const d = today(), late = t.due && t.due < d && t.status !== 'done', sub = why?.length ? cap(why.join(' · ')) : [t.status === 'doing' && 'En progreso', t.status === 'blocked' && `Bloqueada${t.blocked ? ': ' + t.blocked : ''}`, t.due && cap(relDate(t.due, d)) + (t.time ? ` a las ${t.time}` : ''), t.repeat && 'se repite', t.dur && `${t.dur} min`, t.checklist?.length && `${t.checklist.filter(x => x.d).length} de ${t.checklist.length} pasos`].filter(Boolean).join(' · ');
   return h`<div class="task ${t.status === 'done' && 'done'}"><button class="tick ${t.status === 'done' && 'on'}" data-a="done" data-x="${t.id}" aria-label="${t.status === 'done' ? 'Reabrir' : 'Completar'} ${t.title}">${ico('check')}</button>
-    <button class="row" data-a="edit" data-x="task|${t.id}"><span class="rt"><b>${t.title}</b>${sub && h`<small class="${late && !why && 'late'}">${sub}</small>`}</span>${t.area && dot(t.area)}</button></div>`;
+    <button class="row" data-a="edit" data-x="task|${t.id}"><span class="rt"><b>${t.title}</b>${sub && h`<small class="${late && !why && 'late'}">${sub}</small>`}</span>${t.area && dot(t.area)}</button>${mv && t.status !== 'done' && h`<button class="ib" data-a="tmv" data-x="${t.id}" aria-label="Cambiar de día ${t.title}">${ico('cal')}</button>`}</div>`;
 };
 export const head = (title, right, back = true) => h`<div class="top">${back && h`<button class="ib" data-a="back" aria-label="Volver">${ico('back')}</button>`}${title ? h`<h1>${title}</h1>` : h`<span class="sp"></span>`}${right}</div>`;
 /** Cabecera de color de las secciones principales. */
