@@ -1,4 +1,5 @@
 // Suscripciones y Gastos cuadran solos. Datos inventados.
+import * as H from '../app/js/homes.js';
 import * as M from '../app/js/money.js';
 
 export function run(eq) {
@@ -20,4 +21,17 @@ export function run(eq) {
   eq('sin anotar: el cobro que falta este mes', [m(), m({}, [g('a', '2026-12-05', { sub: 'n' })]), m({ skip: '2026-12' }), m({ next: '2027-01-25', anchor: 25 }), m({ every: 'yearly' }), m({ off: true })], [['2026-12-05'], [], [], [], [], []]);
   eq('sin anotar: solo se propone', P(X.subs, X.tx), none);
   eq('fechas: cobro anterior', [M.prevCharge({ every: 'monthly', anchor: 31 }, '2027-03-31'), M.prevCharge({ every: 'yearly' }, '2027-01-19'), M.prevCharge({ every: 'weekly' }, '2027-01-03'), M.prevCharge({ every: 'monthly', anchor: 31 }, '2027-02-28')], ['2027-02-28', '2026-01-19', '2026-12-27', '2027-01-31']);
+
+  // Buscador de vivienda: criterios, zonas, portales, avisos del anuncio y preguntas
+  const C = { city: 'Ávila', zones: 'Barrio Norte, Molinos/Estación', max: 100000, flex: 10, m2: 40, m2x: 60, rooms: 1 }, h1 = (id, o = {}) => ({ id, title: 'Piso ' + id, city: 'Ávila', zone: 'Estación', price: 90000, m2: 50, rooms: 1, use: 'vivienda', legal: 'acreditada', seen: '2027-03-01', ...o }), R1 = '2027-03-02', F1 = (x, all = [], c = C) => Object.fromEntries(H.fit(x, all, c, R1).map(f => [f.k, f.ok]));
+  eq('vivienda: zona por cualquiera de sus nombres', [H.zoneIn('Piso junto a la estacion', C), H.zoneIn('Molinos', C), H.zoneIn('Barrio Norteño', C), H.zoneOf({ title: 'Ático en Molinos', zone: 'Sur' }, C)], ['Molinos/Estación', 'Molinos/Estación', '', '']);
+  eq('vivienda: cumple, no cumple o no se sabe', F1(h1('a', { rooms: null, price: 108000, legal: 'pendiente' })), { zona: true, precio: true, metros: true, dorm: null, valor: null, uso: null, vigente: true });
+  eq('vivienda: sin criterios no se inventan', Object.keys(F1(h1('a'), [], {})), ['valor', 'uso', 'vigente']);
+  const v1 = (x, c = C) => H.verdict(x, [], c, R1); eq('vivienda: motivos para descartar', [v1(h1('a', { rooms: 0 })).no, v1(h1('a', { city: 'Soria' })).no, v1(h1('a', { ad: 'Se vende OCUPADO, sin visitas' })).no, v1(h1('a', { ad: 'No ocupado. Bajo consumo' }), { ...C, skip: ['ocupada', 'bajo'] }).no], [['Sin dormitorio'], ['Está en Soria'], ['Ocupada'], []]);
+  eq('vivienda: fuera de zona se avisa, no se descarta', [v1(h1('a', { zone: 'Sur' })).k, v1(h1('a', { zone: 'Sur' })).miss.includes('Fuera de tus zonas')], ['look', true]);
+  eq('vivienda: mediana solo con tres', [H.market([h1('a'), h1('b')], C)[1].med, H.market([h1('a'), h1('b', { price: 100000 }), h1('c', { price: 110000 })], C)[1]], [null, { z: 'Molinos/Estación', n: 3, of: 3, med: 2000 }]);
+  eq('vivienda: portales con tus criterios', [H.portals(C).map(p => p.u)[0], H.portals(C)[1].u, H.portals({ city: 'Pueblo' })[0].u], ['https://www.idealista.com/venta-viviendas/avila-avila/con-precio-hasta_110000,metros-cuadrados-mas-de_40/', 'https://www.fotocasa.es/es/comprar/viviendas/avila-capital/todas-las-zonas/l?maxPrice=110000&minSurface=40&minRooms=1', 'https://www.idealista.com/']);
+  eq('vivienda: manda tu enlace', H.portals(C, ['https://www.fotocasa.es/mia', 'https://casas.example/x']).map(p => [p.n, p.own || 0]), [['Idealista', 0], ['yaencontre', 0], ['Fotocasa', 1], ['Casas', 1]]);
+  eq('anuncios: resumen de una IA', H.readAds('1. **Piso en Molinos** — antes 120.000 €, ahora 99.500 € · 48 m² · un dormitorio · [Ver](https://casas.example/1)\n2. **Dúplex** · 80.000 € · 55 m² · 2 hab. · [Ver](https://casas.example/2)', [], C).map(b => [b.title, b.price, b.m2, b.rooms, b.zone, b.city, b.url]), [['Piso en Molinos', 99500, 48, 1, 'Molinos/Estación', 'Ávila', 'https://casas.example/1'], ['Dúplex', 80000, 55, 2, '', '', 'https://casas.example/2']]);
+  eq('vivienda: solo se pregunta lo que falta', [/nota simple/.test(H.askText(h1('a'))), /IBI/.test(H.askText(h1('a'))), /IBI/.test(H.askText(h1('a', { ibi: 200 })))], [false, true, false]);
 }
