@@ -206,3 +206,13 @@ Norte también funciona fuera de Claude como app instalable. `python construir.p
 - **Esperando respuesta** no es otra colección: son campos de la tarea (`wait`, `since`, `review`). Al contestar, vuelve la misma tarea. Hay un único aviso para todas las que toca revisar.
 - **Mis platos** (`dishes`): copias independientes de una comida. Cambiar un plato no toca lo anotado. **Fuera de casa** guarda un rango (`lo`, `hi`) del 30 %, que desaparece al escribir la cifra a mano.
 - La IA no recibe `orders` ni `homes` sin permiso de dinero, ni `dishes` sin permiso de salud.
+
+## Carrera, metas, proyectos y viajes
+
+- Reglas en `path.js`; pantallas en `views-work.js` (`#carrera`, `#estudio-ID`, `#objetivos`, `#proyectos`) y `views-trip.js` (`#viajes`, `#viaje-ID`).
+- **Preparaciones** (`certs`): área, siguiente paso, temario (`topics`) y tiempo estudiado (`study`). Un tema hecho vuelve a repaso a los 3, 7 y 21 días. Las áreas se editan y se guardan en el ajuste `fields`. El mapa cuenta certificaciones obtenidas y logros de cada área.
+- **Logros:** solo se exportan los elegidos; lo confidencial no se puede marcar.
+- **Metas** (`goals`): `yearTree()` reparte cada una en su año y cuelga las que contribuyen a otra, sin duplicarlas. Un hábito se enlaza con el modo «Con datos de la app». No intervienen en la nota del día.
+- **Proyectos:** tope de activos a la vez (ajuste `wip`, 3 al empezar). Al retomar uno por encima del tope se pregunta cuál aparcar. En pausa no pierde nada y sus tareas dejan de avisar y de proponerse, salvo que se marque `remind`.
+- **Viajes:** las reservas tienen tipo, dirección, estado (reservado o idea) y hora local; con otra zona horaria se enseña también la hora de casa. Las ideas no llegan a la agenda ni suman. Todo se ve sin conexión salvo los enlaces.
+- **Modo viaje** (ajuste `tripOn`): cambia la cabecera de Hoy, apunta los gastos en el viaje y calla los avisos que no urgen. No toca otros ajustes, así que al acabar el viaje, o al quitarlo, todo vuelve a su sitio.

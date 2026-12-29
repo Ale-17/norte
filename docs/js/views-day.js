@@ -11,6 +11,7 @@ import { db, st, lens, go, sec, more, ibtn } from './core.js';
 import { scoreCard } from './views-balance.js';
 import { budget } from './money.js';
 import { land } from './land.js';
+import { tripCard } from './views-trip.js';
 import { V, rerender, tools, syncBar, attention, soon, push, props, hub, gbar } from './views-main.js';
 
 import { sunTimes, phaseOf, place, FULL } from './scene.js';
@@ -24,7 +25,7 @@ V.hoy = () => {
   const me = ln !== 'trabajo', first = N[0].id === 'live';                          // un entreno en curso va siempre arriba
   return h`<header class="hero" data-scene="hoy"><div class="top"><span class="date">${cap(longDate(ref))}</span><span class="sp"></span>${tools()}</div>
     <h1>${['ev', 'cur'].includes(N[0].id) ? rest(P, now) : H.head}</h1>${H.sub && h`<p class="sub">${H.sub}</p>`}<div id="arc" role="img" aria-label="Línea del día: ${arc.items.length ? arc.items.map(x => `${toTime(x.m)} ${x.title}`).join(', ') : 'sin horas ocupadas'}"></div></header>
-    ${syncBar()}${first && nowCard(N)}${!S.own && brief(ref)}${s.hoy.map(k => parts[k]?.())}
+    ${syncBar()}${first && nowCard(N)}${me && tripCard(D, s, now)}${!S.own && brief(ref)}${s.hoy.map(k => parts[k]?.())}
     ${props().length > 0 && h`<div class="rows" style="margin-top:28px">${row({ a: 'go', x: 'propuestas', icon: 'spark', title: `${plural(props().length, 'propuesta', 'propuestas')} para ti` })}</div>`}`;
 };
 

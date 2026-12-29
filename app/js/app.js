@@ -10,6 +10,8 @@ import { V, MODS, syncBar, captureState } from './views-main.js';
 import './views-life.js';
 import { calcDraw } from './views-home.js';
 import './views-order.js';
+import './views-work.js';
+import './views-trip.js';
 import './ai.js';
 import * as IO from './io.js';
 import * as G from './gcal.js';
@@ -133,7 +135,6 @@ const exportTo = async (n, t, ty) => { try { await IO.saveFile(n, t, ty); toast(
 act.backup = async () => { if (await exportTo(`norte-${today()}.json`, JSON.stringify(S.own ? { ...S.dump(), fotos: await window.claude.photos.out() } : S.dump(), null, 1), 'application/json') && S.own) S.setSettings({ bakAt: today() }); };
 act.icssave = (E, n) => exportTo(n, IO.makeICS(E), 'text/calendar');
 act.icsout = () => { const D = db(), r = today(), E = [...D.events.filter(e => L.inLens(lens())(e) && L.occurs(e, r, addDays(r, 366)).length), ...(lens() === 'trabajo' ? [] : D.trips.flatMap(t => (t.bookings || []).map((b, i) => ({ id: `${t.id}-${i}`, title: b.t, date: b.date, time: b.time, place: t.title }))).filter(b => b.date >= r))]; if (!E.length) return toast('No hay eventos futuros que exportar'); exportTo('norte-agenda.ics', IO.makeICS(E), 'text/calendar'); };
-act.cvout = () => { const W = S.all('wins'); if (!W.some(w => !w.conf)) return toast('No hay logros exportables'); exportTo('logros.md', IO.winsMd(W), 'text/markdown'); };
 const preview = (title, body, yes, fn) => { sheet(title, body, { foot: h`${btn('Cancelar', 'close', '', 'ghost')}${btn(yes, 'impok', '', 'wide')}` }); act.impok = () => { closeSheet(true); fn(); }; };
 function impJson(t) { let back = false; const o = JSON.parse(t), l = S.open(S.checkDump(o)); if (!l.length) throw new Error('La copia no contiene datos.'); preview('Restaurar copia', h`<p class="lead">${plural(l.length, 'elemento', 'elementos')} del ${longDate(stamp(Date.parse(o.exportedAt) || Date.now()).date)}.</p>${S.buried(l) > 0 && h`<label class="switch"><input type="checkbox" id="i-all"><i></i><span>Recuperar también ${plural(S.buried(l), 'elemento borrado', 'elementos borrados')}</span></label>`}`, 'Restaurar', async () => { let L = l; const all = back; if (S.own) { const f = await window.claude.photos.in(o.fotos); L = l.filter(([c, d]) => c !== 'photos' || f.has(d.asset)); } toast(`${plural(S.restore(L, all), 'elemento restaurado', 'elementos restaurados')}`); }); const c = $('#i-all'); if (c) c.onchange = () => { back = c.checked; }; }
 function impIcs(t) {
@@ -145,11 +146,11 @@ function impBank(t) { const { rows } = IO.parseBank(t), N = rows.filter(r => r.t
 
 /* ================= Rutas ================= */
 const TABS = [['hoy', 'Hoy', 'sun'], ['gastos', 'Gastos', 'money'], null, ['comida', 'Comida', 'food'], ['deporte', 'Entrenos', 'gym']];
-const ARG = ['proyecto', 'objetivo', 'viaje', 'entreno', 'revision', 'nota', 'casa', 'pedido'];
+const ARG = ['proyecto', 'objetivo', 'viaje', 'entreno', 'revision', 'nota', 'casa', 'pedido', 'estudio'];
 let route = '', stale = false, inT = 0; const scroll = {};
 function parse() { const r = decodeURIComponent(location.hash.slice(1)) || 'hoy', a = ARG.find(x => r.startsWith(x + '-')); return a ? [a, r.slice(a.length + 1), r] : [V[r] ? r : 'hoy', '', V[r] ? r : 'hoy']; }
 /** Las pantallas sin cabecera propia la reciben aquí: título sobre la sierra, con su línea de contexto. */
-const SEC = { gastos: 'gastos', suscripciones: 'subs', zona: 'zona', vivienda: 'casa', casa: 'casa', pedidos: 'pedidos', pedido: 'pedidos', comida: 'comida', deporte: 'entrenos', entreno: 'entrenos', cuaderno: 'entrenos', nota: 'entrenos', dia: 'dia' };
+const SEC = { gastos: 'gastos', suscripciones: 'subs', zona: 'zona', carrera: 'carrera', estudio: 'carrera', objetivos: 'metas', objetivo: 'metas', proyectos: 'proyectos', proyecto: 'proyectos', viajes: 'viaje', viaje: 'viaje', vivienda: 'casa', casa: 'casa', pedidos: 'pedidos', pedido: 'pedidos', comida: 'comida', deporte: 'entrenos', entreno: 'entrenos', cuaderno: 'entrenos', nota: 'entrenos', dia: 'dia' };
 function frame(v, name) {
   document.documentElement.dataset.sec = v.querySelector('.fh')?.dataset.f || SEC[name] || 'norte';
   const t = v.firstElementChild; if (!t?.classList.contains('top')) return;

@@ -55,7 +55,7 @@ export function save(kind, id, v, quiet) {
   if (kind === 'trip') { doc.kind ||= 'viaje'; if (doc.from && !doc.to) doc.to = doc.from; }
   if (kind === 'wish') { doc.kind ||= 'experiencia'; if (doc.done && !doc.doneAt) doc.doneAt = d; }
   if (kind === 'gift') doc.status ||= 'idea';
-  if (kind === 'cert') { doc.status ||= 'pendiente'; if (doc.status === 'obtenida' && !doc.got && prev?.status !== 'obtenida') doc.got = d; }
+  if (kind === 'cert') { doc.status ||= 'pendiente'; if (doc.topics) doc.topics = doc.topics.map(t => t.d ? { at: d, n: 0, ...prev?.topics?.find(o => o.t === t.t && o.d), ...t } : { t: t.t, d: false }); if (doc.status === 'obtenida' && !doc.got && prev?.status !== 'obtenida') doc.got = d; }
   if (kind === 'memory') { doc.kind ||= 'hecho'; doc.src ||= 'tú'; }
   if (kind === 'tx') doc.type ||= 'gasto';
   const r = S.put(e.col, id, doc);

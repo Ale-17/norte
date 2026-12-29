@@ -171,8 +171,8 @@ act.chk = x => { const [c, id, k, i] = x.split('|'), d = S.get(c, id), a = struc
 
 /* ================= Agenda ================= */
 let ag = { d: null, month: false };
-export const agRow = x => h`<button class="row" data-a="open" data-x="${x.type}|${x.id}">${dot(x.area)}<span class="rt"><b>${x.title}</b>${(x.place || x.sub || x.endTime || x.ask) && h`<small>${[x.endTime && `hasta ${x.endTime}`, x.place, EVTYPE[x.sub] !== 'Evento' && EVTYPE[x.sub], x.ask && 'sin responder'].filter(Boolean).join(' · ')}</small>`}</span><span class="rr">${x.done ? 'Hecho' : { task: 'Tarea', session: 'Entreno', sub: 'Cobro', goal: 'Objetivo', cert: 'Certificación', trip: 'Viaje', gift: 'Entrega', project: 'Proyecto', gcal: 'Google' }[x.type]}</span></button>`;
-act.open = x => { const [t, id] = x.split('|'); if (t === 'gcal') return openGoogle(id); if (t === 'sub') return act.subopen(id); const r = { goal: 'objetivo-', trip: 'viaje-', home: 'casa-', order: 'pedido-', project: 'proyecto-' }[t]; if (r) return go(r + id); openForm({ sub: 'sub', cert: 'cert', gift: 'gift' }[t] || t, id); };
+export const agRow = x => h`<button class="row" data-a="open" data-x="${x.type}|${x.id}">${dot(x.area)}<span class="rt"><b>${x.title}</b>${(x.place || x.sub || x.endTime || x.ask) && h`<small>${[x.endTime && `hasta ${x.endTime}`, x.place, EVTYPE[x.sub] !== 'Evento' && EVTYPE[x.sub], x.ask && 'sin responder'].filter(Boolean).join(' · ')}</small>`}</span><span class="rr">${x.done ? 'Hecho' : { task: 'Tarea', session: 'Entreno', sub: 'Cobro', goal: 'Meta', cert: 'Certificación', trip: 'Viaje', gift: 'Entrega', project: 'Proyecto', gcal: 'Google' }[x.type]}</span></button>`;
+act.open = x => { const [t, id] = x.split('|'); if (t === 'gcal') return openGoogle(id); if (t === 'sub') return act.subopen(id); const r = { goal: 'objetivo-', trip: 'viaje-', cert: 'estudio-', home: 'casa-', order: 'pedido-', project: 'proyecto-' }[t]; if (r) return go(r + id); openForm({ sub: 'sub', cert: 'cert', gift: 'gift' }[t] || t, id); };
 function openGoogle(id) {
   const x = G.find(id); if (!x) return toast('Ese evento ya no está en Google Calendar');
   sheet(x.title, h`<p class="lead">${cap(longDate(x.date))}${x.time && `, ${x.time}${x.endTime ? ` a ${x.endTime}` : ''}`}</p>${x.place && h`<p style="margin-top:8px">${x.place}</p>`}${x.ask && h`<p class="mute" style="margin-top:8px">Sin responder</p>`}<p class="mute" style="margin-top:14px">${x.calName}</p>${link(x.url)}`, { cls: 'small', foot: btn('Cerrar', 'close', '', 'wide') });
@@ -191,42 +191,30 @@ act.agd = d => { ag.d = d; rerender(); }; act.agm = () => { ag.month = !ag.month
 act.agn = n => { const d = ag.d || today(); ag.d = ag.month ? addMonths(d, +n) : addDays(d, 7 * n); rerender(); };
 
 /* ================= Objetivos ================= */
-let gl = '';
-V.objetivos = () => {
-  const D = db(), ref = today(), G = D.goals.filter(L.inLens(lens())), act1 = G.filter(g => ['activo', 'pausado'].includes(g.status)), X = act1.map(g => ({ g, hl: L.goalHealth(g, D, ref), p: L.goalProgress(g, D, ref) })), F = X.filter(x => !gl || x.g.level === gl), bad = X.filter(x => ['descuidado', 'retrasado', 'vencido'].includes(x.hl.state)).length, good = X.filter(x => x.hl.state === 'bien' || x.hl.state === 'listo').length;
-  const old = G.filter(g => ['conseguido', 'descartado'].includes(g.status));
-  return h`<header class="hero mini" data-scene="objetivos">${head('Objetivos', h`${lensBtn()}${ibtn('plus', 'add', 'goal', 'Nuevo objetivo')}`)}</header>
-    ${S.all('proposals').some(p => p.kind === 'goal') && row({ a: 'go', x: 'propuestas', icon: 'spark', title: 'Propuestas de objetivos', right: S.all('proposals').filter(p => p.kind === 'goal').length })}
-    ${X.length > 0 && h`<p class="lead" style="margin-top:6px">${joinS([good && `${good} en marcha`, bad && plural(bad, 'parado', 'parados')])}</p><div class="tabs"><button data-a="gl" data-x="" aria-current="${!gl}">Todos</button>${Object.entries(LEVELS).filter(([k]) => X.some(x => x.g.level === k)).map(([k, v]) => h`<button data-a="gl" data-x="${k}" aria-current="${gl === k}">${v}</button>`)}</div>`}
-    <div class="rows">${F.sort((a, b) => Object.keys(LEVELS).indexOf(a.g.level) - Object.keys(LEVELS).indexOf(b.g.level)).map(goalRow)}</div>
-    ${!X.length && empty('Sin objetivos', '', btn('Crear un objetivo', 'add', 'goal', 'hot', 'plus'))}
-    ${old.length > 0 && sec('Cerrados', h`<div class="rows">${old.map(g => row({ a: 'go', x: 'objetivo-' + g.id, title: g.title, right: L.HEALTH[g.status] }))}</div>`)}`;
-};
 const joinS = a => a.filter(Boolean).join(' · ');
-act.gl = k => { gl = k; rerender(); };
 const goalVal = (g, p) => { const u = g.mode === 'auto' ? AUTO[g.auto]?.[1] || '' : g.unit || '', f = v => v == null ? 'sin datos' : u === '€' ? eur(v) : `${num(v)}${u ? ' ' + u : ''}`; return g.mode === 'num' || g.mode === 'auto' ? `${f(p.v)}${g.target != null ? `, meta ${f(g.target)}` : ''}` : p.of ? `${p.done} de ${p.of} ${p.what}` : 'Sin medir todavía'; };
 export const goalRow = ({ g, hl, p }) => h`<button class="goal" data-a="go" data-x="objetivo-${g.id}"><span><b>${g.title}</b><span class="st ${hl.state}">${p.p == null ? '' : Math.round(p.p * 100) + ' %'}</span></span>${meter(p.p, hl.state)}<span><small>${joinS([LEVELS[g.level], goalVal(g, p), g.due && `hasta ${shortDate(g.due)}`])}</small><span class="st ${hl.state}">${hl.state === 'bien' ? '' : L.HEALTH[hl.state]}</span></span></button>`;
 V.objetivo = id => {
   const g = S.get('goals', id), D = db(), ref = today(); if (!g) return gone('objetivos');
   const p = L.goalProgress(g, D, ref), hl = L.goalHealth(g, D, ref), T = D.tasks.filter(t => t.goal === id), kids = D.goals.filter(x => x.parent === id), H = g.history || [], up = g.parent && S.get('goals', g.parent);
-  return h`${head('', ibtn('edit', 'edit', 'goal|' + id, 'Editar objetivo'))}<h1>${g.title}</h1><p class="lead" style="margin-top:8px">${joinS([LEVELS[g.level], AREAS[g.area], g.due && `hasta el ${shortDate(g.due)}`])}</p>${up && h`<button data-a="go" data-x="objetivo-${up.id}" class="mute" style="min-height:44px">Contribuye a ${up.title}</button>`}
+  return h`${head('', ibtn('edit', 'edit', 'goal|' + id, 'Editar meta'))}<h1>${g.title}</h1><p class="lead" style="margin-top:8px">${joinS([LEVELS[g.level], AREAS[g.area], g.due && `hasta el ${shortDate(g.due)}`])}</p>${up && h`<button data-a="go" data-x="objetivo-${up.id}" class="mute" style="min-height:44px">Contribuye a ${up.title}</button>`}
     <div class="panel" style="margin-top:18px"><div class="big">${p.p == null ? 'Sin medir' : Math.round(p.p * 100) + ' %'}</div><p class="mute" style="margin:6px 0 14px">${goalVal(g, p)} · <span class="st ${hl.state}">${L.HEALTH[hl.state]}</span>${hl.idle > 0 && `, último avance hace ${plural(hl.idle, 'día', 'días')}`}</p>${meter(p.p, hl.state)}
       ${g.mode === 'num' && g.status === 'activo' && h`<div class="btns">${btn('Actualizar valor', 'gval', id, 'sm')}</div>`}${g.status === 'activo' && p.p === 1 && h`<div class="btns">${btn('Marcar como conseguido', 'greach', id, 'sm')}</div>`}</div>
     ${g.why && sec('Por qué', h`<p style="white-space:pre-wrap">${g.why}</p>`)}
     ${g.mode === 'num' && H.length > 1 && sec('Evolución', lineChart({ pts: H.map(x => ({ x: x.d, y: x.v })), target: g.target, fmt: v => g.unit === '€' ? eur(v) : num(v), label: 'Evolución de ' + g.title }))}
     ${(g.milestones || []).length > 0 && sec('Hitos', h`<div class="rows">${g.milestones.map((m, i) => h`<div class="task ${m.d && 'done'}"><button class="tick ${m.d && 'on'}" data-a="chk" data-x="goals|${id}|milestones|${i}" aria-label="${m.t}">${ico('check')}</button><span class="rt"><b>${m.t}</b></span></div>`)}</div>`)}
     ${sec('Acciones', h`<div class="rows">${T.sort(by(t => t.status === 'done' ? 1 : 0)).map(t => taskRow(t))}</div>${!T.length && h`<p class="lead">Sin acciones.</p>`}`, more('Añadir', 'add', 'task|' + JSON.stringify({ goal: id, area: g.area || '' })))}
-    ${kids.length > 0 && sec('Objetivos que contribuyen', h`<div class="rows">${kids.map(x => goalRow({ g: x, hl: L.goalHealth(x, D, ref), p: L.goalProgress(x, D, ref) }))}</div>`)}
+    ${kids.length > 0 && sec('Metas que contribuyen', h`<div class="rows">${kids.map(x => goalRow({ g: x, hl: L.goalHealth(x, D, ref), p: L.goalProgress(x, D, ref) }))}</div>`)}
     ${g.notes && sec('Notas', h`<p style="white-space:pre-wrap">${g.notes}</p>`)}`;
 };
-act.greach = id => { save('goal', id, { status: 'conseguido' }, true); toast('Objetivo conseguido'); };
+act.greach = id => { save('goal', id, { status: 'conseguido' }, true); toast('Meta conseguida'); };
 act.gval = id => openForm('goal', id, {}, { title: 'Valor actual', omit: ['title', 'level', 'area', 'why', 'due', 'mode', 'auto', 'start', 'target', 'unit', 'milestones', 'parent', 'status', 'notes'], noDelete: true });
 const gone = r => h`${head('No encontrado')}${empty('Esto ya no existe', '', btn('Volver', 'go', r))}`;
 
 /* ---------- Propuestas ---------- */
 V.propuestas = () => {
-  const P = props().sort(by(p => p.order ?? 99)), K = { goal: 'Objetivo', project: 'Proyecto', routine: 'Rutina' };
-  return h`${head('Propuestas')}${P.length ? h`<div class="rows" style="margin-top:8px">${P.map(p => h`<div style="padding:18px 0"><small>${K[p.kind]}</small><h3>${p.title}</h3><div class="btns">${btn('Aceptar', 'prop', p.id + '|ok', 'sm')}${btn('Modificar', 'prop', p.id + '|edit', 'sm soft')}${btn('Descartar', 'prop', p.id + '|no', 'sm ghost')}</div></div>`)}</div>` : empty('No quedan propuestas', '', btn('Ir a Objetivos', 'go', 'objetivos'))}`;
+  const P = props().sort(by(p => p.order ?? 99)), K = { goal: 'Meta', project: 'Proyecto', routine: 'Rutina' };
+  return h`${head('Propuestas')}${P.length ? h`<div class="rows" style="margin-top:8px">${P.map(p => h`<div style="padding:18px 0"><small>${K[p.kind]}</small><h3>${p.title}</h3><div class="btns">${btn('Aceptar', 'prop', p.id + '|ok', 'sm')}${btn('Modificar', 'prop', p.id + '|edit', 'sm soft')}${btn('Descartar', 'prop', p.id + '|no', 'sm ghost')}</div></div>`)}</div>` : empty('No quedan propuestas', '', btn('Ir a Metas', 'go', 'objetivos'))}`;
 };
 act.prop = x => {
   const [id, a] = x.split('|'), p = S.get('proposals', id); if (!p) return;
@@ -236,16 +224,10 @@ act.prop = x => {
 };
 
 /* ================= Proyectos ================= */
-V.proyectos = () => {
-  const D = db(), ref = today(), s = st(), P = D.projects.filter(L.inLens(lens())), g = k => P.filter(p => p.status === k).sort((a, b) => (b.prio || 0) - (a.prio || 0));
-  const line = p => { const x = L.projectHealth(p, D, ref, s.stale); return row({ a: 'go', x: 'proyecto-' + p.id, area: p.area, title: p.title, sub: p.status === 'idea' ? p.desc : p.status === 'bloqueado' ? p.blocked || 'Bloqueado' : x.next ? `Siguiente: ${x.next}` : 'Sin próximo paso', right: p.status === 'activo' ? x.stale ? h`<span class="late">${x.idle} días parado</span>` : x.open ? plural(x.open, 'tarea', 'tareas') : '' : '' }); };
-  return h`${head('Proyectos', ibtn('plus', 'add', 'project', 'Nuevo proyecto'))}${!P.length && empty('Sin proyectos', '', btn('Nuevo proyecto', 'add', 'project', 'hot', 'plus'))}
-    ${[['activo', 'Activos'], ['bloqueado', 'Bloqueados'], ['idea', 'Ideas por desarrollar'], ['pausado', 'En pausa'], ['terminado', 'Terminados']].map(([k, t]) => g(k).length > 0 && sec(t, h`<div class="rows">${g(k).map(line)}</div>`))}`;
-};
 V.proyecto = id => {
   const p = S.get('projects', id), D = db(), ref = today(); if (!p) return gone('proyectos');
   const x = L.projectHealth(p, D, ref, st().stale), T = D.tasks.filter(t => t.project === id), hist = [...(p.log || []).map(k => ({ ...k, k: 'Avance' })), ...(p.decisions || []).map(k => ({ ...k, k: 'Decisión' })), ...(p.costs || []).map(k => ({ ...k, t: `${k.t}: ${eur(k.v)}`, k: 'Coste' }))].sort(by(k => k.d, -1));
-  return h`${head('', ibtn('edit', 'edit', 'project|' + id, 'Editar proyecto'))}<h1>${p.title}</h1><p class="lead" style="margin-top:8px">${joinS([PSTATUS[p.status], p.area === 'trabajo' ? 'Trabajo' : 'Personal', p.due && `objetivo ${shortDate(p.due)}`, p.conf && 'confidencial'])}</p>${p.desc && h`<p style="margin-top:12px;white-space:pre-wrap">${p.desc}</p>`}
+  return h`${head('', ibtn('edit', 'edit', 'project|' + id, 'Editar proyecto'))}<h1>${p.title}</h1><p class="lead" style="margin-top:8px">${joinS([PSTATUS[p.status], p.area === 'trabajo' ? 'Trabajo' : 'Personal', p.due && `para el ${shortDate(p.due)}`, p.conf && 'confidencial'])}</p>${p.desc && h`<p style="margin-top:12px;white-space:pre-wrap">${p.desc}</p>`}
     ${p.status !== 'terminado' && h`<div class="panel" style="margin-top:18px"><small>Próximo paso</small><h3 style="font-size:20px;margin-top:4px">${x.next || 'Por decidir'}</h3><div class="btns">${p.next ? h`${btn('Hecho', 'pnext', id, 'sm')}` : btn('Definir', 'edit', 'project|' + id, 'sm')}${x.stale && btn('Poner en pausa', 'ppause', id, 'sm soft')}</div>${x.stale && h`<p class="mute" style="margin-top:10px">${x.idle} días parado</p>`}</div>`}
     ${(p.blocked || p.deps) && h`<div class="note">${ico('bell')}<div>${p.blocked && h`<p><b>Bloqueo:</b> ${p.blocked}</p>`}${p.deps && h`<p><b>Depende de:</b> ${p.deps}</p>`}</div></div>`}
     ${p.aim && sec('Objetivo', h`<p style="white-space:pre-wrap">${p.aim}</p>`)}
@@ -283,7 +265,7 @@ act.subdel = x => { const [c, id, k, i] = x.split('|'), a = S.get(c, id)[k]; S.p
 /* ================= Más ================= */
 export const props = () => S.all('proposals').filter(p => p.kind !== 'memory');
 export const MODS = {
-  dia: ['Mi día', 'heart'], agenda: ['Agenda', 'cal'], tareas: ['Tareas', 'list'], objetivos: ['Objetivos', 'target'], proyectos: ['Proyectos', 'folder'], suscripciones: ['Suscripciones', 'loop', 'Cuotas'], correo: ['Correo', 'mail'], asistente: ['Asistente', 'spark'], viajes: ['Viajes', 'plane'], vivienda: ['Vivienda', 'home'], pedidos: ['Pedidos', 'box'], personas: ['Cumpleaños y regalos', 'gift'], planes: ['Planes', 'star'], carrera: ['Carrera', 'work'], revisiones: ['Revisiones', 'sun'], avisos: ['Avisos', 'bell'], ias: ['ChatGPT y Meta AI', 'swap']
+  dia: ['Mi día', 'heart'], agenda: ['Agenda', 'cal'], tareas: ['Tareas', 'list'], objetivos: ['Metas', 'target'], proyectos: ['Proyectos', 'folder'], suscripciones: ['Suscripciones', 'loop', 'Cuotas'], correo: ['Correo', 'mail'], asistente: ['Asistente', 'spark'], viajes: ['Viajes', 'plane'], vivienda: ['Vivienda', 'home'], pedidos: ['Pedidos', 'box'], personas: ['Cumpleaños y regalos', 'gift'], planes: ['Planes', 'star'], carrera: ['Carrera', 'work'], revisiones: ['Revisiones', 'sun'], avisos: ['Avisos', 'bell'], ias: ['ChatGPT y Meta AI', 'swap']
 };
 if (S.own) { delete MODS.asistente; MODS.ias = ['IA', 'spark']; }
 V.vida = () => {
@@ -296,7 +278,7 @@ V.vida = () => {
 /* ---------- Búsqueda global ---------- */
 act.search = () => {
   const el = sheet('Buscar', h`<input id="q" type="search" placeholder="Tareas, proyectos, viajes, gastos…" aria-label="Buscar" autocomplete="off"><div id="qr" class="rows" style="margin-top:12px"></div>`, { focus: '#q' });
-  const T = { tasks: 'task', events: 'event', goals: 'goal', projects: 'project', trips: 'trip', wishes: 'wish', gifts: 'gift', certs: 'cert', wins: 'win', homes: 'home', orders: 'order', tx: 'tx', subs: 'sub', routines: 'routine', meals: 'meal', notes: 'note' }, N = { tasks: 'Tarea', events: 'Evento', goals: 'Objetivo', projects: 'Proyecto', trips: 'Viaje', wishes: 'Plan', gifts: 'Regalo', certs: 'Certificación', wins: 'Logro', homes: 'Vivienda', orders: 'Pedido', tx: 'Movimiento', subs: 'Suscripción', routines: 'Rutina', meals: 'Comida', notes: 'Cuaderno' };
+  const T = { tasks: 'task', events: 'event', goals: 'goal', projects: 'project', trips: 'trip', wishes: 'wish', gifts: 'gift', certs: 'cert', wins: 'win', homes: 'home', orders: 'order', tx: 'tx', subs: 'sub', routines: 'routine', meals: 'meal', notes: 'note' }, N = { tasks: 'Tarea', events: 'Evento', goals: 'Meta', projects: 'Proyecto', trips: 'Viaje', wishes: 'Plan', gifts: 'Regalo', certs: 'Certificación', wins: 'Logro', homes: 'Vivienda', orders: 'Pedido', tx: 'Movimiento', subs: 'Suscripción', routines: 'Rutina', meals: 'Comida', notes: 'Cuaderno' };
   $('#q', el).oninput = e => {
     const q = plain(e.target.value.trim()); if (q.length < 2) { $('#qr', el).innerHTML = ''; return; }
     const R = Object.keys(T).flatMap(c => S.all(c).filter(L.inLens(lens())).filter(d => plain([d.title, d.text, d.notes, d.desc, d.place, d.dest, d.who, d.cat, d.shop, d.num, d.wait].filter(Boolean).join(' ')).includes(q)).map(d => [c, d])).slice(0, 40);

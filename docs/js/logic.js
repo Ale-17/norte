@@ -1,5 +1,6 @@
 // Reglas de negocio. Funciones puras: reciben datos y devuelven datos, sin tocar la interfaz.
 import { risk, waiting } from './orders.js';
+import { asleep, travel, calm, studyMin, prep } from './path.js';
 import { addDays, addMonths, diffDays, dow, weekStart, monthEnd, ym, toMin, stamp, sum, by, eur, num, relDate, inDays, plural, joinY, cap, shortDate } from './util.js';
 
 /* ================= Repetición ================= */
@@ -57,7 +58,7 @@ export function agenda(db, a, b, lens = 'todo') {
     for (const g of db.gifts) if (g.status === 'pedido') put(g.eta, { title: `Llega ${g.title}`, type: 'gift', id: g.id, area: 'vida' });
     for (const t of db.trips) {
       if (t.from) for (let d = t.from < a ? a : t.from, e = t.to || t.from; d <= e && d <= b; d = addDays(d, 1)) out.push({ date: d, title: t.title, type: 'trip', id: t.id, area: 'vida', sub: d === t.from ? 'empieza' : '' });
-      for (const k of t.bookings || []) put(k.date, { time: k.time, title: k.t, type: 'trip', id: t.id, area: 'vida', place: t.title });
+      for (const k of t.bookings || []) if (!k.idea) put(k.date, { time: k.time, endTime: k.end || '', title: k.t, type: 'trip', id: t.id, area: 'vida', place: t.title });
     }
   }
   return out.sort((x, y) => x.date < y.date ? -1 : x.date > y.date ? 1 : (x.time || '00') < (y.time || '00') ? -1 : (x.time || '00') > (y.time || '00') ? 1 : 0);
@@ -87,7 +88,7 @@ export function scoreTask(t, db, ref) {
   return { t, s, why: why.slice(0, 2) };
 }
 export function rankTasks(db, ref, lens = 'todo') {
-  return db.tasks.filter(t => t.status !== 'done' && t.status !== 'blocked' && inLens(lens)(t)).map(t => scoreTask(t, db, ref)).sort((a, b) => b.s - a.s || a.t.createdAt - b.t.createdAt);
+  return db.tasks.filter(t => t.status !== 'done' && t.status !== 'blocked' && inLens(lens)(t) && !asleep(t, db)).map(t => scoreTask(t, db, ref)).sort((a, b) => b.s - a.s || a.t.createdAt - b.t.createdAt);
 }
 /** Las tres del día: primero las fijadas por el usuario, después las propuestas. */
 export function topThree(db, ref, lens = 'todo') {
@@ -120,6 +121,8 @@ export function autoValue(k, db, ref) {
     case 'peso': return db.daily.filter(d => d.weight).sort(by(d => d.id, -1))[0]?.weight ?? null;
     case 'logros': return db.wins.filter(w => w.date?.startsWith(y)).length;
     case 'certs': return db.certs.filter(c => c.status === 'obtenida').length;
+    case 'estudio': return +(studyMin(db.certs, y) / 60).toFixed(1);
+    case 'planes': return db.wishes.filter(w => w.done && w.doneAt?.startsWith(y)).length;
   }
   return null;
 }
@@ -278,13 +281,14 @@ export function notices(db, ref, st, lens = 'todo') {
   const wait = waiting(db.tasks.filter(L), ref).filter(x => x.due); if (wait.length) add(`wait-${ref}`, 'tareas', 2, wait.length === 1 ? `Sin respuesta: ${wait[0].t.title}` : `${wait.length} respuestas por revisar`, 'pedidos', { act: 'esperando', arg: '', label: 'Ver' });
   if (W) for (const c of db.certs) {
     if (c.expires) { const d = diffDays(ref, c.expires); if (d < 0) add(`cex-${c.id}-${c.expires}`, 'trabajo', 2, `${c.title} caducó ${relDate(c.expires, ref)}`, 'carrera'); else if (d <= 60) add(`cex-${c.id}-${c.expires}`, 'trabajo', d <= 14 ? 3 : 2, `${c.title} caduca ${inDays(d)}`, 'carrera'); }
-    if (c.exam && c.status !== 'obtenida') { const d = diffDays(ref, c.exam); if (d >= 0 && d <= 10) add(`exa-${c.id}-${c.exam}`, 'trabajo', 2, `Examen de ${c.title} ${inDays(d)}`, 'carrera'); }
+    if (c.exam && c.status !== 'obtenida') { const d = diffDays(ref, c.exam); if (d >= 0 && d <= 10) add(`exa-${c.id}-${c.exam}`, 'trabajo', 2, `Examen de ${c.title} ${inDays(d)}`, 'estudio-' + c.id); }
+    const again = c.status !== 'obtenida' ? prep(c, ref).again.length : 0; if (again) add(`rep-${c.id}-${ref}`, 'trabajo', 1, `${c.title}: ${plural(again, 'tema', 'temas')} por repasar`, 'estudio-' + c.id);
   }
   for (const p of db.projects.filter(L)) { const x = projectHealth(p, db, ref, st.stale); if (x.stale) add(`prj-${p.id}`, 'proyectos', 1, `${p.title}: ${x.idle} días parado`, 'proyecto-' + p.id); else if (x.noNext) add(`nxt-${p.id}`, 'proyectos', 1, `${p.title}: sin próximo paso`, 'proyecto-' + p.id); }
-  for (const t of db.tasks) if (t.status !== 'done' && (t.prio || 0) >= 2 && L(t) && !t.due) { const n = diffDays(stamp(t.updatedAt || t.createdAt).date, ref); if (n >= 5) add(`imp-${t.id}`, 'tareas', 2, `${t.title}: ${n} días parada`, 'tareas'); }
+  for (const t of db.tasks) if (t.status !== 'done' && (t.prio || 0) >= 2 && L(t) && !t.due && !asleep(t, db)) { const n = diffDays(stamp(t.updatedAt || t.createdAt).date, ref); if (n >= 5) add(`imp-${t.id}`, 'tareas', 2, `${t.title}: ${n} días parada`, 'tareas'); }
   for (const g of db.goals.filter(L)) if (goalHealth(g, db, ref).state === 'descuidado') add(`gol-${g.id}`, 'objetivos', 1, `${g.title}: ${goalHealth(g, db, ref).idle} días parado`, 'objetivo-' + g.id);
   const off = Object.fromEntries((db.meta?.find(m => m.id === 'notices')?.list || []).map(x => [x.id, x.until])), min = { minimo: 3, normal: 1, todo: 1 }[st.noticeLevel] || 1;
-  return out.filter(n => !(off[n.id] >= ref) && n.sev >= min && !(st.mutedNotices || []).includes(n.group)).sort((a, b) => b.sev - a.sev);
+  return calm(out, travel(db, st, ref)).filter(n => !(off[n.id] >= ref) && n.sev >= min && !(st.mutedNotices || []).includes(n.group)).sort((a, b) => b.sev - a.sev);
 }
 
 /* ================= Próximos acontecimientos ================= */
@@ -303,7 +307,7 @@ export function upcoming(db, ref, lens, days = 45) {
 export function headline(db, now, lens) {
   const ref = now.date, A = agenda(db, ref, ref, lens), ev = A.filter(x => x.type === 'event' || (x.type === 'gcal' && !x.free)), tl = ev.filter(x => x.time).map(x => ({ ...x, m: toMin(x.time) }));
   const left = tl.filter(x => x.m >= now.min), day = A.find(x => x.type === 'trip'), next = left[0];
-  const T = db.tasks.filter(t => t.status !== 'done' && inLens(lens)(t)), late = T.filter(t => t.due && t.due < ref).length, due = T.filter(t => t.due === ref).length;
+  const T = db.tasks.filter(t => t.status !== 'done' && inLens(lens)(t) && !asleep(t, db)), late = T.filter(t => t.due && t.due < ref).length, due = T.filter(t => t.due === ref).length;
   let head;
   if (next) head = next.m - now.min <= 90 ? `${next.title} a las ${next.time}` : left.length === 1 ? `Un compromiso hoy, a las ${next.time}` : `${cap(numWord(left.length))} compromisos, el primero a las ${next.time}`;
   else if (tl.length) head = 'Nada más en la agenda';

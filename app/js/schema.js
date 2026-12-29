@@ -19,6 +19,7 @@ export const HSTATUS = { vista: 'Vista', contactada: 'Contactada', visitada: 'Vi
 export const LEGAL = { pendiente: 'Sin verificar', pedida: 'Nota simple pedida', acreditada: 'Acreditada', problema: 'Incompatible' };
 export const HUSE = { '': 'Sin comprobar', vivienda: 'Vivienda', local: 'Local u oficina' };
 export const ORDERS = { pedido: 'Pedido', camino: 'En camino', recibido: 'Recibido', devuelto: 'Devuelto', cancelado: 'Cancelado' };
+export const ZONES = { '': 'La misma que en casa', 'Atlantic/Canary': 'Canarias', 'Europe/London': 'Reino Unido y Portugal', 'Europe/Madrid': 'España, Francia, Italia', 'Europe/Athens': 'Grecia y Finlandia', 'Europe/Istanbul': 'Turquía', 'Africa/Casablanca': 'Marruecos', 'Africa/Cairo': 'Egipto', 'Atlantic/Reykjavik': 'Islandia', 'America/New_York': 'Nueva York', 'America/Chicago': 'Chicago', 'America/Los_Angeles': 'Los Ángeles', 'America/Mexico_City': 'México', 'America/Bogota': 'Colombia y Perú', 'America/Santiago': 'Chile', 'America/Argentina/Buenos_Aires': 'Argentina', 'America/Sao_Paulo': 'Brasil', 'Asia/Dubai': 'Emiratos', 'Asia/Kolkata': 'India', 'Asia/Bangkok': 'Tailandia y Vietnam', 'Asia/Singapore': 'Singapur y Bali', 'Asia/Tokyo': 'Japón y Corea', 'Australia/Sydney': 'Sídney', 'Pacific/Auckland': 'Nueva Zelanda' };
 export const WISHK = { destino: 'Destino', restaurante: 'Restaurante', experiencia: 'Experiencia' };
 export const GIFTS = { idea: 'Idea', pedido: 'Pedido', recibido: 'Recibido', entregado: 'Entregado' };
 export const CERTS = { pendiente: 'Pendiente', curso: 'En preparación', obtenida: 'Obtenida' };
@@ -29,7 +30,8 @@ export const PLACE = { casa: 'Casa', gimnasio: 'Gimnasio', exterior: 'Exterior' 
 export const AUTO = {
   patrimonio: ['Patrimonio neto', '€'], liquidez: ['Dinero disponible', '€'], ahorro: ['Ahorro registrado este año', '€'],
   aportado: ['Aportado a inversión este año', '€'], entrenosMes: ['Entrenos este mes', 'entrenos'], entrenosAno: ['Entrenos este año', 'entrenos'],
-  peso: ['Peso corporal', 'kg'], logros: ['Logros profesionales este año', 'logros'], certs: ['Certificaciones obtenidas', 'cert.']
+  peso: ['Peso corporal', 'kg'], logros: ['Logros profesionales este año', 'logros'], certs: ['Certificaciones obtenidas', 'cert.'],
+  estudio: ['Horas de estudio este año', 'h'], planes: ['Planes vividos este año', 'planes']
 };
 
 const adv = { adv: 1 };
@@ -38,7 +40,7 @@ export const ENT = {
     ['title', 'Qué hay que hacer', 'text', { req: 1, big: 1 }],
     ['due', 'Fecha', 'date'], ['prio', 'Prioridad', 'seg', { opts: PRIO, num: 1 }],
     ['area', 'Área', 'chips', { opts: AREAS }],
-    ['project', 'Proyecto', 'ref', { col: 'projects' }], ['goal', 'Objetivo', 'ref', { col: 'goals' }],
+    ['project', 'Proyecto', 'ref', { col: 'projects' }], ['goal', 'Meta', 'ref', { col: 'goals' }],
     ['checklist', 'Pasos', 'list'],
     ['status', 'Estado', 'seg', { opts: STATUS, ...adv }], ['blocked', 'Qué la bloquea', 'text', adv], ['wait', 'Espero respuesta de', 'text', adv], ['review', 'Volver a mirarlo', 'date', adv],
     ['time', 'Hora', 'time', adv], ['dur', 'Duración (min)', 'num', adv], ['repeat', 'Repetición', 'select', { opts: REPEAT, ...adv }],
@@ -50,8 +52,8 @@ export const ENT = {
     ['endDate', 'Termina el día', 'date', adv], ['repeat', 'Repetición', 'select', { opts: REPEAT, ...adv }], ['area', 'Área', 'chips', { opts: AREAS, ...adv }],
     ['trip', 'Viaje o evento', 'ref', { col: 'trips', ...adv }], ['important', 'Importante: avisar con antelación', 'check', adv],
     ['notes', 'Notas', 'area', adv], ['conf', 'Confidencial: no se comparte con la IA', 'check', adv]] },
-  goal: { col: 'goals', one: 'objetivo', art: 'el', icon: 'target', fields: [
-    ['title', 'Qué quieres conseguir', 'text', { req: 1, big: 1 }], ['level', 'Horizonte', 'seg', { opts: LEVELS, req: 1 }], ['area', 'Área', 'chips', { opts: AREAS }],
+  goal: { col: 'goals', one: 'meta', art: 'la', icon: 'target', fields: [
+    ['title', 'Qué quieres conseguir', 'text', { req: 1, big: 1 }], ['level', 'Plazo', 'seg', { opts: LEVELS, req: 1 }], ['area', 'Área', 'chips', { opts: AREAS }],
     ['why', 'Por qué te importa', 'area'], ['due', 'Fecha objetivo', 'date'],
     ['mode', 'Cómo se mide', 'chips', { opts: { hitos: 'Por hitos', num: 'Con un número', tareas: 'Por tareas asociadas', auto: 'Con datos de la app' } }],
     ['auto', 'Dato de la app', 'select', { opts: { '': 'Elige un dato', ...Object.fromEntries(Object.entries(AUTO).filter(([k]) => !['patrimonio', 'liquidez', 'aportado'].includes(k)).map(([k, v]) => [k, v[0]])) }, when: ['mode', 'auto'] }],
@@ -63,9 +65,9 @@ export const ENT = {
     ['title', 'Nombre', 'text', { req: 1, big: 1 }], ['desc', 'Descripción', 'area'], ['status', 'Estado', 'chips', { opts: PSTATUS }],
     ['next', 'Próximo paso', 'text'], ['area', 'Ámbito', 'seg', { opts: { proyectos: 'Personal', trabajo: 'Trabajo' } }],
     ['prio', 'Prioridad', 'seg', { opts: PRIO, num: 1 }], ['due', 'Fecha objetivo', 'date'],
-    ['aim', 'Objetivo del proyecto', 'area', adv], ['budget', 'Presupuesto (€)', 'money', adv], ['goal', 'Objetivo personal asociado', 'ref', { col: 'goals', ...adv }],
+    ['aim', 'Objetivo del proyecto', 'area', adv], ['budget', 'Presupuesto (€)', 'money', adv], ['goal', 'Meta asociada', 'ref', { col: 'goals', ...adv }],
     ['blocked', 'Bloqueos', 'text', adv], ['deps', 'Dependencias', 'text', adv], ['notes', 'Notas', 'area', adv],
-    ['conf', 'Confidencial: no se comparte con la IA', 'check', adv]] },
+    ['remind', 'Avisar aunque esté en pausa', 'check', adv], ['conf', 'Confidencial: no se comparte con la IA', 'check', adv]] },
   routine: { col: 'routines', one: 'rutina', art: 'la', icon: 'gym', fields: [
     ['title', 'Nombre', 'text', { req: 1, big: 1 }], ['place', 'Dónde', 'seg', { opts: PLACE }], ['ex', 'Ejercicios', 'exlist'], ['notes', 'Notas', 'area', adv]] },
   session: { col: 'sessions', one: 'sesión', art: 'la', icon: 'gym', fields: [
@@ -102,8 +104,8 @@ export const ENT = {
     ['community', 'Comunidad al mes (€)', 'money', adv], ['ibi', 'IBI al año (€)', 'money', adv], ['rooms', 'Habitaciones', 'num', adv],
     ['nego', 'Margen de negociación', 'text', adv], ['notes', 'Notas', 'area', adv]] },
   trip: { col: 'trips', one: 'viaje o evento', art: 'el', icon: 'plane', fields: [
-    ['title', 'Nombre', 'text', { req: 1, big: 1 }], ['kind', 'Tipo', 'seg', { opts: { viaje: 'Viaje', evento: 'Evento' } }], ['dest', 'Destino o lugar', 'text'],
-    ['from', 'Empieza', 'date'], ['to', 'Termina', 'date'], ['budget', 'Presupuesto (€)', 'money'], ['notes', 'Notas', 'area', adv]] },
+    ['title', 'Nombre', 'text', { req: 1, big: 1 }], ['kind', 'Tipo', 'seg', { opts: { viaje: 'Viaje', competicion: 'Competición', evento: 'Evento' } }], ['dest', 'Destino o lugar', 'text'],
+    ['from', 'Empieza', 'date'], ['to', 'Termina', 'date'], ['budget', 'Presupuesto (€)', 'money'], ['tz', 'Hora local de allí', 'select', { opts: ZONES }], ['notes', 'Notas', 'area', adv]] },
   wish: { col: 'wishes', one: 'plan pendiente', art: 'el', icon: 'star', fields: [
     ['title', 'Nombre', 'text', { req: 1, big: 1 }], ['kind', 'Tipo', 'seg', { opts: WISHK }], ['place', 'Dónde', 'text'], ['url', 'Enlace', 'url'], ['notes', 'Notas', 'area'],
     ['done', 'Ya lo he hecho', 'check', adv], ['doneAt', 'Cuándo', 'date', adv]] },
@@ -114,12 +116,12 @@ export const ENT = {
     ['title', 'Qué has pedido', 'text', { req: 1, big: 1 }], ['shop', 'Tienda', 'text'], ['amount', 'Importe (€)', 'money'], ['date', 'Pedido el', 'date'],
     ['eta', 'Entrega prevista', 'date'], ['need', 'Me hace falta para', 'date'], ['status', 'Estado', 'chips', { opts: ORDERS }], ['gift', 'Es un regalo', 'ref', { col: 'gifts' }],
     ['url', 'Enlace de seguimiento', 'url', adv], ['num', 'Número de pedido', 'text', adv], ['back', 'Devolver antes de', 'date', adv], ['trip', 'Viaje o evento', 'ref', { col: 'trips', ...adv }], ['notes', 'Notas', 'area', adv]] },
-  cert: { col: 'certs', one: 'certificación', art: 'la', icon: 'work', fields: [
-    ['title', 'Nombre', 'text', { req: 1, big: 1 }], ['issuer', 'Entidad', 'text'], ['status', 'Estado', 'seg', { opts: CERTS }], ['exam', 'Fecha de examen', 'date'],
-    ['got', 'Obtenida el', 'date'], ['expires', 'Caduca el', 'date'], ['url', 'Enlace', 'url', adv], ['notes', 'Notas', 'area', adv]] },
+  cert: { col: 'certs', one: 'preparación', art: 'la', icon: 'work', fields: [
+    ['title', 'Nombre', 'text', { req: 1, big: 1 }], ['field', 'Área', 'pick', { from: 'fields' }], ['issuer', 'Entidad', 'text'], ['status', 'Estado', 'seg', { opts: CERTS }], ['exam', 'Fecha de examen', 'date'], ['next', 'Siguiente paso', 'text'], ['topics', 'Temario', 'list'],
+    ['got', 'Obtenida el', 'date', { when: ['status', 'obtenida'] }], ['expires', 'Caduca el', 'date', { when: ['status', 'obtenida'] }], ['url', 'Enlace', 'url', adv], ['notes', 'Notas', 'area', adv]] },
   win: { col: 'wins', one: 'logro', art: 'el', icon: 'star', fields: [
     ['title', 'Qué has conseguido', 'text', { req: 1, big: 1 }], ['impact', 'Impacto o resultado', 'area', { ph: 'Qué cambió, con cifras si las tienes' }], ['date', 'Fecha', 'date', { req: 1 }],
-    ['skills', 'Competencias', 'text', { ph: 'Arquitectura, liderazgo…' }], ['conf', 'Contiene información de cliente: no exportar ni compartir con la IA', 'check']] },
+    ['field', 'Área', 'pick', { from: 'fields' }], ['skills', 'Competencias', 'text', { ph: 'Arquitectura, liderazgo…' }], ['conf', 'Contiene información de cliente: no exportar ni compartir con la IA', 'check']] },
   memory: { col: 'memory', one: 'recuerdo', art: 'el', icon: 'brain', fields: [
     ['text', 'Lo que debo recordar', 'area', { req: 1 }], ['kind', 'Tipo', 'chips', { opts: MEMK }], ['area', 'Área. Dinero y salud solo se comparten con la IA si lo activas', 'chips', { opts: AREAS, ...adv }]] }
 };

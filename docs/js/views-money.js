@@ -1,4 +1,5 @@
 // Gastos: el mes, las suscripciones y el año.
+import { travel } from './path.js';
 import { h, Safe, ico, today, addDays, addMonths, diffDays, weekStart, monthEnd, ym, stamp, longDate, shortDate, relDate, inDays, monthName, DAY1, eur, num, readNum, plural, cap, by, sum, plain } from './util.js';
 import { ACCK, EVERY } from './schema.js';
 import * as S from './store.js';
@@ -105,9 +106,9 @@ act.catsort = () => {
 /* ================= Teclado de gasto ================= */
 let K = null;
 act.gasto = x => {
-  const p = x && x[0] === '{' ? JSON.parse(x) : {}, tx = S.all('tx'), ref = today();
-  K = { t: 'gasto', a: '', cat: '', title: '', date: ref, all: false, ...p };
-  const H = M.habits(tx, 6), el = K.el = sheet('Gasto', h`<div class="kp"><output class="kamt" id="ka" aria-live="polite"></output><div class="klive" id="kl"></div><div class="kmeta"><input id="kc" placeholder="Concepto" aria-label="Concepto" autocomplete="off" value="${K.title}" enterkeyhint="done"><div class="kdate" id="kd"></div></div>
+  const p = x && x[0] === '{' ? JSON.parse(x) : {}, tx = S.all('tx'), ref = today(), trip = travel(db(), st(), ref);
+  K = { t: 'gasto', a: '', cat: '', title: '', date: ref, all: false, ...(trip && !x ? { trip: trip.id } : {}), ...p };
+  const H = M.habits(tx, 6), el = K.el = sheet(K.trip && S.get('trips', K.trip) ? `Gasto · ${S.get('trips', K.trip).title}` : 'Gasto', h`<div class="kp"><output class="kamt" id="ka" aria-live="polite"></output><div class="klive" id="kl"></div><div class="kmeta"><input id="kc" placeholder="Concepto" aria-label="Concepto" autocomplete="off" value="${K.title}" enterkeyhint="done"><div class="kdate" id="kd"></div></div>
     ${H.length > 0 && h`<div class="hs" id="kh">${H.map((q, i) => h`<button data-a="khab" data-x="${i}"><b>${q.title}</b><small>${eur(q.amount)}</small></button>`)}</div>`}<div class="kcats" id="kg"></div>
     <div class="pad">${['1', '2', '3', '4', '5', '6', '7', '8', '9', ',', '0', 'del'].map(k => h`<button data-a="kkey" data-x="${k}" aria-label="${k === 'del' ? 'Borrar' : k === ',' ? 'Coma' : k}">${k === 'del' ? ico('del') : k}</button>`)}</div></div>`, { cls: 'kpad', foot: btn('Guardar', 'ksave', '', 'hot wide'), onClose: () => { K = null; } });
   act.khab = i => { const q = H[i]; Object.assign(K, { a: String(q.amount).replace('.', ','), title: q.title, cat: q.cat }); $('#kc', el).value = q.title; kdraw(); };

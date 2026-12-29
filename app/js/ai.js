@@ -93,7 +93,7 @@ const used = s => s.aiUse === ym(today()) ? s.aiCount : 0;
 const FN = { title: '', due: 'fecha', date: 'fecha', time: 'hora', prio: 'prioridad', next: 'próximo paso', status: 'estado', area: 'área', level: 'horizonte', target: 'meta', dur: 'minutos', checklist: 'pasos', notes: 'notas' };
 const show = (k, v, kind) => k === 'title' || k === 'text' ? null : `${FN[k] || k}: ${Array.isArray(v) ? v.map(x => x.t || x.name).join(', ') : isDate(String(v)) ? relDate(v) : (o => o && Object.hasOwn(o, v) ? o[v].toLowerCase() : v === true ? 'sí' : v)(ENT[kind].fields.find(f => f[0] === k)?.[3]?.opts)}`;
 V.asistente = () => {
-  const M = msgs(), s = st(), S0 = ['¿Qué debería priorizar hoy?', '¿Qué objetivos tengo más abandonados?', '¿Qué puedo hacer útil en los próximos treinta minutos?', 'Ayúdame a organizar la próxima semana', 'Tengo una idea de negocio, ayúdame a ordenarla'];
+  const M = msgs(), s = st(), S0 = ['¿Qué debería priorizar hoy?', '¿Qué metas tengo más abandonadas?', '¿Qué puedo hacer útil en los próximos treinta minutos?', 'Ayúdame a organizar la próxima semana', 'Tengo una idea de negocio, ayúdame a ordenarla'];
   const busy = session.busy;
   return h`<header class="hero mini" data-scene="asistente">${head('Asistente', h`${M.length > 0 && ibtn('trash', 'chatclear', '', 'Borrar conversación')}${ibtn('swap', 'go', 'ias', 'Otras IA')}`)}</header>
     ${!M.length && h`${(!s.aiFin || !s.aiHealth) && h`<p class="lead">No ve ${[!s.aiFin && 'tu dinero', !s.aiHealth && 'tu salud'].filter(Boolean).join(' ni ')}.</p>`}<div class="sug">${S0.map(q => h`<button data-a="askai" data-x="${q}">${q}</button>`)}</div><div class="btns">${btn('Permisos', 'go', 'ajustes', 'sm soft')}</div>`}

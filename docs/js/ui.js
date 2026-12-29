@@ -1,4 +1,5 @@
 // Piezas de interfaz: acciones, hojas inferiores, formularios generados, avisos breves y gráficos.
+import { FIELDS } from './path.js';
 import { h, Safe, ico, esc, today, addDays, weekStart, readNum, num, shortDate, relDate, cap, by, toMin, plain, safeUrl } from './util.js';
 import { ENT, CATS, INCATS } from './schema.js';
 import * as S from './store.js';
@@ -61,6 +62,7 @@ export const ask = (title, text, yes, fn, danger) => {
 };
 
 /* ---------- Formularios generados desde el esquema ---------- */
+const PICK = { fields: FIELDS };
 let F = null;                              // formulario activo
 export const formState = () => F && { kind: F.kind, id: F.id, v: F.v, more: F.more };
 const refName = d => d.title || d.text || d.id;
@@ -79,6 +81,7 @@ function control(f) {
     case 'select': return h`<select id="${id}" data-k="${k}">${Object.entries(x.opts).map(([a, b]) => h`<option value="${a}" ${String(v ?? '') === a && new Safe('selected')}>${b}</option>`)}</select>`;
     case 'cat': { const L = F.v.type === 'ingreso' ? INCATS : allCats(); return h`<select id="${id}" data-k="${k}"><option value="">Sin categoría</option>${(v && !L.includes(v) ? [v, ...L] : L).map(c => h`<option ${v === c && new Safe('selected')}>${c}</option>`)}</select>`; }
     case 'ref': { const L = S.all(x.col).filter(d => openRef(x.col, d, v) && d.id !== F.id).sort(by(refName)); return h`<select id="${id}" data-k="${k}"><option value="">Ninguno</option>${L.map(d => h`<option value="${d.id}" ${v === d.id && new Safe('selected')}>${refName(d)}</option>`)}</select>`; }
+    case 'pick': { const O = S.settings()[x.from] || PICK[x.from] || []; return h`<div class="chips" role="radiogroup" aria-label="${label}">${(v && !O.includes(v) ? [v, ...O] : O).map(a => h`<button type="button" role="radio" aria-checked="${v === a}" data-a="fset" data-x="${k}|${a}">${a}</button>`)}</div>`; }
     case 'seg': case 'chips': return h`<div class="${type}" role="radiogroup" aria-label="${label}">${Object.entries(x.opts).map(([a, b]) => h`<button type="button" role="radio" aria-checked="${String(v ?? '') === a}" data-a="fset" data-x="${k}|${a}">${b}</button>`)}</div>`;
     case 'multi': return h`<div class="chips" role="group" aria-label="${label}">${Object.entries(x.opts).map(([a, b]) => h`<button type="button" role="checkbox" aria-checked="${(v || []).includes(a)}" data-a="fmulti" data-x="${k}|${a}">${b}</button>`)}</div>`;
     case 'scale': return h`<div class="seg" role="radiogroup" aria-label="${label}">${[1, 2, 3, 4, 5].map(n => h`<button type="button" role="radio" aria-checked="${v === n}" data-a="fset" data-x="${k}|${n}">${n}</button>`)}</div>`;

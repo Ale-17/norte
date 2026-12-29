@@ -1,5 +1,6 @@
 // El día propuesto: qué toca ahora, cómo encaja el resto y qué conviene cuidar. Reglas puras, sin IA y sin conexión.
 // Cada propuesta lleva su motivo. Nada de lo que sale de aquí cambia datos.
+import { asleep } from './path.js';
 import { addDays, diffDays, dow, toMin, toTime, num, sum, plural, relDate, joinY, cap, plain, weekStart } from './util.js';
 import * as L from './logic.js';
 import * as F from './food.js';
@@ -13,7 +14,7 @@ const span = (a, b) => ({ a, b });
 export function plan(db, now, st, lens = 'todo') {
   const ref = now.date, P = lens !== 'trabajo', out = [], end = Math.max(toMin(st.dayEnd), toMin(st.dayStart) + 60);
   for (const x of L.agenda(db, ref, ref, lens)) if (x.time && x.type !== 'task') out.push({ k: 'event', m: toMin(x.time), e: toMin(x.endTime), title: x.title, sub: x.place, x: x.type + '|' + x.id, area: x.area });
-  for (const t of db.tasks) if (t.due === ref && t.time && t.status !== 'done' && L.inLens(lens)(t)) out.push({ k: 'task', m: toMin(t.time), e: t.dur ? toMin(t.time) + t.dur : null, title: t.title, t });
+  for (const t of db.tasks) if (t.due === ref && t.time && t.status !== 'done' && L.inLens(lens)(t) && !asleep(t, db)) out.push({ k: 'task', m: toMin(t.time), e: t.dur ? toMin(t.time) + t.dur : null, title: t.title, t });
   if (P) {
     for (const w of db.workouts) if (w.date === ref && w.state === 'done') out.push({ k: 'trained', m: toMin(w.startedAt), title: w.title, sub: [w.km && `${num(w.km)} km`, w.min && `${w.min} min`].filter(Boolean).join(' · '), id: w.id });
     const D = F.day(db.meals || [], ref); for (const m of D.list) out.push({ k: 'meal', m: toMin(m.time), title: m.title, sub: [F.MTYPE[m.type], m.kcal != null && `${num(m.kcal, 0)} kcal`].filter(Boolean).join(' · '), id: m.id });
