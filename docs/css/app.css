@@ -773,3 +773,5 @@ textarea{resize:none}#mk{display:grid;grid-template-columns:repeat(4,auto);gap:6
 .gcard>button.gtop:first-child{display:grid;grid-template-columns:auto 1fr;gap:14px;align-items:center;width:100%;text-align:left}.gtop b{display:block;font:750 18px/1.2 var(--disp);letter-spacing:-.02em}.gtop small{display:block;margin-top:3px}
 .gring{width:62px;height:62px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(closest-side,var(--card) 79%,#0000 81%),conic-gradient(var(--gc,var(--act)) var(--p),var(--card2) 0)}.gring u{text-decoration:none;font:800 17px/1 var(--disp);font-style:normal;letter-spacing:-.03em;color:var(--ink)}.gring s{text-decoration:none;font-size:10px;margin-left:1px}.gring.retrasado,.gring.vencido{--gc:var(--hot)}
 .quick .del{grid-column:1/-1;min-height:52px;grid-auto-flow:column;justify-content:center;align-items:center;gap:8px}
+
+.switch[hidden]{display:none}.sf .switch{min-height:44px;font-size:15px}.strip small.late{color:var(--hot);font-weight:650}

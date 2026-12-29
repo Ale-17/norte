@@ -86,6 +86,37 @@ export function findSubs(tx, subs, ref) {
   }
   return out.sort((a, b) => b.amount - a.amount);
 }
+/** ¿Este gasto es el cobro de esa suscripción? Mismo nombre con importe parecido, o el nombre dentro del concepto del banco con importe casi igual. */
+export function isCharge(s, t) {
+  const a = nameKey(s.title), b = nameKey(t.title); if (a.length < 3 || !b || !(s.amount > 0)) return false;
+  return Math.abs(t.amount - s.amount) <= s.amount * (a === b ? .35 : ` ${b} `.includes(` ${a} `) ? .15 : -1);
+}
+/** Cobro anterior a una fecha, respetando el día original. */
+export function prevCharge(s, d) {
+  if (s.every === 'weekly') return addDays(d, -7); const n = addMonths(ym(d) + '-01', -({ quarterly: 3, semiannual: 6, yearly: 12 }[s.every] || 1)), last = +monthEnd(n).slice(8);
+  return `${ym(n)}-${String(Math.min(s.anchor || +d.slice(8), last)).padStart(2, '0')}`;
+}
+/** Cobro del calendario al que corresponde una fecha; vacío si no cae cerca de ninguno. */
+export function slotOf(s, date) {
+  if (!s.next || !date) return ''; const w = s.every === 'weekly' ? 2 : 6; let d = s.next;
+  for (let i = 0; i < 300 && diffDays(d, date) > w; i++) d = nextCharge(s, d); for (let i = 0; i < 300 && diffDays(date, d) > w; i++) d = prevCharge(s, d);
+  return Math.abs(diffDays(d, date)) <= w ? d : '';
+}
+/** Qué falta para que Suscripciones y Gastos cuadren: gastos que ya son un cobro, cobros vencidos por anotar y próximas fechas. No escribe nada. */
+export function planSubs({ subs, tx }, ref) {
+  const A = subs.filter(s => !s.off && s.next && s.amount > 0), seen = new Map(A.map(s => [s.id, new Map()])), link = [], drop = [], add = [], next = {};
+  for (const t of tx) { const s = t.sub && t.type === 'gasto' && A.find(x => x.id === t.sub), k = s && slotOf(s, t.date); if (k) seen.get(s.id).set(k, t); }
+  for (const t of [...tx].sort(by(x => x.date || ''))) {
+    if (t.type !== 'gasto' || t.sub || t.solo || !t.date || t.date > ref) continue;
+    const c = A.filter(s => isCharge(s, t)).map(s => ({ s, k: slotOf(s, t.date), e: Math.abs(s.amount - t.amount) })).filter(x => x.k).sort(by(x => x.e))
+      .find(x => { const o = seen.get(x.s.id).get(x.k); return !o || o.id === `s${x.s.id}-${x.k}`; });
+    if (!c) continue; const o = seen.get(c.s.id).get(c.k); if (o) drop.push(o.id); link.push({ tx: t.id, sub: c.s.id }); seen.get(c.s.id).set(c.k, t);
+  }
+  for (const s of A) { let d = s.next, i = 0; while (i++ < 60) { const has = seen.get(s.id).has(d); if (!has && (d > ref || !s.auto)) break; if (!has) add.push({ id: `s${s.id}-${d}`, sub: s.id, date: d }); d = nextCharge(s, d); } if (d !== s.next) next[s.id] = d; }
+  return { link, drop, add, next };
+}
+/** Cobros de este mes, anteriores al próximo, que no constan en Gastos. Se proponen; no se dan por hechos. */
+export const missed = ({ subs, tx }, ref) => subs.filter(s => !s.off && s.next > ref && s.amount > 0 && s.skip !== ym(ref)).map(s => ({ s, date: prevCharge(s, s.next) })).filter(({ s, date }) => ym(date) === ym(ref) && date <= ref && !tx.some(t => t.sub === s.id && t.type === 'gasto' && slotOf(s, t.date) === date)).sort(by(x => x.date));
 const MON = MONTHS.map(m => m.slice(0, 3)).join('|');
 /** Lee un aviso de suscripción a partir del asunto y el extracto de un correo. Lo que no aparece queda vacío. */
 export function readReceipt(m) {
