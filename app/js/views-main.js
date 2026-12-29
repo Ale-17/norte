@@ -33,7 +33,7 @@ export const gbar = (w, code) => !w ? '' : S.own && code === 'needs_reauth' ? h`
 act.pick3 = () => {
   const D = db(), ref = today(), cur = new Set(S.get('daily', ref)?.top || L.topThree(D, ref, lens()).items.map(x => x.t.id)), R = L.rankTasks(D, ref, lens()).slice(0, 25);
   if (!R.length) return toast('No hay tareas pendientes entre las que elegir');
-  const el = sheet('Elige hasta tres', h`<div class="rows">${R.map(x => h`<div class="task"><button class="tick ${cur.has(x.t.id) && 'on'}" data-a="p3" data-x="${x.t.id}" aria-pressed="${cur.has(x.t.id)}" aria-label="${x.t.title}">${ico('check')}</button><button class="row" data-a="p3" data-x="${x.t.id}"><span class="rt"><b>${x.t.title}</b>${x.why.length > 0 && h`<small>${cap(x.why.join(' · '))}</small>`}</span></button></div>`)}</div>`, { foot: btn('Fijar prioridades', 'p3save', '', 'wide') });
+  const el = sheet('Elige hasta tres', h`<div class="rows">${R.map(x => h`<div class="task"><button class="tick ${cur.has(x.t.id) && 'on'}" data-a="p3" data-x="${x.t.id}" aria-pressed="${cur.has(x.t.id)}" aria-label="${x.t.title}">${ico('check')}</button><button class="row" data-a="p3" data-x="${x.t.id}"><span class="rt"><b>${x.t.title}</b>${x.why.length > 0 && h`<small>${cap(x.why.join(' · '))}</small>`}</span></button></div>`)}</div>`, { sec: 'tareas', foot: btn('Fijar prioridades', 'p3save', '', 'wide') });
   act.p3 = id => { if (cur.has(id)) cur.delete(id); else if (cur.size >= 3) return toast('Tres es el máximo: quita una antes'); else cur.add(id); $$('.tick', el).forEach(b => { b.classList.toggle('on', cur.has(b.dataset.x)); b.setAttribute('aria-pressed', cur.has(b.dataset.x)); }); };
   act.p3save = () => { setTop([...cur]); closeSheet(true); };
 };
@@ -50,7 +50,7 @@ export function attention(D, ref, s, ln) {
 }
 act.replan = () => {
   const P = L.replan(db(), today(), lens()); if (!P.length) return toast('No hay tareas atrasadas');
-  sheet('Propuesta de reparto', h`<div class="rows">${P.map(p => h`<div class="row"><span class="rt"><b>${p.title}</b><small>Venció ${relDate(p.from)}</small></span><span class="rr"><strong>${cap(relDate(p.to))}</strong></span></div>`)}</div>`, { foot: h`${btn('Dejar como está', 'close', '', 'ghost')}${btn('Aplicar reparto', 'doreplan', '', 'wide')}` });
+  sheet('Propuesta de reparto', h`<div class="rows">${P.map(p => h`<div class="row"><span class="rt"><b>${p.title}</b><small>Venció ${relDate(p.from)}</small></span><span class="rr"><strong>${cap(relDate(p.to))}</strong></span></div>`)}</div>`, { sec: 'tareas', foot: h`${btn('Dejar como está', 'close', '', 'ghost')}${btn('Aplicar reparto', 'doreplan', '', 'wide')}` });
   act.doreplan = () => { P.forEach(p => S.patch('tasks', p.id, { due: p.to })); closeSheet(true); toast(`${plural(P.length, 'tarea movida', 'tareas movidas')}`, 'Deshacer', () => P.forEach(p => S.patch('tasks', p.id, { due: p.from }))); };
 };
 /** Accesos directos con lo que está pendiente en cada sitio. */
@@ -76,8 +76,8 @@ export const captureState = () => cap0.open ? { text: cap0.text, kind: cap0.kind
 act.capture = x => {
   cap0 = { text: typeof x === 'string' ? x : '', kind: null, open: true };
   const el = sheet('Apuntar', h`<div class="capt"><textarea id="cap" rows="3" placeholder="Llamar al fisio mañana a las 10" aria-label="Qué tienes en mente"></textarea><div class="hint" id="caph" aria-live="polite"></div><div class="chips" id="capk" role="radiogroup" aria-label="Guardar como"></div></div>
-    <div class="quick">${[...new Set([...quickOf(st()), 'cuaderno', 'nota', 'tarea', 'evento', 'pedido', 'gasto', 'comida', 'entreno'])].slice(0, 9).map(k => QUICK[k]).map(([a, k, i, t]) => h`<button data-a="capgo" data-x="${a}:${k}">${ico(i)}${t}</button>`)}<button class="ed" data-a="capgo" data-x="accesos:">${ico('edit')}Cambiar accesos</button></div>`,
-    { focus: '#cap', foot: h`<button class="ib" id="mic" data-a="mic" aria-label="Dictar" hidden>${ico('mic')}</button>${btn('Guardar', 'capsave', '', 'hot wide')}`, onClose: () => { cap0.open = false; stopMic(); if (cap0.text.trim()) { const t = cap0.text; toast('Texto sin guardar', 'Recuperar', () => act.capture(t)); } } });
+    <div class="quick">${[...new Set([...quickOf(st()), 'cuaderno', 'nota', 'tarea', 'evento', 'pedido', 'gasto', 'comida', 'entreno'])].slice(0, 9).map(k => QUICK[k]).map(([a, k, i, t, f]) => h`<button data-a="capgo" data-x="${a}:${k}" data-f="${f}"><i>${ico(i)}</i>${t}</button>`)}<button class="ed" data-a="capgo" data-x="accesos:">${ico('edit')}Cambiar accesos</button></div>`,
+    { sec: false, focus: '#cap', foot: h`<button class="ib" id="mic" data-a="mic" aria-label="Dictar" hidden>${ico('mic')}</button>${btn('Guardar', 'capsave', '', 'hot wide')}`, onClose: () => { cap0.open = false; stopMic(); if (cap0.text.trim()) { const t = cap0.text; toast('Texto sin guardar', 'Recuperar', () => act.capture(t)); } } });
   $('#cap', el).value = cap0.text; $('#cap', el).oninput = e => { cap0.text = e.target.value; capDraw(); };
   $('#cap', el).onkeydown = e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) act.capsave(); };
   capDraw(); initMic();
@@ -198,7 +198,7 @@ export const agRow = x => h`<button class="row" data-a="open" data-x="${x.type}|
 act.open = x => { const [t, id] = x.split('|'); if (t === 'gcal') return openGoogle(id); if (t === 'sub') return act.subopen(id); const r = { goal: 'objetivo-', trip: 'viaje-', cert: 'estudio-', home: 'casa-', order: 'pedido-', project: 'proyecto-' }[t]; if (r) return go(r + id); openForm({ sub: 'sub', cert: 'cert', gift: 'gift' }[t] || t, id); };
 function openGoogle(id) {
   const x = G.find(id); if (!x) return toast('Ese evento ya no está en Google Calendar');
-  sheet(x.title, h`<p class="lead">${cap(longDate(x.date))}${x.time && `, ${x.time}${x.endTime ? ` a ${x.endTime}` : ''}`}</p>${x.place && h`<p style="margin-top:8px">${x.place}</p>`}${x.ask && h`<p class="mute" style="margin-top:8px">Sin responder</p>`}<p class="mute" style="margin-top:14px">${x.calName}</p>${link(x.url)}`, { cls: 'small', foot: btn('Cerrar', 'close', '', 'wide') });
+  sheet(x.title, h`<p class="lead">${cap(longDate(x.date))}${x.time && `, ${x.time}${x.endTime ? ` a ${x.endTime}` : ''}`}</p>${x.place && h`<p style="margin-top:8px">${x.place}</p>`}${x.ask && h`<p class="mute" style="margin-top:8px">Sin responder</p>`}<p class="mute" style="margin-top:14px">${x.calName}</p>${link(x.url)}`, { sec: 'agenda', cls: 'small', foot: btn('Cerrar', 'close', '', 'wide') });
 }
 const agIco = x => ({ session: 'gym', sub: 'loop', goal: 'target', cert: 'work', trip: 'plane', gift: 'gift', project: 'folder', task: 'check' })[x.type] || (x.sub === 'cumple' ? 'cake' : x.sub === 'viaje' ? 'plane' : 'cal');
 const slot = (x, past) => h`<button class="slot ${(x.done || past) && 'past'}" style="--c:var(--${x.area || 'mute'})" data-a="open" data-x="${x.type}|${x.id}"><span class="sico">${ico(agIco(x))}</span><span class="rt"><b>${x.title.replace(/ €/g, '\u00a0€')}</b>${(x.time || x.place || x.ask || x.sub) && h`<small>${joinS([x.time && `${x.time}${x.endTime ? ` a ${x.endTime}` : ''}`, x.place, x.type === 'event' && EVTYPE[x.sub] !== 'Evento' && EVTYPE[x.sub], x.ask && 'sin responder', x.done && 'hecho'])}</small>`}</span></button>`;
@@ -306,7 +306,7 @@ V.vida = () => {
 /* ---------- Búsqueda global ---------- */
 act.search = () => {
   const T = { tasks: 'task', events: 'event', goals: 'goal', projects: 'project', trips: 'trip', wishes: 'wish', gifts: 'gift', certs: 'cert', wins: 'win', homes: 'home', orders: 'order', tx: 'tx', subs: 'sub', routines: 'routine', meals: 'meal', notes: 'note' }, N = { tasks: 'Tareas', events: 'Agenda', goals: 'Metas', projects: 'Proyectos', trips: 'Viajes', wishes: 'Planes', gifts: 'Regalos', certs: 'Carrera', wins: 'Logros', homes: 'Vivienda', orders: 'Pedidos', tx: 'Gastos', subs: 'Suscripciones', routines: 'Rutinas', meals: 'Comida', notes: 'Cuaderno' };
-  const el = sheet('Buscar', h`<input id="q" type="search" placeholder="Tareas, viajes, gastos…" aria-label="Buscar" autocomplete="off" enterkeyhint="search"><div id="qr"></div>`, { focus: '#q', cls: 'srch' });
+  const el = sheet('Buscar', h`<input id="q" type="search" placeholder="Tareas, viajes, gastos…" aria-label="Buscar" autocomplete="off" enterkeyhint="search"><div id="qr"></div>`, { sec: false, focus: '#q', cls: 'srch' });
   const pool = Object.keys(T).flatMap(c => S.all(c).filter(d => c !== 'tx' || d.type === 'gasto').filter(L.inLens(lens())).map(d => [c, d]));
   const line = ([c, d]) => row({ a: 'found', x: T[c] + '|' + d.id, icon: c === 'notes' ? 'edit' : ENT[T[c]].icon, title: d.title || d.text?.split('\n')[0].slice(0, 80) || d.cat || 'Sin nombre', sub: [d.date || d.due || d.from ? shortDate(d.date || d.due || d.from) : '', d.amount > 0 && ['tx', 'subs', 'orders'].includes(c) ? eur(d.amount) : ''].filter(Boolean).join(' · ') });
   const show = () => {

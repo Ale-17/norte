@@ -3,7 +3,7 @@ import { h, ico, today, addDays, diffDays, relDate, shortDate, eur, plural, cap,
 import { ORDERS } from './schema.js';
 import * as S from './store.js';
 import * as O from './orders.js';
-import { act, $, $$, sheet, closeSheet, toast, empty, btn, row, link } from './ui.js';
+import { act, frow, $, $$, sheet, closeSheet, toast, empty, btn, row, link } from './ui.js';
 import { db, go, fhero, tabs, ibtn, sec, more, head } from './core.js';
 import { V, rerender } from './views-main.js';
 
@@ -39,7 +39,7 @@ act.otx = id => { const o = S.get('orders', id), t = S.put('tx', null, { type: '
 
 /* ---------- Esperando respuesta ---------- */
 act.waitnew = pre => {
-  let n = 7; const el = sheet('Espero respuesta', h`<div class="field"><label for="wt">Sobre qué</label><input id="wt" autocomplete="off" value="${pre || ''}"></div><div class="field"><label for="ww">De quién</label><input id="ww" autocomplete="off"></div><div class="field"><label>Volver a mirarlo en</label><div class="seg" role="radiogroup">${[2, 7, 14, 30].map(v => h`<button data-a="wn" data-x="${v}" role="radio" aria-checked="${v === n}">${v} días</button>`)}</div></div>`, { focus: pre ? '#ww' : '#wt', foot: btn('Guardar', 'wsave', '', 'hot wide') });
+  let n = 7; const el = sheet('Espero respuesta', h`<div class="fg">${frow('wt', 'Sobre qué', 'edit', pre || '')}${frow('ww', 'De quién', 'heart', '')}</div><div class="field"><label>Volver a mirarlo en</label><div class="seg" role="radiogroup">${[2, 7, 14, 30].map(v => h`<button data-a="wn" data-x="${v}" role="radio" aria-checked="${v === n}">${v} días</button>`)}</div></div>`, { sec: 'pedidos', focus: pre ? '#ww' : '#wt', foot: btn('Guardar', 'wsave', '', 'hot wide') });
   act.wn = v => { n = +v; $$('[data-a=wn]', el).forEach(b => b.setAttribute('aria-checked', b.dataset.x === String(v))); };
   act.wsave = () => { const title = $('#wt', el).value.trim(), wait = $('#ww', el).value.trim(); if (!title || !wait) return toast(title ? 'Falta de quién' : 'Falta sobre qué'); const old = S.all('tasks').find(t => t.status !== 'done' && plain(t.title) === plain(title)), d = { wait, since: today(), review: addDays(today(), n), status: 'blocked' }; const t = old ? S.patch('tasks', old.id, d) : S.put('tasks', null, { title, prio: 0, area: '', due: '', ...d }); closeSheet(true); toast('Apuntado', 'Ver', () => act.esperando()); return t; };
 };

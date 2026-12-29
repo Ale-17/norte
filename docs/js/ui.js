@@ -36,11 +36,13 @@ toast.hide = () => { clearTimeout(toastT); $('#toast').classList.remove('on'); $
 const stack = [];
 export const sheetOpen = () => stack.length;
 export function sheet(title, body, o = {}) {
-  const el = document.createElement('div'); el.className = 'layer ' + (o.cls || '');
-  el.innerHTML = String(h`<div class="scrim" data-a="close"></div><section class="sheet" ${o.sec && new Safe(`data-sec="${o.sec}" data-f="${o.sec}"`)} role="dialog" aria-modal="true" aria-label="${title || 'Panel'}"><header>
+  // Cada hoja lleva el color de su sección: la suya, la de la hoja que tiene debajo o la de la pantalla. Las de confirmar van lisas.
+  const own = /\b(fsx|small)\b/.test(o.cls || ''), page = document.documentElement.dataset.sec, k = o.sec ?? (own ? null : stack.at(-1)?.k ?? (page === 'norte' ? null : page)), tint = !own && k;
+  const el = document.createElement('div'); el.className = `layer ${o.cls || ''} ${tint ? 'tint' : ''}`;
+  el.innerHTML = String(h`<div class="scrim" data-a="close"></div><section class="sheet" ${k && new Safe(`data-sec="${k}" data-f="${k}"`)} role="dialog" aria-modal="true" aria-label="${title || 'Panel'}"><header>${tint && land(k)}
     <h2>${title}</h2><button class="ib" data-a="close" aria-label="Cerrar">${ico('x')}</button></header><div class="sbody">${body}</div>${o.foot && h`<footer>${o.foot}</footer>`}</section>`);
   $('#sheets').append(el); document.body.classList.add('lock');
-  const it = { el, o, back: document.activeElement }; stack.push(it);
+  const it = { el, o, k, back: document.activeElement }; stack.push(it);
   // En la app propia, el gesto de volver de Android cierra la hoja en lugar de cambiar de pantalla.
   if (window.CloseWatcher && document.documentElement.dataset.own) try { it.cw = new CloseWatcher(); it.cw.onclose = () => { it.cw = null; if (stack.at(-1) === it) closeSheet(); }; } catch { /* sin gesto */ }
   hydrate(el); requestAnimationFrame(() => el.classList.add('on'));

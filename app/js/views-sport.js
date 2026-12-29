@@ -134,7 +134,7 @@ const DEPLOY = 'https://deploy.workers.cloudflare.com/?url=https://github.com/Al
 act.whset = () => {
   WL.secret(); const el = sheet('Conectar WHOOP', h`<ol class="steps"><li><b>Crea tu servidor</b><p>Pega la clave en NORTE_CLAVE.</p><div class="btns">${btn('Copiar clave', 'whkey', '', 'sm soft', 'copy')}<a class="btn sm soft" href="${DEPLOY}" target="_blank" rel="noopener noreferrer">Cloudflare</a></div></li>
     <li><b>Pega su dirección</b><input id="wurl" value="${(WL.conf().url || '').replace('https://', '')}" placeholder="….workers.dev" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Dirección del servidor"></li>
-    <li><b>Da permiso en WHOOP</b><div class="btns">${btn('Abrir', 'whperm', '', 'sm soft')}</div></li></ol>`, { foot: h`${btn('Subir ZIP', 'wl1', 'wzip', 'ghost')}${btn('Conectar', 'whgo', '', 'hot wide')}` });
+    <li><b>Da permiso en WHOOP</b><div class="btns">${btn('Abrir', 'whperm', '', 'sm soft')}</div></li></ol>`, { sec: 'whoop', foot: h`${btn('Subir ZIP', 'wl1', 'wzip', 'ghost')}${btn('Conectar', 'whgo', '', 'hot wide')}` });
   act.whsave = () => { const v = $('#wurl', el)?.value; if (v === undefined || !el.isConnected) return true; if (WL.setServer(v)) return true; toast('La dirección acaba en .workers.dev'); return false; };
 };
 act.whsave = () => true;
@@ -149,7 +149,7 @@ act.wl1 = a => { closeSheet(true); act[a](); };
 act.wlref = async () => { toast('Leyendo WHOOP…'); await WL.refresh(); toast(WL.state.status === 'ok' ? 'WHOOP actualizado' : WL.explain()); };
 act.wlon = async (x, b) => { b.disabled = true; b.textContent = 'Leyendo…'; const ok = await WL.connect(); closeSheet(true); if (!ok) return sheet('No se pudo conectar', h`<p class="lead">${WL.explain()}</p>`, { cls: 'small', foot: btn('Entendido', 'close') }); sv = 'cuerpo'; go('deporte'); toast('WHOOP conectado'); };
 act.wloff = () => ask('Desconectar WHOOP', 'Norte deja de leer tus datos.', 'Desconectar', () => { WL.disconnect(); toast('WHOOP desconectado'); });
-act.wzip = () => sheet('WHOOP', h`<ol class="steps"><li><b>Pide tus datos</b><p>App de WHOOP, Más, Data Export</p></li><li><b>Descarga el ZIP</b><p>Llega a tu correo</p></li><li><b>Súbelo aquí</b></li></ol>`, { foot: h`<label class="btn hot wide">${ico('up')}Elegir archivo<input type="file" id="i-whoop" accept=".zip,.csv,application/zip,text/csv" multiple hidden></label>` });
+act.wzip = () => sheet('WHOOP', h`<ol class="steps"><li><b>Pide tus datos</b><p>App de WHOOP, Más, Data Export</p></li><li><b>Descarga el ZIP</b><p>Llega a tu correo</p></li><li><b>Súbelo aquí</b></li></ol>`, { sec: 'whoop', foot: h`<label class="btn hot wide">${ico('up')}Elegir archivo<input type="file" id="i-whoop" accept=".zip,.csv,application/zip,text/csv" multiple hidden></label>` });
 const WF = ['recovery', 'rhr', 'hrv', 'strain', 'sleep', 'sleepPerf', 'deep', 'rem'];
 /** Une un día de WHOOP con lo que ya hubiera. Lo escrito a mano manda siempre. */
 export function mergeDay(cur, x) { const wh = cur?.wh || [], o = {}; for (const k of WF) if (x[k] != null && (cur?.[k] == null || wh.includes(k))) o[k] = x[k]; return { ...o, date: x.date, wh: [...new Set([...wh, ...Object.keys(o)])] }; }
@@ -157,7 +157,7 @@ document.addEventListener('change', async e => {
   if (e.target.id !== 'i-whoop' || !e.target.files.length) return; const files = [...e.target.files]; e.target.value = '';
   let D; try { D = await W.readExport(files); } catch (err) { console.error('WHOOP', err); return toast(err.message || 'No he podido abrir ese archivo'); }
   let span = 90; const ref = today(), cut = () => addDays(ref, -span), pick = () => ({ d: D.days.filter(x => x.date > cut()), w: D.workouts.filter(x => x.date > cut()) }), all = [...D.days, ...D.workouts].map(x => x.date).sort(); if (all.at(-1) <= cut()) span = 366; closeSheet(true);
-  const el = sheet('Importar WHOOP', h`<div id="wp"></div><div class="field"><label>Cuánto traer</label><div class="seg">${[[90, '3 meses'], [366, '1 año']].map(([n, t]) => h`<button data-a="wspan" data-x="${n}" role="radio" aria-checked="${span === n}">${t}</button>`)}</div></div>`, { foot: btn('Importar', 'wimp', '', 'hot wide') });
+  const el = sheet('Importar WHOOP', h`<div id="wp"></div><div class="field"><label>Cuánto traer</label><div class="seg">${[[90, '3 meses'], [366, '1 año']].map(([n, t]) => h`<button data-a="wspan" data-x="${n}" role="radio" aria-checked="${span === n}">${t}</button>`)}</div></div>`, { sec: 'whoop', foot: btn('Importar', 'wimp', '', 'hot wide') });
   const draw = () => { const p = pick(); $('#wp', el).innerHTML = String(h`<div class="stats" style="margin-top:4px"><div><small>Días</small><b>${p.d.length}</b></div><div><small>Entrenos</small><b>${p.w.length}</b></div></div><p class="mute" style="margin-top:12px">Hasta el ${longDate(all.at(-1))}</p>`); };
   act.wspan = n => { span = +n; $$('[data-a=wspan]', el).forEach(b => b.setAttribute('aria-checked', b.dataset.x === n)); draw(); };
   act.wimp = () => {
@@ -177,7 +177,7 @@ act.exo = n => { const H = L.exHistory(db(), n), k = H.some(x => x.kg > 0); shee
 act.plan = id => {
   const e = S.get('events', id), ref = today(); let days = [0, 1, 3, 5], kind = /hyrox/i.test(e.title) ? 'hyrox' : /spartan/i.test(e.title) ? 'spartan' : 'otro';
   const mine = S.all('sessions').filter(s => s.event === id && !s.done && s.date >= ref), others = S.all('sessions').filter(s => s.event !== id && s.date >= ref).map(s => s.date), calc = () => L.buildPlan({ from: ref, race: e.date, kind, days, taken: others });
-  const el = sheet(e.title, h`<p class="lead">${cap(longDate(e.date))}, ${inDays(diffDays(ref, e.date))}</p><div id="pl"></div>`, { foot: h`${ibtn('edit', 'planedit', id, 'Editar competición')}${btn(mine.length ? 'Sustituir calendario' : 'Aceptar calendario', 'plansave', '', 'wide')}` });
+  const el = sheet(e.title, h`<p class="lead">${cap(longDate(e.date))}, ${inDays(diffDays(ref, e.date))}</p><div id="pl"></div>`, { sec: 'entrenos', foot: h`${ibtn('edit', 'planedit', id, 'Editar competición')}${btn(mine.length ? 'Sustituir calendario' : 'Aceptar calendario', 'plansave', '', 'wide')}` });
   const draw = () => {
     const P = calc(), w = {}; P.forEach(s => (w[weekStart(s.date)] ||= []).push(s));
     $('#pl', el).innerHTML = String(h`<div class="field"><label>Días para entrenar</label><div class="seg">${DAY1.map((d, i) => h`<button data-a="plday" data-x="${i}" aria-checked="${days.includes(i)}" role="checkbox">${d}</button>`)}</div></div><div class="field"><label>Tipo de prueba</label><div class="seg">${[['hyrox', 'HYROX'], ['spartan', 'Spartan'], ['otro', 'Otra']].map(([k, n]) => h`<button data-a="plkind" data-x="${k}" aria-checked="${kind === k}" role="radio">${n}</button>`)}</div></div>
@@ -190,7 +190,7 @@ act.plan = id => {
 };
 
 /* ---------- Registro del entreno ---------- */
-act.train = () => { const R = S.all('routines'); sheet('¿Qué toca?', h`<div class="rows">${R.map(r => row({ a: 'startr', x: r.id, icon: 'gym', title: r.title, sub: PLACE[r.place] }))}${row({ a: 'startfree', icon: 'plus', title: 'Entreno libre', })}${row({ a: 'startnote', icon: 'edit', title: 'Escribir o pegar una rutina' })}${row({ a: 'logw', icon: 'run', title: 'Anotar uno ya hecho' })}</div>`); };
+act.train = () => { const R = S.all('routines'); sheet('¿Qué toca?', h`${R.length > 0 && h`<div class="gos">${R.map(r => h`<button data-a="startr" data-x="${r.id}"><span><b>${r.title}</b><small>${[PLACE[r.place], r.ex?.length && `${r.ex.length} ${r.ex.length === 1 ? 'ejercicio' : 'ejercicios'}`].filter(Boolean).join(' · ')}</small></span><i>${ico('gym')}</i></button>`)}</div>`}<div class="acg g3">${[['startfree', 'plus', 'Libre'], ['startnote', 'edit', 'Escribir'], ['logw', 'check', 'Ya hecho']].map(([a, i, n]) => h`<button data-a="${a}">${ico(i)}<span>${n}</span></button>`)}</div>`, { sec: 'entrenos' }); };
 act.logw = () => { closeSheet(true); act.add('workout'); };
 act.startfree = () => { closeSheet(true); startW({ title: 'Entreno libre', place: 'gimnasio', ex: [] }); };
 act.startr = id => { if (document.querySelector('.layer')) closeSheet(true); startW(S.get('routines', id)); };
@@ -262,7 +262,7 @@ act.wend = id => {
 };
 function endForm(id) {
   const w = S.get('workouts', id); let rpe = null; const m = Math.round((Date.now() - w.t0) / 6e4);
-  const el = sheet('Terminar entreno', h`<div class="field"><label for="wm">Duración (min)</label><input id="wm" inputmode="numeric" value="${m > 0 && m < 300 ? m : ''}"></div><div class="field"><label>Esfuerzo percibido</label><div class="seg">${[4, 5, 6, 7, 8, 9, 10].map(n => h`<button data-a="rpe" data-x="${n}" role="radio" aria-checked="false">${n}</button>`)}</div></div><div class="field"><label for="wn">Sensaciones</label><textarea id="wn" rows="2"></textarea></div>`, { foot: btn('Guardar entreno', 'wsave', '', 'hot wide') });
+  const el = sheet('Terminar entreno', h`<div class="field"><label for="wm">Duración (min)</label><input id="wm" inputmode="numeric" value="${m > 0 && m < 300 ? m : ''}"></div><div class="field"><label>Esfuerzo percibido</label><div class="seg">${[4, 5, 6, 7, 8, 9, 10].map(n => h`<button data-a="rpe" data-x="${n}" role="radio" aria-checked="false">${n}</button>`)}</div></div><div class="field"><label for="wn">Sensaciones</label><textarea id="wn" rows="2"></textarea></div>`, { sec: 'entrenos', foot: btn('Guardar entreno', 'wsave', '', 'hot wide') });
   act.rpe = v => { rpe = +v; $$('[data-a=rpe]', el).forEach(b => b.setAttribute('aria-checked', b.dataset.x === v)); };
   act.wsave = () => { S.patch('workouts', id, { state: 'done', min: readNum($('#wm', el).value), rpe, notes: $('#wn', el).value.trim() }); if (w.session && S.get('sessions', w.session)) S.patch('sessions', w.session, { done: id }); stopRest(); closeSheet(true); const p = L.newRecords(db(), S.get('workouts', id)); toast(p.length ? `Nueva marca en ${p.join(', ')}` : 'Entreno guardado'); rerender(); };
 }

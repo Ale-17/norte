@@ -87,7 +87,7 @@ act.gsetup = want => {
   const o = location.origin, el = sheet('Conectar Google', h`<ol class="steps"><li><b>Crea el acceso</b><p>Tipo: Web application.</p>${ext('https://console.cloud.google.com/auth/overview/personal', 'Abrir')}</li>
     <li><b>Añade este origen</b><p>Dentro del cliente, en «Authorized JavaScript origins».</p><code>${o}</code><div class="btns">${btn('Copiar', 'gcopy', o, 'sm soft', 'copy')}${ext('https://console.cloud.google.com/auth/clients', 'Abrir')}</div></li>
     <li><b>Activa las dos API</b><div class="btns">${ext('https://console.cloud.google.com/apis/library/gmail.googleapis.com', 'Gmail')}${ext('https://console.cloud.google.com/apis/library/calendar-json.googleapis.com', 'Calendar')}</div></li>
-    <li><b>Pega el ID de cliente</b><input id="gid" value="${st().gid || ''}" placeholder="…apps.googleusercontent.com" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="ID de cliente"></li></ol>`, { foot: btn('Conectar', 'gidsave', '', 'hot wide') });
+    <li><b>Pega el ID de cliente</b><input id="gid" value="${st().gid || ''}" placeholder="…apps.googleusercontent.com" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="ID de cliente"></li></ol>`, { sec: 'correo', foot: btn('Conectar', 'gidsave', '', 'hot wide') });
   act.gidsave = () => { const v = $('#gid', el).value.trim(); if (/^GOCSPX/.test(v)) return toast('Eso es el secreto. Hace falta el ID de cliente'); if (!CID.test(v)) return toast('El ID acaba en .apps.googleusercontent.com'); S.setSettings({ gid: v }); closeSheet(true); act.gauth(want); };
 };
 act.gcopy = async t => { try { await navigator.clipboard.writeText(t); toast('Copiado'); } catch { toast('No se pudo copiar'); } };

@@ -80,7 +80,7 @@ function purse(D, ref, s) {
   const G = budget(D, s, ym(ref), ref), day = G.total && G.left >= 0;
   return h`<div class="strip purse"><button data-a="gomes"><b>${eur(Math.abs(day ? G.hoy : G.total ? G.left : G.f.exp), false)}</b><small>${day ? G.hoy < 0 ? 'de más hoy' : 'para hoy' : G.total ? 'de más este mes' : 'este mes'}</small></button>${ibtn('plus', 'gasto', '', 'Añadir gasto')}</div>`;
 }
-const quick = (s, D) => h`<nav class="qk n${quickOf(s).length}" aria-label="Apuntar">${quickOf(s).map(k => { const w = k === 'entreno' && D.workouts.find(w => w.state === 'live'); return w ? ['go', 'entreno-' + w.id, 'gym', 'Seguir'] : QUICK[k]; }).map(([a, x, i, t]) => h`<button data-a="${a}" data-x="${x}">${ico(i)}<span>${t}</span></button>`)}</nav>`;
+const quick = (s, D) => h`<nav class="qk n${quickOf(s).length}" aria-label="Apuntar">${quickOf(s).map(k => { const w = k === 'entreno' && D.workouts.find(w => w.state === 'live'); return w ? ['go', 'entreno-' + w.id, 'gym', 'Seguir', 'entrenos'] : QUICK[k]; }).map(([a, x, i, t, f]) => h`<button data-a="${a}" data-x="${x}" data-f="${f}"><i>${ico(i)}</i><span>${t}</span></button>`)}</nav>`;
 
 /* ---------- Correo ---------- */
 function mail(D, ref) {

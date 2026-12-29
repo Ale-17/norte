@@ -13,7 +13,7 @@ async function ask(texto, signal) { const o = await call('/comida', { texto }, s
 let W = null;
 act.fullday = (d, text) => {
   const day = /^\d{4}-\d\d-\d\d$/.test(d || '') ? d : today(); W = { day, text: typeof text === 'string' ? text : '', list: null, src: '', note: '', swap: false, stop: null };
-  const me = W; me.el = sheet(day === today() ? '¿Qué has comido hoy?' : cap(relDate(day)), h`<div id="fd" aria-live="polite"></div>`, { foot: h`<div id="fdf" class="fdf"></div>`, onClose: () => { me.stop?.abort(); if (me.text.trim() && !me.done) toast('Día sin guardar', 'Recuperar', () => act.fullday(day, me.text)); if (W === me) W = null; } });
+  const me = W; me.el = sheet(day === today() ? '¿Qué has comido hoy?' : cap(relDate(day)), h`<div id="fd" aria-live="polite"></div>`, { sec: 'comida', foot: h`<div id="fdf" class="fdf"></div>`, onClose: () => { me.stop?.abort(); if (me.text.trim() && !me.done) toast('Día sin guardar', 'Recuperar', () => act.fullday(day, me.text)); if (W === me) W = null; } });
   write();
 };
 const paint = (x, f) => { const a = $('#fd'), b = $('#fdf'); if (a) a.innerHTML = String(x); if (b) b.innerHTML = String(f || ''); };
