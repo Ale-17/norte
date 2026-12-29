@@ -238,3 +238,29 @@ const ICOF = { bank: 'gastos', swap: 'ias', down: 'gastos', heart: 'dia', sun: '
 export const cico = i => h`<span class="ric cic" data-f="${ICOF[i] || 'tareas'}">${ico(i)}</span>`;
 export const row = ({ a, x, title, sub, right, icon, area, cls, col }) => h`<button class="row ${cls}" data-a="${a}" data-x="${x}">${icon && (col ? cico(icon) : h`<span class="ric">${ico(icon)}</span>`)}${area !== undefined && dot(area)}<span class="rt"><b>${title}</b>${sub && h`<small>${sub}</small>`}</span>${right != null && right !== false && h`<span class="rr">${right}</span>`}</button>`;
 export { relDate, cap, plain };
+
+/* ---------- Columnas que se leen con el dedo: <div class="cols" data-rd> con botones data-l, data-v y data-u ----------
+   Tocar cerca de una barra la elige; al deslizar se va leyendo cada una arriba y al soltar queda elegida. */
+let drag = null, mute = 0;
+const colAt = (c, x, snap) => {
+  const B = [...c.querySelectorAll('button:not(:disabled)')].map(b => { const r = b.getBoundingClientRect(); return [b, Math.abs(x - (r.left + r.right) / 2)]; }).sort((a, b) => a[1] - b[1]);
+  return (snap && B.find(([b, d]) => d < 18 && b.dataset.n !== '0') || B[0])?.[0];
+};
+const readCol = b => {
+  if (!drag || !b || b === drag.b) return; drag.b?.classList.remove('at'); if (drag.b) navigator.vibrate?.(5); drag.b = b; b.classList.add('at');
+  for (const k of ['l', 'v', 'u']) { const e = (drag.c.previousElementSibling?.matches('.rdo') ? drag.c.previousElementSibling : document.querySelector('#view')).querySelector(`[data-r${k}]`); if (e && b.dataset[k] != null) { if (!drag.old.has(e)) drag.old.set(e, e.innerHTML); e.textContent = b.dataset[k]; } }
+};
+const endCol = keep => {
+  const d = drag; if (!d) return; drag = null; d.c.classList.remove('rd'); d.b?.classList.remove('at');
+  if (keep && d.b?.isConnected && !(d.moved && d.b.getAttribute('aria-pressed') === 'true')) { mute = 0; d.b.click(); } else d.old.forEach((x, e) => { e.innerHTML = x; });
+  mute = Date.now() + 400;
+};
+document.addEventListener('pointerdown', e => {
+  const c = e.target.closest?.('.cols[data-rd]'); if (!c || !e.isPrimary || e.button) return;
+  drag = { c, x: e.clientX, old: new Map() }; c.classList.add('rd'); try { c.setPointerCapture(e.pointerId); } catch { /* sin captura también funciona */ } readCol(colAt(c, e.clientX, true));
+});
+document.addEventListener('pointermove', e => { if (!drag || !e.isPrimary) return; if (!drag.c.isConnected) { drag = null; return; } if (Math.abs(e.clientX - drag.x) > 6) drag.moved = true; if (drag.moved) readCol(colAt(drag.c, e.clientX)); });
+document.addEventListener('pointerup', e => { if (e.isPrimary) endCol(true); });
+document.addEventListener('pointercancel', () => endCol(false));
+// El clic que el navegador manda después del gesto ya está atendido.
+document.addEventListener('click', e => { if (e.isTrusted && Date.now() < mute && e.detail && e.target.closest?.('.cols[data-rd]')) { e.stopImmediatePropagation(); e.preventDefault(); } mute = 0; }, true);

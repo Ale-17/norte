@@ -872,3 +872,10 @@ textarea{resize:none}#mk{display:grid;grid-template-columns:repeat(4,auto);gap:6
 .sn.wlv{display:flex;gap:10px}.sn.wlv button{flex:none;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start}.sn.wlv b{font:750 18px/1.15 var(--disp);margin:0 0 3px}.sn.wlv small{font-size:13.500px}
 /* Lectura */
 .shg button span,.prog button span{font-size:max(12px,.78rem)}.gring s{font-size:12px}
+/* Gráficas que se leen con el dedo */
+.cols[data-rd]{touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:pointer}.cols[data-rd] button{touch-action:pan-y}.cols[data-rd] button:disabled{pointer-events:none}
+.cols[data-rd] button i{transition:background .12s,opacity .12s}.cols.rd button:not(.at) i,.cols[data-rd]:not(.rd):has([aria-pressed=true]) button:not([aria-pressed=true]) i{opacity:.55}
+.cols.rd button{background:none!important}.cols.rd .at i{background:var(--fx,var(--ink));opacity:1}.cols.rd .at{background:color-mix(in srgb,var(--fx,var(--ink)) 16%,transparent)!important;border-radius:6px 6px 0 0}
+.rdo{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:16px 16px 0;background:var(--card);border-radius:var(--r) var(--r) 0 0;font-size:15px;color:var(--mute)}.rdo b{font:800 24px/1.1 var(--disp);letter-spacing:-.02em;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
+.rdo+.cols.ink.dly{height:96px;border-radius:0}
+.rdo+.cols.ink.dly{margin-top:0}.cols.dly:not(.rd) [aria-pressed=true],.cols.dly.rd .at{background:linear-gradient(var(--act),var(--act)) center/2px 100% no-repeat!important}
