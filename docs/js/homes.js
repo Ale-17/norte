@@ -21,13 +21,14 @@ export const RISK = { ocupada: ['Ocupada', /(?<!no |sin |ni )\b(ocupad[oa]s?|oku
 export const skips = c => c?.skip || ['ocupada', 'nuda'];
 const blob = x => plain([x.title, x.zone, x.notes, x.city, x.ad].filter(Boolean).join(' '));
 export const risks = x => { const t = blob(x); return Object.keys(RISK).filter(k => RISK[k][1].test(t)); };
-export const topOf = c => c?.max ? c.max * (1 + (c.flex || 0) / 100) : null;
+/** Hasta dónde se estiraría. `flex` es el margen en porcentaje de versiones anteriores. */
+export const topOf = c => c?.top || (c?.max ? c.max * (1 + (c.flex || 0) / 100) : null);
 /** Cada cosa que se busca: `true` la cumple, `false` no y `null` no se sabe o no decide. Solo entran los criterios puestos. */
 export function fit(x, all, c = {}, ref, r = verdict(x, all, c, ref)) {
   const out = [], put = (k, icon, n, ok, v) => out.push({ k, icon, n, ok, v }), S = r.S, max = topOf(c), z = zoneOf(x, c), y = x.price && x.rent ? x.rent * 1200 / (x.offer || x.price) : null;
   if (zones(c).length) put('zona', 'pin', 'Zona', x.city && c.city && plain(x.city) !== plain(c.city) ? false : z ? true : x.zone ? false : null, z || x.zone || 'Sin zona');
-  if (max) put('precio', 'money', 'Precio', x.price ? x.price <= max : null, !x.price ? 'Sin precio' : x.price <= c.max ? `${eur(c.max - x.price, false)} de margen` : x.price <= max ? 'Dentro del margen' : `${eur(x.price - c.max, false)} de más`);
-  if (c.m2 || c.m2x) put('metros', 'home', 'Metros', x.m2 ? x.m2 >= (c.m2 || 0) && x.m2 <= (c.m2x || 1e9) : null, x.m2 ? `${num(x.m2, 0)} m²` : 'Sin metros');
+  const goal = c.max || max; if (max) put('precio', 'money', 'Precio', !x.price ? null : x.price <= goal ? true : x.price <= max ? null : false, !x.price ? 'Sin precio' : x.price <= goal ? `${eur(goal - x.price, false)} de margen` : x.price <= max ? `Estirando ${eur(x.price - goal, false)}` : `${eur(x.price - max, false)} de más`);
+  if (c.m2) put('metros', 'home', 'Metros', x.m2 ? x.m2 >= c.m2 : null, x.m2 ? `${num(x.m2, 0)} m²` : 'Sin metros');
   if (c.rooms) put('dorm', 'moon', 'Dormitorios', x.rooms == null ? null : x.rooms >= c.rooms, x.rooms == null ? 'Sin dato' : num(x.rooms, 0));
   put('valor', 'down', 'Precio por m²', S.diff == null || Math.abs(S.diff) < LOW ? null : S.diff < 0, S.diff == null ? perM(x) ? `${Math.min(3, S.list.length)} de 3 parecidas` : 'Sin dato' : Math.abs(S.diff) < .005 ? 'En la media' : `${num(Math.abs(S.diff) * 100, 0)} % ${S.diff < 0 ? 'menos' : 'más'}`);
   if (c.yield) put('renta', 'loop', 'Rentabilidad', y == null ? null : y >= c.yield, y == null ? 'Sin alquiler' : `${num(y, 1)} % bruta`);
@@ -73,9 +74,9 @@ export function verdict(x, all, crit = {}, ref) {
   if (max && x.price > max) no.push(`Pasa de tu tope en ${eur(x.price - max, false)}`); if (crit.m2 && x.m2 && x.m2 < crit.m2) no.push(`Menos de ${num(crit.m2, 0)} m²`);
   if (x.legal === 'acreditada' && x.use === 'vivienda') why.push('Uso residencial acreditado'); else if (!no.length) miss.push(x.legal === 'pedida' ? 'Esperando la nota simple' : x.legal === 'acreditada' ? 'Confirmar que es vivienda' : 'Acreditar el uso residencial');
   if (age == null || age > FRESH) miss.push('Comprobar si sigue publicada'); if (!perM(x)) miss.push('Precio y metros'); else if (S.med == null) miss.push(`Comparables: ${S.list.length} de 3`);
-  if (!no.length && zones(crit).length && !zoneOf(x, crit)) miss.push(x.zone ? 'Fuera de tus zonas' : 'Poner la zona'); if (crit.rooms && x.rooms == null) miss.push('Cuántos dormitorios tiene'); if (crit.m2x && x.m2 > crit.m2x) miss.push(`Más de ${num(crit.m2x, 0)} m²`);
+  if (!no.length && zones(crit).length && !zoneOf(x, crit)) miss.push(x.zone ? 'Fuera de tus zonas' : 'Poner la zona'); if (crit.rooms && x.rooms == null) miss.push('Cuántos dormitorios tiene');
   if (S.diff != null) (S.diff <= -LOW ? why : miss).push(Math.abs(S.diff) < .005 ? 'En la media de las parecidas' : `${num(Math.abs(S.diff) * 100, 0)} % ${S.diff < 0 ? 'más barata' : 'más cara'} que las parecidas`);
-  if (max && x.price && x.price <= max) why.push('Dentro de tu presupuesto');
+  if (max && x.price && x.price <= (crit.top && crit.max || max)) why.push('Dentro de tu presupuesto');
   return { k: no.length ? 'no' : miss.length ? 'look' : 'top', why, miss, no, S, age };
 }
 
