@@ -246,6 +246,38 @@ export function quality(tags, type) {
 }
 export const typeAt = min => min < 690 ? 'desayuno' : min < 1005 && min >= 750 ? 'comida' : min >= 1200 ? 'cena' : 'snack';
 
+/** Calidad del día: la media de sus comidas, con lo que ha tenido y lo que falta. */
+export function dayQuality(list) {
+  const Q = list.map(m => quality(m.tags, m.type)).filter(Boolean); if (!Q.length) return null; const all = new Set(list.flatMap(m => m.tags || [])), q = Math.max(1, Math.min(5, Math.round(sum(Q, x => x.q) / Q.length)));
+  return { q, label: QL[q], good: ['verdura', 'proteina', 'integral', 'grasa'].filter(t => all.has(t)), bad: ['ultra', 'azucar', 'alcohol'].filter(t => all.has(t)), miss: ['verdura', 'proteina', 'integral'].filter(t => !all.has(t)) };
+}
+
+/* ---------- Un mensaje con todo el día ---------- */
+const WHEN = [['snack', 'media manana|media tarde|merend[a-z]*|meriend[a-z]*|snack|picote[a-z]*|entre horas|de postre tarde'], ['desayuno', 'desayun[a-z]*'], ['cena', 'cen(?:a|e|o|ado|ar|amos|aba)|por la noche'], ['comida', 'almorz[a-z]*|almuerz[a-z]*|(?:a |al )?mediodia|para comer|comido|comi|comida|comimos']].map(([k, r]) => [k, new RegExp(`(^|[^a-z0-9])(?:(?:para|de|a|al|en|por|la|el|he|lo de)\\s+)*(?:${r})(?![a-z0-9])\\s*:?`)]);
+const markOf = s => WHEN.map(([k, r]) => { const m = r.exec(s); return m && { k, i: m.index + m[1].length, n: m[0].length - m[1].length }; }).filter(Boolean).sort((a, b) => a.i - b.i)[0];
+/** Cuántas comidas distintas menciona un texto. */
+export const moments = text => { const s = plain(text); return WHEN.filter(([, r]) => r.test(s)).length; };
+/** Reparto sin IA: el momento puede ir delante («cena: tortilla») o detrás («lentejas a mediodía»). */
+export function splitDay(text, first = 'desayuno') {
+  const out = new Map(); let cur = first; const add = (k, s) => { s = s.replace(/^[\s:,]*(?:(?:y|luego|despues|mas tarde|tambien|he tomado|tome)\s+)*/, '').replace(/[\s:,]+$/, ''); if (s) out.set(k, [...(out.get(k) || []), s]); };
+  for (const sentence of plain(text).replace(/(\d)[.,](\d)/g, '$1·$2').split(/[.\n;]+/)) for (let c of sentence.split(/,|\sy (?=(?:para|de|a|por|en|la|he|luego)\s)/)) {
+    const m = markOf(c); c = c.replace(/·/g, '.'); if (!m) { add(cur, c); continue; } const before = c.slice(0, m.i).replace(/^(?:\s|y |luego |despues )+/, ''), after = c.slice(m.i + m.n); if (before.trim()) { add(m.k, before + ' ' + after); } else { cur = m.k; add(cur, after); }
+  }
+  return Object.keys(MTYPE).filter(k => out.has(k)).map(k => { const t = out.get(k).join(', '), e = estimate(t); return { type: k, title: cap1(accent(t)), items: e.items, unknown: e.unknown, tags: tagsOf(e.items) }; });
+}
+const cap1 = s => s.charAt(0).toUpperCase() + s.slice(1);
+/** Comprueba lo que devuelve la IA antes de enseñarlo: cifras posibles, etiquetas conocidas y calorías que cuadren con los macros. */
+export function readDay(o) {
+  const n = (v, max) => { const x = readNum(v); return x != null && x >= 0 && x <= max ? x : null; };
+  return (Array.isArray(o?.comidas) ? o.comidas : []).slice(0, 10).map(m => {
+    const tags = (Array.isArray(m?.tags) ? m.tags : []).filter((t, i, a) => Object.hasOwn(MTAG, String(t)) && a.indexOf(t) === i), items = (Array.isArray(m?.items) ? m.items : []).slice(0, 25).flatMap(i => {
+      const name = String(i?.n || '').trim().slice(0, 60), g = n(i?.g, 3000), p = n(i?.p, 400), c = n(i?.c, 800), f = n(i?.f, 500); let kcal = n(i?.kcal, 5000); if (!name || !(g > 0) || kcal == null || p == null || c == null || f == null) return [];
+      const mk = 4 * p + 4 * c + 9 * f; if (!tags.includes('alcohol') && mk > 0 && Math.abs(kcal - mk) > Math.max(40, mk * .35)) kcal = Math.round(mk); return kcal / g > 9.3 || p + c + f > g * 1.05 ? [] : [{ n: name, g: Math.round(g), kcal: Math.round(kcal), p, c, f, guess: i.dicho !== true }];
+    });
+    return { type: Object.hasOwn(MTYPE, String(m?.momento)) ? m.momento : 'snack', title: String(m?.titulo || items.map(i => i.n).join(', ')).trim().slice(0, 200), items, unknown: [], tags };
+  }).filter(m => m.items.length);
+}
+
 /* ---------- Resúmenes: solo con lo registrado ---------- */
 export function day(meals, d) {
   const M = meals.filter(m => m.date === d).sort((a, b) => (a.time || '') < (b.time || '') ? -1 : 1), k = M.filter(m => m.kcal != null), Q = M.map(m => quality(m.tags, m.type)).filter(Boolean);

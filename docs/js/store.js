@@ -43,7 +43,7 @@ export const DEFAULTS = {
   lens: 'todo', theme: 'auto', dayStart: '07:00', dayEnd: '23:30', bell: null,
   hoy: ['pulso', 'dinero', 'atajos', 'ahora', 'plan', 'correo', 'atencion', 'proximo', 'accesos'], hoyV: 0,
   hidden: [], quietFrom: '22:00', quietTo: '08:00', noticeLevel: 'normal', mutedNotices: [],
-  aiFin: false, aiHealth: false, aiLimit: 150, aiUse: '', aiCount: 0, budgets: [], stale: 10, restMin: 1, gcal: { on: false, cals: [] },
+  aiFin: false, foodAi: null, aiHealth: false, aiLimit: 150, aiUse: '', aiCount: 0, budgets: [], stale: 10, restMin: 1, gcal: { on: false, cals: [] },
   mail: { on: false, area: 'vida' }, aiCal: false, aiMail: false, autoBrief: false, full: false, bakAt: '', setup: false, workFrom: '', workTo: '', workDays: [0, 1, 2, 3, 4], trainAt: '', mealAt: {}, gFix: false, kcalGoal: null, protGoal: null, mBudget: null, wip: 3, fields: null, tripOn: '', quick: null, favs: null, share: null, dayMode: null, modes: null, rut: null, rutd: null, compact: false, revDay: 'dom', budgetLog: [], myCats: []
 };
 /** hoyV 5: cada bloque de Hoy se ordena por separado. Lo elegido en versiones anteriores se conserva. */

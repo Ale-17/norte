@@ -262,3 +262,15 @@ Norte también funciona fuera de Claude como app instalable. `python construir.p
 - `move.js`: la app antigua abre la nueva y le pasa la copia, las fotos y la conexión del servidor de ventana a ventana. Cada lado exige la dirección exacta y la misma ventana, y la nueva pide confirmación. No se borra nada en la antigua hasta que la persona lo decide. Si las ventanas no se encuentran, queda la copia en archivo.
 - La huella no viaja: la zona privada se abre con su código la primera vez. Los avisos se activan otra vez.
 - El servidor acepta las dos direcciones; la nueva se deduce de la suya, así que no hay que escribirla en el código.
+
+## La comida del día en un mensaje
+
+- `views-fullday.js` recoge el mensaje y lo manda a `/comida`, en el servidor propio, que usa la IA de la misma cuenta de Cloudflare (`AI` en `wrangler.jsonc`). Pide permiso la primera vez y se cambia en Ajustes (`foodAi`). El texto no se guarda ni se registra en el servidor.
+- La IA solo reparte y estima. `readDay` descarta cifras imposibles y corrige las calorías que no cuadran con los macros. La calidad sale siempre de `quality` y `dayQuality`, con reglas fijas, y no premia comer menos.
+- Sin servidor, sin permiso, sin conexión o con la cuota diaria agotada, `splitDay` y las tablas del móvil hacen el cálculo y se dice qué ha quedado sin contar.
+- Nada se anota hasta tocar Guardar. Si el día ya tenía comidas, se elige entre sumar y sustituir, y se puede deshacer.
+
+## Color y paisaje por sección
+
+- Cada sección tiene su paisaje en `land.js` y sus colores en `app.css` (`[data-f]` para la cabecera y `[data-sec]` para la página). «Más» usa los mismos paisajes en las tarjetas.
+- Al abrir una tarjeta, crece hasta ser la cabecera (`travel` en `app.js`). Con movimiento reducido o en navegadores sin transiciones de vista, el cambio es directo.

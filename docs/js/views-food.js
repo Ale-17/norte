@@ -20,7 +20,11 @@ export function plate(T, s, big) {
     <ellipse cx="114" cy="122" rx="99" ry="96" class="shade"/><circle cx="110" cy="110" r="101" fill="url(#dg)"/><circle cx="110" cy="110" r="66" fill="url(#dr)"/><circle class="track" cx="110" cy="110" r="${R}"/><g transform="rotate(-90 110 110)">${arcs}</g>
     <text x="110" y="${T.kcal != null ? 113 : 106}" class="k">${T.kcal != null ? num(T.kcal, 0) : '—'}</text><text x="110" y="${T.kcal != null ? 134 : 128}" class="u">${T.kcal != null ? s.kcalGoal ? `de ${num(s.kcalGoal, 0)} kcal` : 'kcal aprox.' : 'sin anotar'}</text></svg>`);
 }
-const stars = q => q && h`<span class="ql q${q.q}" title="${q.label}"><i></i><i></i><i></i><i></i><i></i></span>`;
+export const stars = q => q && h`<span class="ql q${q.q}" title="${q.label}"><i></i><i></i><i></i><i></i><i></i></span>`;
+
+const low = L => L.map(t => F.MTAG[t].toLowerCase()).join(', ');
+/** Calidad del día en una línea. */
+export const dayQ = list => { const q = F.dayQuality(list); return q && h`<div class="dq"><span class="dqn">${[1, 2, 3, 4, 5].map(i => h`<i class="${i <= q.q && 'on'}"></i>`)}</span><span><b>${q.label}</b><small>${joinS([q.miss.length && `Falta ${low(q.miss)}`, q.bad.length && `Con ${low(q.bad)}`]) || 'Verdura, proteína e integral'}</small></span></div>`; };
 
 /* ---------- Pantalla Comida ---------- */
 let fd = null, IDEAS = [];
@@ -38,8 +42,9 @@ V.comida = () => {
   const full = W.days.filter(x => x.d !== ref && x.list.filter(m => m.kcal != null).length >= 2), okP = pr ? full.filter(x => x.prot >= pr * .9).length : null;
   const hero = h`<div class="mnav">${ibtn('back', 'fday', '-1', 'Día anterior')}<b>${cap(d === ref ? 'hoy' : relDate(d))}</b>${d < ref ? ibtn('next', 'fday', '1', 'Día siguiente') : h`<span class="ib"></span>`}</div>${plate(T, { kcalGoal: K }, true)}${K && h`<p class="under c">${left == null ? `${num(K, 0)} kcal para hoy` : left >= 0 ? `Quedan ${num(left, 0)} kcal` : `${num(-left, 0)} kcal por encima`}</p>`}<div class="aimw"><button class="aimp" data-a="foodgoal">${ico(aim?.icon || 'target')}<b>${aim?.n || 'Elegir objetivo'}</b>${ico('next')}</button></div>`;
   return h`${fhero('Comida', ibtn('target', 'foodgoal', '', 'Tu objetivo'), hero, 'comida')}
-    <div class="btns lead-btns">${btn('Añadir comida', 'meal', '', 'hot', 'plus')}${btn('Foto', 'mealphoto', '', 'soft', 'cam')}</div>
+    <div class="btns lead-btns">${btn(d === ref ? 'Contar el día' : 'Contar ese día', 'fullday', d, 'hot', 'spark')}${btn('Añadir', 'meal', '', 'soft', 'plus')}${btn('Foto', 'mealphoto', '', 'soft', 'cam')}</div>
     ${(T.n > 0 || G.prot) && h`<div class="mac3">${[['Proteína', T.prot, G.prot], ['Hidratos', T.carb, G.carb], ['Grasa', T.fat, G.fat]].map(([n, v, g], i) => h`<div class="m${i}"><small>${n}</small><b>${num(v || 0, 0)}<em>${g ? ` / ${num(g, 0)}` : ''} g</em></b><i><u style="width:${Math.min(100, (v || 0) / (g || Math.max(T.prot, T.carb, T.fat, 1)) * 100).toFixed(0)}%"></u></i></div>`)}</div>`}
+    ${dayQ(T.list)}
     ${IDEAS.length > 0 && sec('Ideas para ahora', h`<div class="idea">${IDEAS.map((x, i) => h`<button data-a="mealsug" data-x="${i}"><span class="ric">${ico(MICO[x.type])}</span><span><b>${x.text}</b><small>${num(x.kcal, 0)} kcal · ${num(x.prot, 0)} g de proteína</small></span>${ico('plus')}</button>`)}</div>`, tag('est'))}
     ${sec(d === ref ? 'Hoy' : cap(longDate(d)), h`<div class="moms">${Object.entries(F.MTYPE).map(([k, n]) => { const L = T.list.filter(m => m.type === k), kc = L.filter(m => m.kcal != null); return h`<div class="mom ${L.length && 'on'}"><button class="momh" data-a="meal" data-x="${k}" aria-label="Añadir ${n.toLowerCase()}"><span class="ric">${ico(MICO[k])}</span><b>${n}</b><span>${kc.length > 0 && `${num(sum(kc, m => m.kcal), 0)} kcal`}</span>${ico('plus')}</button>${L.map(m => { const q = F.quality(m.tags, m.type); return h`<button class="momi" data-a="mealopen" data-x="${m.id}"><span><b>${m.title}</b><small>${joinS([m.time, m.prot != null && `${num(m.prot, 0)} g de proteína`, q?.label])}</small></span><span>${m.kcal != null ? num(m.kcal, 0) : 'sin kcal'}</span></button>`; })}</div>`; })}</div>`, T.kcal != null && tag('est'))}
     ${P.length > 0 && d === ref && sec('Mis platos', h`<div class="hs dh">${P.map(m => h`<div><button data-a="dishopen" data-x="${m.id}"><b>${m.title}</b><small>${m.fav ? ico('star') : ''}${m.kcal != null ? `${num(m.kcal, 0)} kcal` : F.MTYPE[m.type]}</small></button><button class="ib" data-a="mealrep" data-x="${m.id}" aria-label="Anotar ${m.title}">${ico('plus')}</button></div>`)}</div>`)}

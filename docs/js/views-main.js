@@ -8,7 +8,8 @@ import { live as liveO } from './orders.js';
 import { act, $, $$, sheet, closeSheet, closeAll, toast, openForm, empty, btn, dot, row, meter, lineChart, onHydrate, link, tag, ask, hydrate } from './ui.js';
 import { db, st, lens, go, save, taskRow, head, ibtn, sec, more, setTop, base } from './core.js';
 import { parse, guessArea } from './parse.js';
-import { estimate, total, tagsOf, typeAt, day as foodDay } from './food.js';
+import { estimate, total, tagsOf, typeAt, moments, day as foodDay } from './food.js';
+import { land } from './land.js';
 import * as G from './gcal.js';
 import * as M from './mail.js';
 
@@ -84,8 +85,10 @@ function capDraw() {
   const Ls = lines(), one = Ls.length === 1 ? parse(Ls[0], today()) : null, k = cap0.kind || (one ? auto(one) : Ls.length ? 'cada' : 'inbox');
   const c = one ? [one.due && cap(relDate(one.due)), one.time && (one.endTime ? `${one.time} a ${one.endTime}` : one.time), one.amount != null && eur(one.amount), one.dur && `${one.dur} min`, one.prio && (one.prio === 3 ? 'Crítica' : 'Alta'), one.repeat && 'Se repite', one.log?.weight && `${num(one.log.weight)} kg`, one.log?.sleep && `${num(one.log.sleep)} h de sueño`, one.area && AREAS[one.area]].filter(Boolean) : Ls.length > 1 ? [`${Ls.length} elementos, uno por línea`] : [];
   $('#caph').innerHTML = String(h`${c.map(x => h`<span>${x}</span>`)}`);
+  const whole = moments(cap0.text) > 1 && [null, 'comida'].includes(cap0.kind); $('#caph').insertAdjacentHTML('beforeend', String(whole ? h`<button data-a="capday">${ico('spark')}Calcular como comida del día</button>` : ''));
   $('.quick').hidden = Ls.length > 0; $('#capk').innerHTML = !Ls.length ? '' : String(h`${Object.entries(KIND).map(([a, b]) => h`<button role="radio" aria-checked="${a === k}" data-a="capkind" data-x="${a}">${b}</button>`)}`);
 }
+act.capday = () => { const t = cap0.text; cap0.text = ''; cap0.open = false; stopMic(); closeAll(); act.fullday('', t); };
 act.capkind = k => { cap0.kind = k; capDraw(); };
 act.capgo = x => { const [a, k] = x.split(':'); cap0.text = ''; closeAll(); cap0.open = false; stopMic(); act[a](k); };
 export function capture(text, kind) {
@@ -268,12 +271,13 @@ export const props = () => S.all('proposals').filter(p => p.kind !== 'memory');
 export const MODS = {
   dia: ['Mi día', 'heart'], agenda: ['Agenda', 'cal'], tareas: ['Tareas', 'list'], objetivos: ['Metas', 'target'], proyectos: ['Proyectos', 'folder'], suscripciones: ['Suscripciones', 'loop', 'Cuotas'], correo: ['Correo', 'mail'], asistente: ['Asistente', 'spark'], viajes: ['Viajes', 'plane'], vivienda: ['Vivienda', 'home'], pedidos: ['Pedidos', 'box'], personas: ['Cumpleaños y regalos', 'gift'], planes: ['Planes', 'star'], carrera: ['Carrera', 'work'], revisiones: ['Revisiones', 'sun'], avisos: ['Avisos', 'bell'], ias: ['ChatGPT y Meta AI', 'swap']
 };
+const TINT = { objetivos: 'metas', suscripciones: 'subs', viajes: 'viaje', vivienda: 'casa', revisiones: 'semana', asistente: 'ias' };
 if (S.own) { delete MODS.asistente; MODS.ias = ['IA', 'spark']; }
 V.vida = () => {
   const D = db(), ref = today(), s = st(), ln = lens(), nx = L.agenda(D, ref, addDays(ref, 60), 'personal').find(x => x.type === 'event' && x.sub === 'cumple'), nt = D.trips.filter(t => (t.to || t.from) >= ref).sort(by(t => t.from))[0], open = D.tasks.filter(t => t.status !== 'done' && L.inLens(ln)(t)).length, ev = L.agenda(D, ref, addDays(ref, 14), ln).find(x => ['event', 'gcal'].includes(x.type)), A = D.subs.filter(x => !x.off), n = (v, a, b) => v ? plural(v, a, b) : '';
   const live = { agenda: ev ? `${ev.title}, ${relDate(ev.date, ref)}` : '', tareas: n(open, 'pendiente', 'pendientes'), objetivos: n(D.goals.filter(g => g.status === 'activo' && L.inLens(ln)(g)).length, 'activo', 'activos'), proyectos: n(D.projects.filter(p => p.status === 'activo' && L.inLens(ln)(p)).length, 'activo', 'activos'), suscripciones: A.length ? `${eur(A.reduce((a, x) => a + L.subMonthly(x), 0))} al mes` : '', correo: M.conf().on ? n(M.attention().length, 'pide algo', 'piden algo') : 'Sin conectar', viajes: nt ? `${nt.title}${nt.from ? ', ' + inDays(Math.max(0, diffDays(ref, nt.from))) : ''}` : '', vivienda: n(D.homes.filter(x => x.status !== 'descartada').length, 'en estudio', 'en estudio'), pedidos: n(D.orders.filter(liveO).length, 'en marcha', 'en marcha'), planes: n(D.wishes.filter(w => !w.done).length, 'pendiente', 'pendientes'), personas: nx ? `${nx.title}, ${relDate(nx.date, ref)}` : '', carrera: n(D.certs.length, 'certificación', 'certificaciones'), avisos: n(L.notices(D, ref, s, ln).length, 'activo', 'activos') };
   const only = { trabajo: ['agenda', 'tareas', 'objetivos', 'proyectos', 'correo', 'asistente', 'carrera', 'revisiones', 'avisos', 'ias'], personal: Object.keys(MODS).filter(k => k !== 'carrera') }[ln] || Object.keys(MODS), show = only.filter(k => MODS[k] && !s.hidden.includes(k));
-  return h`<header class="hero mini" data-scene="vida">${head('Más', h`${syncIco()}${lensBtn()}${ibtn('search', 'search', '', 'Buscar')}${ibtn('gear', 'go', 'ajustes', 'Ajustes')}`)}</header><div class="mods">${show.map(k => h`<button data-a="go" data-x="${k}">${ico(MODS[k][1])}<b>${MODS[k][0]}</b>${live[k] && h`<small>${live[k]}</small>`}</button>`)}</div>`;
+  return h`<header class="hero mini" data-scene="vida">${head('Más', h`${syncIco()}${lensBtn()}${ibtn('search', 'search', '', 'Buscar')}${ibtn('gear', 'go', 'ajustes', 'Ajustes')}`)}</header><div class="mods">${show.map(k => h`<button data-a="go" data-x="${k}" data-f="${TINT[k] || k}">${land(TINT[k] || k)}${ico(MODS[k][1])}<b>${MODS[k][0]}</b>${live[k] && h`<small>${live[k]}</small>`}</button>`)}</div>`;
 };
 
 /* ---------- Búsqueda global ---------- */
