@@ -224,3 +224,11 @@ Norte también funciona fuera de Claude como app instalable. `python construir.p
 - **Accesos** (ajustes `quick` y `favs`): hasta cuatro para apuntar y siete pantallas. A `null` vuelven los de siempre.
 - **Texto para otra IA** (`share.js`): solo entra lo marcado (ajuste `share`) y se ve entero antes de compartirlo. Patrimonio, confidencial, WHOOP, correo y Google Calendar no entran nunca. Lo de «Sobre mí» (`memory`) sobre salud o dinero solo sale con esas categorías.
 - **Compartido desde otra app:** pregunta qué es antes de crear nada, propone lo que parece y permite dejarlo en la bandeja. El texto llega por POST, nunca en la dirección.
+
+## Hoy a medida
+
+- **Tipo de día** (`modes.js`, `views-mode.js`): normal, trabajo, viaje, competición o descanso. Lo elegido (`dayMode`) vale solo ese día; con el modo viaje encendido el día es de viaje. `shape()` cambia los bloques, la jornada y el entreno propuesto; nunca los datos ni la nota. Cada tipo se adapta y se guarda en `modes`.
+- **Listas** (`rut`): mañana, noche y una por tipo de día. Lo marcado (`rutd`) se borra al cambiar de fecha.
+- **Origen de los datos:** la cabecera enseña la hora de la última lectura de Google Calendar y de WHOOP, y marca lo que no se ha podido actualizar.
+- **Vista compacta** (`compact`): nota y dinero en una línea y solo lo siguiente del plan.
+- **Puesta a punto** (`act.inicio`): accesos, horario, vista y día de revisión (`revDay`). Se puede saltar y volver a ella desde Ajustes. Todo funciona sin conexión.

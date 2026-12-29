@@ -60,7 +60,7 @@ export function next(db, now, st, lens = 'todo') {
   L.rankTasks(db, ref, lens).filter(room).slice(0, 5).forEach((r, i) => add(Math.min(70, 44 + r.s / 4) - i * 3 - (now.min > 1320 ? 25 : 0), { id: 't-' + r.t.id, icon: 'check', title: r.t.title, why: cap(r.why.join(' · ')), act: ['Empezar', 'focostartgo', r.t.id], alt: ['Hecho', 'done', r.t.id] }));
   const rv = L.dueReview(db, now, st), any = db.tasks.length || db.events.length || db.goals.length || (db.gcal || []).length;
   if (rv && any) { const N = { dia: ['Empieza el día', '', 58], noche: ['Cierra el día', '', 64], semana: ['Revisa la semana', '', 60], mes: ['Revisa el mes', '', 52] }[rv.type]; add(N[2], { id: 'rv', icon: rv.type === 'noche' ? 'moon' : 'sun', title: N[0], why: N[1], act: ['Abrir', 'go', `revision-${rv.type}-${rv.key}`] }); }
-  if (!st.setup) add(any ? 57 : 80, { id: 'setup', icon: 'sun', title: 'Pon tu horario', why: '', act: ['Poner', 'setup', ''] });
+  if (!st.setup) add(any ? 57 : 80, { id: 'setup', icon: 'sun', title: 'Pon Norte a tu gusto', why: '', act: ['Empezar', 'inicio', ''], alt: ['Saltar', 'inifin', ''] });
   if (!out.length) add(1, { id: 'free', icon: 'sun', title: 'Nada pendiente ahora', why: '', act: ['Apuntar algo', 'capture', ''] });
   return out.sort((a, b) => b.s - a.s);
 }

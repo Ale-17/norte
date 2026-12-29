@@ -13,6 +13,8 @@ import './views-order.js';
 import './views-work.js';
 import './views-trip.js';
 import './views-week.js';
+import './views-mode.js';
+import { BLOCKS as HOY } from './modes.js';
 import './ai.js';
 import * as IO from './io.js';
 import * as G from './gcal.js';
@@ -28,7 +30,6 @@ import './views-zone.js';
 import { autoBrief } from './views-ai.js';
 
 /* ================= Ajustes ================= */
-const HOY = { ahora: 'Ahora', pulso: 'Nota del día', dinero: 'Dinero', atajos: 'Apuntar', accesos: 'Accesos', atencion: 'Pendiente de ti', plan: 'Plan del día', correo: 'Correo', proximo: 'Próximamente', avance: 'Objetivo a mover' };
 const GR = { dinero: 'Dinero', personal: 'Viajes y regalos', trabajo: 'Certificaciones', proyectos: 'Proyectos', tareas: 'Tareas', objetivos: 'Objetivos' };
 const sw = (a, x, on, t) => h`<label class="switch"><input type="checkbox" data-c="${a}" data-x="${x}" ${on ? 'checked' : ''}><i></i><span>${t}</span></label>`;
 const seg = (k, cur, o) => h`<div class="seg" role="radiogroup">${Object.entries(o).map(([v, n]) => h`<button role="radio" aria-checked="${String(cur) === v}" data-a="setv" data-x="${k}|${v}">${n}</button>`)}</div>`;
@@ -108,10 +109,10 @@ addEventListener('toggle', e => { const k = e.target.dataset?.k; if (k) opened[e
 V.ajustes = () => {
   const s = st(), p = S.pending(), used = s.aiUse === today().slice(0, 7) ? s.aiCount : 0, old = S.all('memory').length;
   return h`${head('Ajustes')}${syncBar()}${links(s)}
-    ${sec('Mi día', h`<div class="btns" style="margin-top:4px">${btn('Horario', 'setup', '', 'sm soft', 'sun')}${btn('Mis datos', 'foodgoal', '', 'sm soft', 'food')}${btn('Presupuesto', 'budgets', '', 'sm soft', 'money')}${btn('Accesos', 'accesos', '', 'sm soft', 'grid')}</div>`)}
+    ${sec('Mi día', h`<div class="btns" style="margin-top:4px">${btn('Horario', 'setup', '', 'sm soft', 'sun')}${btn('Mis datos', 'foodgoal', '', 'sm soft', 'food')}${btn('Presupuesto', 'budgets', '', 'sm soft', 'money')}${btn('Accesos', 'accesos', '', 'sm soft', 'grid')}${btn('Cómo es hoy', 'daymode', '', 'sm soft', 'loop')}${btn('Puesta a punto', 'inicio', '', 'sm soft', 'gear')}</div>`)}
     ${!S.own && sec('Claude puede ver', h`${sw('flag', 'aiFin', s.aiFin, 'Mi dinero')}${sw('flag', 'aiHealth', s.aiHealth, 'Mi salud, comidas y entrenos')}${G.conf().on && sw('flag', 'aiCal', s.aiCal, 'Mi Google Calendar')}${M.conf().on && sw('flag', 'aiMail', s.aiMail, 'Remitente, asunto y extracto de mi correo')}<h3 style="margin-top:18px">Uso</h3>${sw('flag', 'autoBrief', s.autoBrief, 'Resumen automático al abrir la app')}<div class="field inline"><label for="ail">Consultas al mes, llevas ${used}</label><input id="ail" data-set="aiLimit" inputmode="numeric" value="${s.aiLimit}"></div>`)}
     ${sec('Apariencia', h`${seg('theme', s.theme, { auto: 'Automática', light: 'Clara', dark: 'Oscura' })}${S.own && h`<div style="margin-top:10px">${sw('flag', 'full', s.full, 'Ocultar la hora y la batería')}</div>`}`)}
-    ${fold('Pantalla Hoy', h`${s.hoy.filter(k => HOY[k]).map((k, i) => h`<div class="task" style="margin-left:0"><span style="flex:1">${sw('hoy', k, true, HOY[k])}</span><button class="ib" data-a="hoyup" data-x="${k}" ${i ? '' : 'disabled'} aria-label="Subir ${HOY[k]}" style="${i ? '' : 'opacity:.3'}">${ico('up')}</button></div>`)}${Object.keys(HOY).filter(k => !s.hoy.includes(k)).map(k => sw('hoy', k, false, HOY[k]))}<div class="btns">${btn('Orden inicial', 'hoyreset', '', 'sm soft', 'loop')}</div>
+    ${fold('Pantalla Hoy', h`${sw('flag', 'compact', s.compact, 'Vista compacta')}${s.hoy.filter(k => HOY[k]).map((k, i) => h`<div class="task" style="margin-left:0"><span style="flex:1">${sw('hoy', k, true, HOY[k])}</span><button class="ib" data-a="hoyup" data-x="${k}" ${i ? '' : 'disabled'} aria-label="Subir ${HOY[k]}" style="${i ? '' : 'opacity:.3'}">${ico('up')}</button></div>`)}${Object.keys(HOY).filter(k => !s.hoy.includes(k)).map(k => sw('hoy', k, false, HOY[k]))}<div class="btns">${btn('Orden inicial', 'hoyreset', '', 'sm soft', 'loop')}</div>
       <div class="two"><div class="field"><label for="ds">Mi día empieza</label><input type="time" id="ds" data-set="dayStart" value="${s.dayStart}"></div><div class="field"><label for="de">Y termina</label><input type="time" id="de" data-set="dayEnd" value="${s.dayEnd}"></div></div>`)}
     ${fold('Avisos', h`${seg('noticeLevel', s.noticeLevel, { minimo: 'Solo importantes', normal: 'Todos' })}<div style="margin-top:12px">${Object.entries(GR).map(([k, n]) => sw('mute', k, !s.mutedNotices.includes(k), n))}</div><div class="two"><div class="field"><label for="qf">Silencio desde</label><input type="time" id="qf" data-set="quietFrom" value="${s.quietFrom}"></div><div class="field"><label for="qt">Hasta</label><input type="time" id="qt" data-set="quietTo" value="${s.quietTo}"></div></div><div class="field inline"><label for="stl">Proyecto parado, en días</label><input id="stl" data-set="stale" inputmode="numeric" value="${s.stale}"></div>`)}
     ${fold('Menú Más', Object.entries(MODS).map(([k, m]) => sw('mod', k, !s.hidden.includes(k), m[0])))}

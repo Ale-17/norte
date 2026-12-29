@@ -343,8 +343,8 @@ export function period(db, a, b, ref) {
 export function dueReview(db, now, st) {
   const d = now.date, done = id => db.reviews.some(r => r.id === id), first = ym(d) + '-01';
   const prevM = ym(addDays(first, -1));
-  if (diffDays(first, d) < 4 && !done('mes-' + prevM) && hasHistory(db, addDays(first, -1))) return { type: 'mes', key: prevM };
-  const wk = dow(d) === 6 && now.min >= 960 ? weekStart(d) : dow(d) === 0 ? addDays(d, -7) : '';
+  if (st.revDay !== 'no' && diffDays(first, d) < 4 && !done('mes-' + prevM) && hasHistory(db, addDays(first, -1))) return { type: 'mes', key: prevM };
+  const wk = st.revDay === 'no' ? '' : dow(d) === 6 && now.min >= 960 && st.revDay !== 'lun' ? weekStart(d) : dow(d) === 0 ? addDays(d, -7) : '';
   if (wk && !done('semana-' + wk) && hasHistory(db, addDays(wk, 6))) return { type: 'semana', key: wk };
   if (now.min >= Math.max(toMin(st.dayEnd) - 240, 1140) && !done('noche-' + d)) return { type: 'noche', key: d };
   if (now.min < 690 && !done('dia-' + d)) return { type: 'dia', key: d };
