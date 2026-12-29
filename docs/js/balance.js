@@ -33,7 +33,7 @@ const TXT = {
 export function analyse(db, st, d, now) {
   const T = F.day(db.meals || [], d), W = db.workouts.filter(w => w.state === 'done' && w.date === d), isToday = d === now.date, B = body(db, st, d), X = W.map(w => ({ w, ...burn(w, B.kg, B.rest) })), min = sum(W, w => w.min);
   const base = B.rest ? r10(B.rest * DAYF) : null, ex = X.some(x => x.kcal != null) ? sum(X, x => x.kcal) : W.length ? null : 0, need = base ? base + (ex || 0) : null;
-  const target = need ? r10(Math.max(B.rest, need * ({ definir: .9, ganar: 1.08 }[st.bAim] || 1))) : st.kcalGoal || null, src = need ? 'cuerpo' : target ? 'ref' : null;
+  const target = st.gFix && st.kcalGoal ? st.kcalGoal : need ? r10(Math.max(B.rest, need * (F.AIMS[st.bAim]?.k || 1))) : st.kcalGoal || null, src = need ? 'cuerpo' : target ? 'ref' : null;
   const known = T.list.filter(m => m.kcal != null).length, closed = !isToday || T.list.some(m => m.type === 'cena') || (now.min >= 1350 && T.n >= 3), diff = target && T.kcal != null ? T.kcal - target : null, rel = diff == null ? null : diff / target;
   const hard = W.some(w => w.rpe >= 8 || w.strain >= 14 || w.min >= 75), day = db.daily.find(x => x.id === d), ses = db.sessions.find(s => s.date === d && !s.done && s.kind !== 'descanso');
   let state;

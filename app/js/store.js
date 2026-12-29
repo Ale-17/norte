@@ -40,7 +40,7 @@ export const DEFAULTS = {
   hoy: ['pulso', 'plan', 'correo', 'atencion', 'proximo', 'accesos'], hoyV: 0,
   hidden: [], quietFrom: '22:00', quietTo: '08:00', noticeLevel: 'normal', mutedNotices: [],
   aiFin: false, aiHealth: false, aiLimit: 150, aiUse: '', aiCount: 0, budgets: [], stale: 10, restMin: 1, gcal: { on: false, cals: [] },
-  mail: { on: false, area: 'vida' }, aiCal: false, aiMail: false, autoBrief: false, full: false, bakAt: '', setup: false, workFrom: '', workTo: '', workDays: [0, 1, 2, 3, 4], trainAt: '', mealAt: {}, kcalGoal: null, protGoal: null, mBudget: null, budgetLog: [], myCats: []
+  mail: { on: false, area: 'vida' }, aiCal: false, aiMail: false, autoBrief: false, full: false, bakAt: '', setup: false, workFrom: '', workTo: '', workDays: [0, 1, 2, 3, 4], trainAt: '', mealAt: {}, gFix: false, kcalGoal: null, protGoal: null, mBudget: null, budgetLog: [], myCats: []
 };
 export const settings = () => { const s = { ...DEFAULTS, ...(get('meta', 'settings') || {}) }; if (s.hoyV === 3) s.hoy = [...s.hoy.slice(0, 1), 'accesos', ...s.hoy.slice(1)]; else if (s.hoyV !== 4) s.hoy = DEFAULTS.hoy; return s; };   // hoyV 4: añade los accesos y respeta el orden elegido en la 3
 

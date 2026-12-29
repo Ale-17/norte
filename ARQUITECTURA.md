@@ -170,3 +170,8 @@ Norte también funciona fuera de Claude como app instalable. `python construir.p
 - `money.js`: `budget().hoy` es lo que queda por gastar hoy; `cover()` mueve dinero entre categorías solo ese mes. La sección no pide ingresos.
 - `movil_src/google.js`: Gmail y Calendar en solo lectura, con el ID de cliente del usuario (ajuste `gid`). Cada pase dura una hora y no se guarda en la base de datos. Con servidor propio, `/google` guarda allí el permiso duradero, cifrado, y `/google/pase` entrega pases nuevos sin tocar nada (`localStorage` `norte:google`). El correo y los eventos van de Google al móvil, sin pasar por el servidor.
 - Estilos: el bloque 3.1 va al final de `app.css`.
+
+## Objetivo de comida y suscripciones por meses
+
+- `AIMS` (`food.js`) define los objetivos: cada uno ajusta el gasto del día y la proteína por kilo. Comida y Mi día usan la misma cifra, `analyse().target`; con `gFix` manda la que escribe la persona. `macros()` reparte y `ideas()` elige de `MENU` lo que mejor cubre lo que queda.
+- `subMonth()` (`money.js`) da los cobros reales de un mes: los anotados y los previstos. Una suscripción anual cuenta entera en el mes en que se cobra; la media mensual es solo informativa.

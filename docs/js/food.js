@@ -143,7 +143,69 @@ chocolate negro|570|8|40|42|20|g
 chocolate con leche,chocolate|535|7|58|30|25|sx
 churros|380|5|42|21|30|x
 turron,polvorones,polvoron|480|9|50|27|30|s
-palomitas|400|10|60|13|40|`.split('\n').map(l => { const [n, k, p, c, f, g, t] = l.split('|'); return { n: n.split(','), kcal: +k, p: +p, c: +c, f: +f, g: +g, t: [...(t || '')].map(x => TG[x]) }; });
+palomitas|400|10|60|13|40|
+conejo guisado,conejo,conejo al horno|206|30.4|0|8.4|200|p
+chuletas de cordero,chuletilla de cordero,chuletillas|332|21.5|0.4|27.1|150|p
+cordero asado,pierna de cordero,paletilla de cordero|225|26.4|0|12.5|150|p
+costillas de cerdo,costillar,costilla asada|361|20.9|0|30.9|200|p
+alitas de pollo,alitas fritas,alita|321|26.1|2.4|22.2|150|p
+higado de pollo,higaditos,higaditos de pollo|172|25.8|1.1|6.4|120|p
+morcilla,morcillas,morcilla frita|379|14.6|1.3|34.5|60|x
+salami,salame,salamis|407|22.6|1.6|33.7|30|x
+mortadela,mortadelas,chopped de mortadela|311|16.4|3.1|25.4|30|x
+pato asado,magret sin piel,carne de pato|201|23.5|0|11.2|150|p
+trucha,truchas,trucha a la plancha|168|23.8|0|7.4|150|p
+lenguado,gallo a la plancha,lenguados|86|15.2|0|2.4|150|p
+pez espada,emperador,pez espada a la plancha|172|23.5|0|7.9|150|p
+anchoas en aceite,anchoa,anchoas|210|28.9|0|9.7|20|p
+almejas,almeja,berberechos|148|25.6|5.1|2|100|p
+palitos de cangrejo,surimi,palito de surimi|95|7.6|15|0.5|80|x
+salmon ahumado,salmon marinado ahumado,lonchas de salmon ahumado|117|18.3|0|4.3|50|p
+queso de cabra,rulo de cabra,queso de rulo|264|18.5|0|21.1|30|
+queso gouda,gouda,queso edam|356|24.9|2.2|27.4|30|p
+queso parmesano,parmesano,grana padano|392|35.8|3.2|25|15|p
+queso de untar,queso crema,queso philadelphia|350|6.2|5.5|34.4|30|x
+nata para montar,nata,nata liquida para montar|340|2.8|2.8|36.1|30|
+remolacha,remolachas,remolacha cocida|44|1.7|10|0.2|80|v
+puerros,puerro,puerros cocidos|31|0.8|7.6|0.2|120|v
+calabaza,calabaza asada,calabaza cocida|20|0.7|4.9|0.1|150|v
+cebolla,cebollas,cebolla cruda|40|1.1|9.3|0.1|80|v
+alcachofas,alcachofa,alcachofas cocidas|53|2.9|12|0.3|150|v
+habas,habas tiernas,haba|62|4.8|10.1|0.5|150|vi
+edamame,edamames,soja verde|141|12.4|11.1|6.4|100|vpi
+cerezas,cereza,picotas|63|1.1|16|0.2|150|v
+melocoton,melocotones,paraguaya|39|0.9|9.5|0.3|150|v
+ciruelas,ciruela,ciruelas frescas|46|0.7|11.4|0.3|130|v
+higos,higo,brevas|74|0.8|19.2|0.3|100|v
+ciruelas pasas,ciruela pasa,ciruela seca|240|2.2|63.9|0.4|30|v
+pistachos,pistacho,pistachos tostados|569|21.1|27.6|45.8|30|g
+pipas de girasol,pipas,pipas peladas|619|17.2|20.6|56.8|30|g
+pan de centeno,pan centeno,rebanada de centeno|259|8.5|48.3|3.3|40|i
+pan de pita,pita,panes de pita|275|9.1|55.7|1.2|60|
+picos de pan,colines,palitos de pan|412|12|68.4|9.5|25|
+gofre,gofres,waffle|291|7.9|32.9|14.1|75|
+crema de cacao y avellanas,nocilla,nutella|539|5.4|62.4|29.7|20|xs
+leche condensada,leche condensada azucarada,chorro de condensada|321|7.9|54.4|8.7|30|s
+bebida de almendras,leche de almendras,bebida de almendra|15|0.4|1.3|1|250|
+salsa pesto,pesto,salsa de pesto|426|5|6.1|42.4|30|x
+tonica,tonicas,agua tonica|34|0|8.8|0|200|s
+nachos con queso,nachos,plato de nachos|343|4.3|34.9|21.5|150|x
+varitas de merluza,palitos de pescado,varitas de pescado|277|11|21.7|16.2|100|x
+pure de patata,pure de patatas,pure casero de patata|113|1.9|16.8|4.2|250|
+albondigas en salsa,albondiga,albondigas con tomate|215|11.4|6.8|15.7|250|p
+patatas bravas,bravas,racion de bravas|164|1.8|19.5|9.3|200|
+arroz a la cubana,arroz cubana,arroz con tomate y huevo|128|3.5|18.2|4.6|400|
+arroz tres delicias,arroz 3 delicias,arroz frito|154|5.7|19.4|5.7|300|
+ensalada de pasta,ensalada de macarrones,pasta fria con atun|127|5.6|14.9|5.2|300|
+sopa de fideos,sopa de pollo,sopa de ave con fideos|29|2.7|3.4|0.5|300|
+crema de calabaza,pure de calabaza,sopa de calabaza|50|0.9|7.1|2.4|300|v
+pan con tomate,pa amb tomaquet,tostada con tomate y aceite|211|6.1|29.2|8|150|
+tosta de aguacate,pan con aguacate,aguacate con pan|237|5.8|27.5|12.4|135|vg
+batido de platano,batido de platano con leche,licuado de platano|70|2.5|10.6|2.3|370|v
+patatas a lo pobre,patatas panaderas,patata al horno con cebolla|152|1.7|18.7|8.2|200|
+tinto de verano,vino con gaseosa,tintos de verano|63|0.1|6.5|0|300|as
+calimocho,kalimotxo,vino con cola|64|0.1|6.5|0.1|300|as
+cafe bombon,cafe con leche condensada|107|2.6|18|2.9|90|s`.split('\n').map(l => { const [n, k, p, c, f, g, t] = l.split('|'); return { n: n.split(','), kcal: +k, p: +p, c: +c, f: +f, g: +g, t: [...(t || '')].map(x => TG[x]) }; });
 const INDEX = F.flatMap(x => x.n.map(n => [n, x])).sort((a, b) => b[0].length - a[0].length);
 const RE = new Map(INDEX.map(([n]) => [n, new RegExp(`(^|[^a-z0-9])${n}(?![a-z0-9])`)]));
 const W = { un: 1, una: 1, uno: 1, medio: .5, media: .5, dos: 2, tres: 3, cuatro: 4, cinco: 5, seis: 6 };
@@ -151,7 +213,7 @@ const UNIT = [[/^(kg|kilos?)\b/, 1000], [/^(g|gr|grs|gramos?|ml)\b/, 1], [/^(cuc
 const GLUE = INDEX.map(x => x[0]).filter(n => / (con|y) /.test(n));
 
 // El buscador trabaja sin tildes; al mostrar se recuperan.
-const ACC = Object.fromEntries('plátano plátanos brócoli jamón ibérico salmón atún salchichón calabacín espárragos champiñones piña dátil dátiles arándanos maíz sandía melón té café azúcar proteína proteínas turrón polvorón bollería caña cañas lasaña ñoquis cuscús sándwich kéfir española infusión puré energética judías menta búlgara'.split(' ').map(w => [plain(w), w]));
+const ACC = Object.fromEntries('plátano plátanos brócoli jamón ibérico salmón atún salchichón calabacín espárragos champiñones piña dátil dátiles arándanos maíz sandía melón té café azúcar proteína proteínas turrón polvorón bollería caña cañas lasaña ñoquis cuscús sándwich kéfir española infusión puré energética judías menta búlgara hígado melocotón melocotones albóndiga albóndigas tónica tónicas bombón'.split(' ').map(w => [plain(w), w]));
 export const accent = s => s.replace(/[a-z]+/g, w => Object.hasOwn(ACC, w) ? ACC[w] : w);
 const calc = (x, g) => { const k = g / 100; return { kcal: Math.round(x.kcal * k), p: +(x.p * k).toFixed(1), c: +(x.c * k).toFixed(1), f: +(x.f * k).toFixed(1) }; };
 /** Lee «2 huevos, 80 g de avena y un plátano». Lo que no reconoce se devuelve aparte, nunca se rellena. */
@@ -200,10 +262,29 @@ export function usual(meals, type, n = 6) {
 }
 /** Gasto en reposo (Mifflin-St Jeor), o null si falta algún dato. */
 export const resting = ({ sex, kg, cm, age }) => [kg, cm, age].every(v => v > 0) && ['h', 'm'].includes(sex) ? 10 * kg + 6.25 * cm - 5 * age + (sex === 'h' ? 5 : -161) : null;
+/** Objetivos: `k` multiplica el gasto del día y `p` son gramos de proteína por kilo. Cambios suaves a propósito. */
+export const AIMS = { ganar: { n: 'Ganar músculo', icon: 'gym', k: 1.08, p: 1.8 }, definir: { n: 'Perder grasa', icon: 'target', k: .9, p: 2 }, mantener: { n: 'Mantenerme', icon: 'heart', k: 1, p: 1.6 }, rendir: { n: 'Rendir más', icon: 'bolt', k: 1, p: 1.6 } };
 /** Orientación energética. Nunca propone menos que el gasto en reposo ni un recorte mayor del 10 %. */
 export function guide({ sex, kg, cm, age, act, aim }) {
   const rest = resting({ sex, kg, cm, age }); if (!rest) return null;
   const keep = rest * ({ baja: 1.375, media: 1.55, alta: 1.725 }[act] || 1.55), r = v => Math.round(v / 50) * 50;
-  return { rest: r(rest), keep: r(keep), kcal: r(Math.max(rest, keep * ({ definir: .9, ganar: 1.08 }[aim] || 1))), prot: Math.round(kg * 1.8 / 5) * 5 };
+  return { rest: r(rest), keep: r(keep), kcal: r(Math.max(rest, keep * (AIMS[aim]?.k || 1))), prot: Math.round(kg * 1.8 / 5) * 5 };
+}
+/** Reparto del día: la proteína manda, la grasa cubre un mínimo y el resto son hidratos. */
+export function macros(kcal, prot, kg, aim) {
+  if (!(kcal > 0) || !(prot > 0)) return null; const r = v => Math.max(0, Math.round(v / 5) * 5), fat = r(Math.max((kg || 0) * .8, kcal * (aim === 'rendir' ? .25 : .28) / 9)); return { prot, fat, carb: r((kcal - prot * 4 - fat * 9) / 4) };
+}
+
+/* ---------- Ideas para lo que falta ---------- */
+export const MENU = {
+  desayuno: ['Yogur griego, 60 g de avena y un plátano', '3 huevos, tostada integral y aguacate', 'Tostada integral, pavo y una naranja', 'Skyr, frutos rojos y 30 g de nueces', 'Batido de proteínas, plátano y 50 g de avena', 'Pan con tomate, jamón serrano y un kiwi'],
+  comida: ['200 g de pechuga de pollo, arroz y brócoli', 'Lentejas, ensalada y un huevo duro', 'Salmón, patata cocida y ensalada', 'Pasta, atún y tomate', 'Ternera, quinoa y verduras', 'Garbanzos, espinacas y 2 huevos'],
+  cena: ['Merluza, patata cocida y ensalada', 'Tortilla francesa, ensalada y pan integral', '180 g de pavo, boniato y verduras', 'Salmón, espárragos y arroz', 'Tofu, arroz integral y verduras', '200 g de pechuga de pollo y crema de verduras'],
+  snack: ['Skyr y un plátano', 'Batido de proteínas', 'Yogur griego y 30 g de nueces', 'Queso fresco batido y frutos rojos', '30 g de almendras y una manzana', 'Tostada integral y pavo']
+};
+/** Las ideas que mejor cubren lo que queda del día. `left` = {kcal, prot}. */
+export function ideas(type, left, aim, skip = [], n = 3) {
+  if (!(left?.kcal >= 150)) return []; const share = { desayuno: .25, comida: .45, snack: .3, cena: .85 }[type] || .4, wk = Math.max(150, Math.min(900, left.kcal * share)), wp = Math.max(0, Math.min(55, (left.prot || 0) * share)), no = new Set(skip.map(plain));
+  return (MENU[type] || []).filter(t => !no.has(plain(t))).map(t => { const e = estimate(t).items, T = total(e), tags = tagsOf(e); return { text: t, type, ...T, s: Math.abs(T.kcal - wk) / wk + (wp ? Math.max(0, wp - T.prot) / wp : 0) - (aim === 'rendir' ? T.carb / 400 : aim === 'definir' && tags.includes('verdura') ? .15 : 0) }; }).filter(x => x.kcal <= left.kcal * 1.15).sort((a, b) => a.s - b.s).slice(0, n);
 }
 export { readNum };

@@ -63,6 +63,11 @@ export function loose(tx) { const m = new Map(); for (const t of tx) if (t.type 
 /* ================= Suscripciones ================= */
 /** Cobros previstos entre dos fechas, a partir del próximo que indicó el usuario. */
 export const charges = (subs, a, b) => subs.filter(s => !s.off && s.next).flatMap(s => { const o = []; for (let d = s.next, i = 0; d <= b && i < 600; d = nextCharge(s, d), i++) if (d >= a) o.push({ date: d, s }); return o; }).sort((x, y) => x.date < y.date ? -1 : x.date > y.date ? 1 : y.s.amount - x.s.amount);
+/** Cobros de un mes: los ya anotados en Gastos y los que faltan. Lo anual cuenta entero en su mes. */
+export function subMonth(db, m) {
+  const of = new Map(db.subs.map(s => [s.id, s])), done = db.tx.filter(t => t.sub && t.type === 'gasto' && ym(t.date || '') === m).map(t => ({ date: t.date, amount: t.amount, s: of.get(t.sub) || { title: t.title, cat: t.cat, every: 'monthly' }, done: true }));
+  return [...done, ...charges(db.subs, m + '-01', monthEnd(m + '-01')).map(x => ({ ...x, amount: x.s.amount, done: false }))].sort(by(x => x.date));
+}
 /** Servicios habituales: solo nombre, categoría y color. Los precios los pone el usuario. */
 export const SERVICES = [['Netflix', '#c8102e'], ['Spotify', '#1b8a45'], ['Disney+', '#14357e'], ['Prime', '#0f6fb0'], ['Max', '#2a1fae'], ['YouTube', '#d21f1f'], ['DAZN', '#1c1c1c'], ['Movistar', '#0a7fc2', 'Suministros'], ['Claude', '#c8623f'], ['ChatGPT', '#26544a'], ['Google One', '#2d6fe0'], ['iCloud', '#3f8fd8'], ['GitHub', '#24292f', 'Tecnología'], ['Microsoft 365', '#b8431b', 'Tecnología'], ['WHOOP', '#15181b', 'Deporte'], ['Gimnasio', '#d3311a', 'Deporte'], ['Strava', '#d9480f', 'Deporte'], ['PlayStation', '#1f3fa8', 'Ocio'], ['Móvil', '#6a45b8', 'Suministros'], ['Internet', '#0f7f7a', 'Suministros'], ['Seguro', '#4b5c6b', 'Otros'], ['Alquiler', '#7a4a1e', 'Vivienda']];
 const SHADES = ['#2338e0', '#0f7f7a', '#b8431b', '#6a45b8', '#0a6d9e', '#8f2d56', '#4b6b1f', '#4b5c6b'];
