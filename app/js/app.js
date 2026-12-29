@@ -189,14 +189,15 @@ function render() {
   document.body.dataset.v = name; if (S.own) { const f = $('.fh', v); window.claude.tint(f ? getComputedStyle(f).getPropertyValue('--s1').trim() : skyTop()); }
   $('#nav').innerHTML = String(h`${TABS.map(t => t ? h`<a href="#${t[0]}" ${tab === t[0] ? 'aria-current=page' : ''}>${ico(t[2])}${t[1]}</a>` : h`<button class="cap" data-a="capture" aria-label="Apuntar">${ico('plus')}</button>`)}`);
   const on = $('.tabs [aria-current=true]', v), bar = on?.parentElement; if (bar) bar.scrollLeft = on.offsetLeft - (bar.clientWidth - on.offsetWidth) / 2;
-  if (moved) { v.classList.remove('in'); void v.offsetWidth; v.classList.add('in'); clearTimeout(inT); inT = setTimeout(() => v.classList.remove('in'), 1200); route = full; scrollTo(0, scroll[full] && ['hoy', 'agenda', 'objetivos', 'vida', 'tareas', 'proyectos', 'gastos', 'suscripciones', 'deporte', 'comida', 'correo'].includes(full) ? scroll[full] : 0); }
+  if (moved) { if (!route) { v.classList.add('in'); clearTimeout(inT); inT = setTimeout(() => v.classList.remove('in'), 1200); } else v.classList.remove('in'); const top = byTab; byTab = false; route = full; scrollTo(0, !top && scroll[full] && ['hoy', 'agenda', 'objetivos', 'vida', 'tareas', 'proyectos', 'gastos', 'suscripciones', 'deporte', 'comida', 'correo'].includes(full) ? scroll[full] : 0); }
 }
-/** Al entrar en una sección, su tarjeta crece hasta ser la cabecera; al volver, hace el camino contrario. */
-let from = null; document.addEventListener('click', e => { from = e.target.closest('.mods [data-f],.tile[data-f],.scard[data-f],.mcard[data-f]'); }, true);
+/** Cambiar de pantalla es inmediato: el primer fotograma ya está completo. Solo entre «Más» y una sección la tarjeta crece hasta ser la cabecera, y al volver hace el camino contrario. */
+let from = null, byTab = false; document.addEventListener('click', e => { const n = e.target.closest('#nav a'); byTab = !!n; if (n?.getAttribute('href') === '#' + route) scrollTo({ top: 0, behavior: 'smooth' }); from = e.target.closest('.mods [data-f],.tile[data-f],.scard[data-f],.mcard[data-f]'); }, true);
 function travel() {
-  const v = $('#view'), was = route, calm = matchMedia('(prefers-reduced-motion:reduce)').matches; if (!document.startViewTransition || calm || document.visibilityState !== 'visible') return render();
-  const a = from?.isConnected ? from : $('.fh', v), back = !from; from = null; if (a) a.style.viewTransitionName = 'seccion'; let b = null;
-  const t = document.startViewTransition(() => { if (a) a.style.viewTransitionName = ''; render(); v.classList.remove('in'); b = back ? $$('.mods [data-x]', v).find(x => was.startsWith(x.dataset.x)) || $('.fh', v) : $('.fh', v); if (b) b.style.viewTransitionName = 'seccion'; });
+  const v = $('#view'), was = route, a = from?.isConnected ? from : parse()[0] === 'vida' ? $('.fh', v) : null, back = !from; from = null;
+  if (!a || !document.startViewTransition || matchMedia('(prefers-reduced-motion:reduce)').matches || document.visibilityState !== 'visible') return render();
+  a.style.viewTransitionName = 'seccion'; let b = null;
+  const t = document.startViewTransition(() => { a.style.viewTransitionName = ''; render(); b = back ? $$('.mods [data-x]', v).find(x => was.startsWith(x.dataset.x)) : $('.fh', v); if (b) b.style.viewTransitionName = 'seccion'; });
   t.ready.catch(() => {}); t.finished.catch(() => {}).finally(() => { if (b) b.style.viewTransitionName = ''; });
 }
 addEventListener('hashchange', () => { if (sheetOpen()) closeAll(); document.activeElement?.blur?.(); travel(); });
