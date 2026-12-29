@@ -10,6 +10,7 @@ import { V, MODS, syncBar, captureState, rerender } from './views-main.js';
 import './views-life.js';
 import { calcDraw } from './views-home.js';
 import './views-order.js';
+import './views-parcel.js';
 import './views-work.js';
 import './views-trip.js';
 import './views-week.js';

@@ -106,6 +106,6 @@ const G6 = context(D6(), { ...S5, stale: 10, gcal: { on: true } }, { date: R, ti
 (await import('./v2.js')).run(eq, near, DB, gi);
 await (await import('./v3.js')).run(eq);
 await (await import('./v4.js')).run(eq);
-(await import('./v5.js')).run(eq, DB); (await import('./v6.js')).run(eq, DB);  await (await import('./v7.js')).run(eq); await (await import('./v8.js')).run(eq); (await import('./v9.js')).run(eq); (await import('./v10.js')).run(eq, DB); await (await import('./v11.js')).run(eq); (await import('./v12.js')).run(eq, DB); (await import('./v13.js')).run(eq, DB); (await import('./v14.js')).run(eq, DB); (await import('./v15.js')).run(eq, DB); (await import('./v16.js')).run(eq, DB);
+(await import('./v5.js')).run(eq, DB); (await import('./v6.js')).run(eq, DB);  await (await import('./v7.js')).run(eq); await (await import('./v8.js')).run(eq); (await import('./v9.js')).run(eq); (await import('./v10.js')).run(eq, DB); await (await import('./v11.js')).run(eq); (await import('./v12.js')).run(eq, DB); (await import('./v13.js')).run(eq, DB); (await import('./v14.js')).run(eq, DB); (await import('./v15.js')).run(eq, DB); (await import('./v16.js')).run(eq, DB); (await import('./v17.js')).run(eq);
 document.getElementById('o').textContent =`${out.length} pruebas, ${bad} fallos\n\n` + out.join('\n'); document.title = `${bad} fallos de ${out.length}`;
 </script>

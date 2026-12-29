@@ -44,8 +44,10 @@ async function call(input) {
   const p = r?.payload ?? r?.structuredContent; return (typeof p === 'string' ? JSON.parse(p) : p) || {};
 }
 /** Avisos de suscripciones de los últimos meses. Una búsqueda aparte, solo cuando el usuario la pide. */
-export async function receipts() {
-  const out = []; let t = ''; const ask = { query: 'newer_than:100d {suscripción suscripcion subscription membership membresía renovará renews} -category:promotions -category:social', pageSize: 40, view: 'THREAD_VIEW_SUMMARY' };
+export const receipts = () => search('newer_than:100d {suscripción suscripcion subscription membership membresía renovará renews} -category:promotions -category:social');
+/** Búsqueda aparte, nunca en segundo plano. El resultado se queda en memoria. */
+export async function search(query) {
+  const out = []; let t = ''; const ask = { query, pageSize: 40, view: 'THREAD_VIEW_SUMMARY' };
   for (let i = 0; i < 3; i++) { const p = await call(t ? { ...ask, pageToken: t } : ask); if (Array.isArray(p.threads)) out.push(...p.threads); if (!(t = p.nextPageToken)) break; }
   return out.map(normalise).filter(Boolean);
 }
@@ -62,7 +64,7 @@ export function refresh(force) {
 }
 /** Primera conexión: pide permiso y solo se activa si Google responde. */
 export async function connect(area) { gen++; busy = null; state.at = 0; await refresh(true); if (state.status !== 'ok') return false; was = true; S.setSettings({ mail: { on: true, area } }); return true; }
-export function disconnect() { gen++; list = []; busy = null; was = false; Object.assign(state, { status: 'off', code: '', at: 0, more: false, omitted: 0 }); S.setSettings({ mail: { on: false, area: conf().area }, aiMail: false }); S.del('meta', 'mail'); }
+export function disconnect() { gen++; list = []; busy = null; was = false; Object.assign(state, { status: 'off', code: '', at: 0, more: false, omitted: 0 }); S.setSettings({ mail: { on: false, area: conf().area }, aiMail: false }); S.del('meta', 'mail'); S.del('meta', 'parcel'); }
 export function explain(c = state.code) {
   if (S.own) return { needs_reauth: 'Toca «Actualizar» para leer tu correo.', not_granted: 'Falta marcar el permiso de Gmail en la ventana de Google.', api_off: 'Falta activar la API de Gmail en tu proyecto de Google.', rate_limited: 'Demasiadas consultas seguidas. Prueba en unos minutos.' }[c] || 'Gmail no responde.';
   switch (c) {

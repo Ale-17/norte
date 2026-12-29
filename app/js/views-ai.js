@@ -43,7 +43,7 @@ act.mcon = then => {
   if (S.sync.mode === 'local') return toast('Gmail solo funciona con Norte abierto dentro de Claude'); let a = 'vida';
   const el = sheet('Conectar Gmail', h`<p class="lead">Solo lectura.</p><div class="field"><label>Esta cuenta es</label><div class="seg">${[['vida', 'Personal'], ['trabajo', 'Trabajo']].map(([k, n]) => h`<button data-a="marea" data-x="${k}" role="radio" aria-checked="${k === a}">${n}</button>`)}</div></div>`, { cls: 'small', foot: btn('Conectar', 'mgo', '', 'hot') });
   act.marea = k => { a = k; $$('[data-a=marea]', el).forEach(b => b.setAttribute('aria-checked', b.dataset.x === k)); };
-  act.mgo = async (x, b) => { b.disabled = true; b.textContent = 'Leyendo…'; const ok = await M.connect(a); closeSheet(true); if (!ok) return sheet('No se pudo conectar', h`<p class="lead">${M.explain()}</p>`, { cls: 'small', foot: btn('Entendido', 'close') }); toast('Gmail conectado'); then === 'subs' ? act.submail() : go('correo'); };
+  act.mgo = async (x, b) => { b.disabled = true; b.textContent = 'Leyendo…'; const ok = await M.connect(a); closeSheet(true); if (!ok) return sheet('No se pudo conectar', h`<p class="lead">${M.explain()}</p>`, { cls: 'small', foot: btn('Entendido', 'close') }); toast('Gmail conectado'); then === 'subs' ? act.submail() : go(then === 'pedidos' || String(then).startsWith('viaje-') ? then : 'correo'); };
 };
 if (S.own) act.mcon = () => act.gauth('mail');
 act.mref = async () => { if (S.own && !window.claude.google.on()) return act.gauth(); toast('Leyendo Gmail…'); await M.refresh(); toast(M.warning() || 'Correo actualizado'); };

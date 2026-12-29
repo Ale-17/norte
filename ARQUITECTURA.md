@@ -240,3 +240,10 @@ Norte también funciona fuera de Claude como app instalable. `python construir.p
 - **Descanso cambiado:** el motivo (`why`) es opcional, se guarda con la nota del día y no puntúa.
 - **Buscar** solo enseña gastos, nunca aportaciones ni ingresos antiguos.
 - **Conservación:** Ajustes dice si el móvil protege los datos cuando falta espacio y deja pedirlo.
+
+## Pedidos y reservas desde el correo
+
+- `parcel.js`: reglas puras sobre remitente, asunto y extracto. No se lee el cuerpo ni se usa IA. Las fechas relativas se cuentan desde el día del mensaje. Un importe solo vale si es el único o lleva «total» delante. Una fecha límite de cancelación o devolución nunca es la de entrega o entrada.
+- `views-parcel.js`: la búsqueda se lanza a mano desde Pedidos o desde un viaje y el resultado vive en memoria. Solo se guarda lo aceptado, con el identificador del correo (`mail`) para no repetirlo. Lo descartado va a `meta/parcel` y se borra al desconectar Gmail.
+- **Dudoso** (sin estado, sin fecha o sin confirmar) no se puede añadir de un toque: hay que revisarlo en el formulario.
+- Un pedido que ya existe se actualiza por número o por correo. El estado nunca retrocede y lo cerrado no se reabre. Si se parece a uno sin número, se pregunta.
