@@ -38,12 +38,12 @@ const adv = { adv: 1 };
 export const ENT = {
   task: { col: 'tasks', one: 'tarea', art: 'la', icon: 'check', fields: [
     ['title', 'Qué hay que hacer', 'text', { req: 1, big: 1 }],
-    ['due', 'Fecha', 'date'], ['prio', 'Prioridad', 'seg', { opts: PRIO, num: 1 }],
+    ['due', 'Fecha', 'date'], ['time', 'Hora', 'time'], ['prio', 'Prioridad', 'seg', { opts: PRIO, num: 1 }],
     ['area', 'Área', 'chips', { opts: AREAS }],
     ['project', 'Proyecto', 'ref', { col: 'projects' }], ['goal', 'Meta', 'ref', { col: 'goals' }],
     ['checklist', 'Pasos', 'list'],
     ['status', 'Estado', 'seg', { opts: STATUS, ...adv }], ['blocked', 'Qué la bloquea', 'text', adv], ['wait', 'Espero respuesta de', 'text', adv], ['review', 'Volver a mirarlo', 'date', adv],
-    ['time', 'Hora', 'time', adv], ['dur', 'Duración (min)', 'num', adv], ['repeat', 'Repetición', 'select', { opts: REPEAT, ...adv }],
+    ['dur', 'Duración (min)', 'num', adv], ['repeat', 'Repetición', 'select', { opts: REPEAT, ...adv }],
     ['trip', 'Viaje o evento', 'ref', { col: 'trips', ...adv }], ['notes', 'Notas', 'area', adv],
     ['conf', 'Confidencial: no se comparte con la IA', 'check', adv]] },
   event: { col: 'events', one: 'evento', art: 'el', icon: 'cal', fields: [
@@ -54,17 +54,17 @@ export const ENT = {
     ['notes', 'Notas', 'area', adv], ['conf', 'Confidencial: no se comparte con la IA', 'check', adv]] },
   goal: { col: 'goals', one: 'meta', art: 'la', icon: 'target', fields: [
     ['title', 'Qué quieres conseguir', 'text', { req: 1, big: 1 }], ['level', 'Plazo', 'seg', { opts: LEVELS, req: 1 }], ['area', 'Área', 'chips', { opts: AREAS }],
-    ['why', 'Por qué te importa', 'area'], ['due', 'Fecha objetivo', 'date'],
+    ['due', 'Fecha objetivo', 'date'],
     ['mode', 'Cómo se mide', 'chips', { opts: { hitos: 'Por hitos', num: 'Con un número', tareas: 'Por tareas asociadas', auto: 'Con datos de la app' } }],
     ['auto', 'Dato de la app', 'select', { opts: { '': 'Elige un dato', ...Object.fromEntries(Object.entries(AUTO).filter(([k]) => !['patrimonio', 'liquidez', 'aportado'].includes(k)).map(([k, v]) => [k, v[0]])) }, when: ['mode', 'auto'] }],
     ['start', 'Valor inicial', 'num', { when: ['mode', 'num', 'auto'] }], ['current', 'Valor actual', 'num', { when: ['mode', 'num'] }],
     ['target', 'Valor objetivo', 'num', { when: ['mode', 'num', 'auto'] }], ['unit', 'Unidad', 'text', { when: ['mode', 'num'], ph: 'kg, €, horas…' }],
     ['milestones', 'Hitos', 'list'],
-    ['parent', 'Contribuye a', 'ref', { col: 'goals', ...adv }], ['status', 'Estado', 'seg', { opts: GSTATUS, ...adv }], ['notes', 'Notas', 'area', adv]] },
+    ['why', 'Por qué te importa', 'area', adv], ['parent', 'Contribuye a', 'ref', { col: 'goals', ...adv }], ['status', 'Estado', 'seg', { opts: GSTATUS, ...adv }], ['notes', 'Notas', 'area', adv]] },
   project: { col: 'projects', one: 'proyecto', art: 'el', icon: 'folder', fields: [
-    ['title', 'Nombre', 'text', { req: 1, big: 1 }], ['desc', 'Descripción', 'area'], ['status', 'Estado', 'chips', { opts: PSTATUS }],
-    ['next', 'Próximo paso', 'text'], ['area', 'Ámbito', 'seg', { opts: { proyectos: 'Personal', trabajo: 'Trabajo' } }],
-    ['prio', 'Prioridad', 'seg', { opts: PRIO, num: 1 }], ['due', 'Fecha objetivo', 'date'],
+    ['title', 'Nombre', 'text', { req: 1, big: 1 }], ['next', 'Próximo paso', 'text'], ['due', 'Fecha objetivo', 'date'], ['status', 'Estado', 'chips', { opts: PSTATUS }],
+    ['area', 'Ámbito', 'seg', { opts: { proyectos: 'Personal', trabajo: 'Trabajo' } }],
+    ['prio', 'Prioridad', 'seg', { opts: PRIO, num: 1 }], ['desc', 'Descripción', 'area', adv],
     ['aim', 'Objetivo del proyecto', 'area', adv], ['budget', 'Presupuesto (€)', 'money', adv], ['goal', 'Meta asociada', 'ref', { col: 'goals', ...adv }],
     ['blocked', 'Bloqueos', 'text', adv], ['deps', 'Dependencias', 'text', adv], ['notes', 'Notas', 'area', adv],
     ['remind', 'Avisar aunque esté en pausa', 'check', adv], ['conf', 'Confidencial: no se comparte con la IA', 'check', adv]] },
@@ -105,7 +105,7 @@ export const ENT = {
     ['nego', 'Margen de negociación', 'text', adv], ['notes', 'Notas', 'area', adv]] },
   trip: { col: 'trips', one: 'viaje o evento', art: 'el', icon: 'plane', fields: [
     ['title', 'Nombre', 'text', { req: 1, big: 1 }], ['kind', 'Tipo', 'seg', { opts: { viaje: 'Viaje', competicion: 'Competición', evento: 'Evento' } }], ['dest', 'Destino o lugar', 'text'],
-    ['from', 'Empieza', 'date'], ['to', 'Termina', 'date'], ['budget', 'Presupuesto (€)', 'money'], ['tz', 'Hora local de allí', 'select', { opts: ZONES }], ['notes', 'Notas', 'area', adv]] },
+    ['from', 'Empieza', 'date'], ['to', 'Termina', 'date'], ['budget', 'Presupuesto (€)', 'money'], ['tz', 'Hora local de allí', 'select', { opts: ZONES, ...adv }], ['notes', 'Notas', 'area', adv]] },
   wish: { col: 'wishes', one: 'plan pendiente', art: 'el', icon: 'star', fields: [
     ['title', 'Nombre', 'text', { req: 1, big: 1 }], ['kind', 'Tipo', 'seg', { opts: WISHK }], ['place', 'Dónde', 'text'], ['url', 'Enlace', 'url'], ['notes', 'Notas', 'area'],
     ['done', 'Ya lo he hecho', 'check', adv], ['doneAt', 'Cuándo', 'date', adv]] },
@@ -114,7 +114,7 @@ export const ENT = {
     ['budget', 'Presupuesto (€)', 'money'], ['cost', 'Coste real (€)', 'money'], ['eta', 'Entrega prevista', 'date'], ['url', 'Enlace', 'url', adv], ['notes', 'Notas', 'area', adv]] },
   order: { col: 'orders', one: 'pedido', art: 'el', icon: 'box', fields: [
     ['title', 'Qué has pedido', 'text', { req: 1, big: 1 }], ['shop', 'Tienda', 'text'], ['amount', 'Importe (€)', 'money'], ['date', 'Pedido el', 'date'],
-    ['eta', 'Entrega prevista', 'date'], ['need', 'Me hace falta para', 'date'], ['status', 'Estado', 'chips', { opts: ORDERS }], ['gift', 'Es un regalo', 'ref', { col: 'gifts' }],
+    ['eta', 'Entrega prevista', 'date'], ['status', 'Estado', 'chips', { opts: ORDERS }], ['need', 'Me hace falta para', 'date', adv], ['gift', 'Es un regalo', 'ref', { col: 'gifts', ...adv }],
     ['url', 'Enlace de seguimiento', 'url', adv], ['num', 'Número de pedido', 'text', adv], ['back', 'Devolver antes de', 'date', adv], ['trip', 'Viaje o evento', 'ref', { col: 'trips', ...adv }], ['project', 'Proyecto', 'ref', { col: 'projects', ...adv }], ['notes', 'Notas', 'area', adv]] },
   cert: { col: 'certs', one: 'preparación', art: 'la', icon: 'work', fields: [
     ['title', 'Nombre', 'text', { req: 1, big: 1 }], ['field', 'Área', 'pick', { from: 'fields' }], ['issuer', 'Entidad', 'text'], ['status', 'Estado', 'seg', { opts: CERTS }], ['exam', 'Fecha de examen', 'date'], ['next', 'Siguiente paso', 'text'], ['topics', 'Temario', 'list'],

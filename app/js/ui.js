@@ -3,6 +3,7 @@ import { FIELDS } from './path.js';
 import { h, Safe, ico, esc, today, addDays, weekStart, readNum, num, shortDate, relDate, cap, by, toMin, plain, safeUrl } from './util.js';
 import { ENT, CATS, INCATS } from './schema.js';
 import * as S from './store.js';
+import { land } from './land.js';
 import { exNames } from './logic.js';
 
 /** Categorías de gasto: las de siempre y las que añada el usuario. */
@@ -36,7 +37,7 @@ const stack = [];
 export const sheetOpen = () => stack.length;
 export function sheet(title, body, o = {}) {
   const el = document.createElement('div'); el.className = 'layer ' + (o.cls || '');
-  el.innerHTML = String(h`<div class="scrim" data-a="close"></div><section class="sheet" role="dialog" aria-modal="true" aria-label="${title || 'Panel'}"><header>
+  el.innerHTML = String(h`<div class="scrim" data-a="close"></div><section class="sheet" ${o.sec && new Safe(`data-sec="${o.sec}" data-f="${o.sec}"`)} role="dialog" aria-modal="true" aria-label="${title || 'Panel'}"><header>
     <h2>${title}</h2><button class="ib" data-a="close" aria-label="Cerrar">${ico('x')}</button></header><div class="sbody">${body}</div>${o.foot && h`<footer>${o.foot}</footer>`}</section>`);
   $('#sheets').append(el); document.body.classList.add('lock');
   const it = { el, o, back: document.activeElement }; stack.push(it);
@@ -63,6 +64,15 @@ export const ask = (title, text, yes, fn, danger) => {
 
 /* ---------- Formularios generados desde el esquema ---------- */
 const PICK = { fields: FIELDS };
+/** Color y paisaje de cada formulario: los de su sección. */
+const FSEC = { task: 'tareas', event: 'agenda', goal: 'metas', project: 'proyectos', routine: 'entrenos', session: 'entrenos', workout: 'entrenos', meal: 'comida', daily: 'dia', tx: 'gastos', account: 'zona', sub: 'subs', home: 'casa', trip: 'viaje', wish: 'planes', gift: 'personas', order: 'pedidos', cert: 'carrera', win: 'carrera', memory: 'ias' };
+const ROWT = ['text', 'url', 'num', 'money', 'date', 'time', 'select', 'cat', 'ref', 'check'];
+const FICO = { date: 'cal', time: 'timer', money: 'money', url: 'link', ref: 'link', check: 'check', num: 'edit', select: 'list', cat: 'grid', text: 'edit' };
+const KICO = { project: 'folder', goal: 'target', parent: 'target', trip: 'plane', gift: 'gift', routine: 'gym', place: 'pin', dest: 'pin', city: 'pin', zone: 'pin', shop: 'cart', repeat: 'loop', dur: 'timer', min: 'timer', km: 'run', who: 'heart', tz: 'cloud', conf: 'lock', blocked: 'lock', wait: 'timer', review: 'search', important: 'bell', remind: 'bell', next: 'next', eta: 'box', need: 'bell', back: 'loop', exam: 'target', kcal: 'bolt', weight: 'heart', sleep: 'moon', off: 'x', auto: 'loop', rooms: 'home', m2: 'home', rpe: 'bolt', extra: 'star', fixed: 'pin', issuer: 'bank', done: 'check', liquid: 'money' };
+const OICO = { trabajo: 'work', cuerpo: 'gym', dinero: 'money', proyectos: 'folder', vida: 'heart', crecer: 'book', evento: 'cal', cita: 'heart', competicion: 'run', plan: 'star', cumple: 'cake', fecha: 'bell', fuerza: 'gym', carrera: 'run', hibrido: 'bolt', core: 'heart', descanso: 'moon', otro: 'dots', pedido: 'box', camino: 'bus', recibido: 'check', devuelto: 'loop', cancelado: 'x', hitos: 'list', num: 'up', tareas: 'check', auto: 'spark' };
+const isRow = f => ROWT.includes(f[2]) && !f[3]?.big;
+/** Atajos de fecha: hoy, mañana y el siguiente día señalado. */
+const quickDays = k => { const t = today(); return F.kind === 'task' && k === 'due' ? [['Hoy', t], ['Mañana', addDays(t, 1)], ['Lunes', addDays(weekStart(t), 7)]] : F.kind === 'event' && k === 'date' ? [['Hoy', t], ['Mañana', addDays(t, 1)], ['Sábado', addDays(weekStart(t), addDays(weekStart(t), 5) > addDays(t, 1) ? 5 : 12)]] : null; };
 let F = null;                              // formulario activo
 export const formState = () => F && { kind: F.kind, id: F.id, v: F.v, more: F.more };
 const refName = d => d.title || d.text || d.id;
@@ -70,22 +80,22 @@ const openRef = (col, d, cur) => d.id === cur || !(['done', 'terminado', 'conseg
 
 function control(f) {
   const [k, label, type, x = {}] = f, v = F.v[k], id = 'f-' + k;
-  const inp = (t, extra = '') => h`<input id="${id}" data-k="${k}" type="${t}" value="${v ?? ''}" placeholder="${x.ph || ''}" ${new Safe(extra)}>`;
+  const inp = (t, extra = '') => h`<input id="${id}" data-k="${k}" type="${t}" value="${v ?? ''}" placeholder="${x.ph || (t === 'text' || t === 'url' ? 'Añadir' : '')}" ${new Safe(extra)}>`, when = t => h`<span class="dv"><input id="${id}" data-k="${k}" type="${t}" value="${v ?? ''}" class="${!v && 'none'}"></span>`;
   switch (type) {
     case 'text': return x.big ? h`<input id="${id}" class="big" data-k="${k}" type="text" value="${v ?? ''}" placeholder="${x.ph || label}" aria-label="${label}" autocomplete="off">` : inp('text', 'autocomplete="off"');
     case 'url': return inp('url', 'inputmode="url" autocomplete="off"');
     case 'area': return h`<textarea id="${id}" data-k="${k}" rows="3" placeholder="${x.ph || ''}">${v ?? ''}</textarea>`;
-    case 'num': case 'money': return h`<input id="${id}" class="${x.big ? 'big amount' : ''}" data-k="${k}" type="text" inputmode="decimal" autocomplete="off" value="${v == null ? '' : String(v).replace('.', ',')}" placeholder="${x.ph || (type === 'money' ? '0,00' : '')}" aria-label="${label}">`;
-    case 'date': return h`<div class="dater">${inp('date')}${k === 'due' && F.kind === 'task' && h`<button type="button" class="chip" data-a="fset" data-x="${k}|${today()}">Hoy</button><button type="button" class="chip" data-a="fset" data-x="${k}|${addDays(today(), 1)}">Mañana</button><button type="button" class="chip" data-a="fset" data-x="${k}|${addDays(weekStart(today()), 7)}">Lunes</button>`}</div>`;
-    case 'time': return inp('time');
+    case 'num': case 'money': return h`<input id="${id}" class="${x.big ? 'big amount' : ''}" data-k="${k}" type="text" inputmode="decimal" autocomplete="off" value="${v == null ? '' : String(typeof v === 'number' ? Math.round(v * 100) / 100 : v).replace('.', ',')}" placeholder="${x.ph || (type === 'money' ? '0,00' : 'Añadir')}" aria-label="${label}">`;
+    case 'date': { const Q = quickDays(k); return h`${when('date')}${Q && h`<div class="qd">${Q.map(([n, d]) => h`<button type="button" data-a="fset" data-x="${k}|${d}" aria-pressed="${v === d}">${n}</button>`)}</div>`}`; }
+    case 'time': return when('time');
     case 'select': return h`<select id="${id}" data-k="${k}">${Object.entries(x.opts).map(([a, b]) => h`<option value="${a}" ${String(v ?? '') === a && new Safe('selected')}>${b}</option>`)}</select>`;
     case 'cat': { const L = F.v.type === 'ingreso' ? INCATS : allCats(); return h`<select id="${id}" data-k="${k}"><option value="">Sin categoría</option>${(v && !L.includes(v) ? [v, ...L] : L).map(c => h`<option ${v === c && new Safe('selected')}>${c}</option>`)}</select>`; }
-    case 'ref': { const L = S.all(x.col).filter(d => openRef(x.col, d, v) && d.id !== F.id).sort(by(refName)); return h`<select id="${id}" data-k="${k}"><option value="">Ninguno</option>${L.map(d => h`<option value="${d.id}" ${v === d.id && new Safe('selected')}>${refName(d)}</option>`)}</select>`; }
+    case 'ref': { const L = S.all(x.col).filter(d => openRef(x.col, d, v) && d.id !== F.id).sort(by(refName)); return h`<select id="${id}" data-k="${k}" class="${!v && 'none'}"><option value="">Ninguno</option>${L.map(d => h`<option value="${d.id}" ${v === d.id && new Safe('selected')}>${refName(d)}</option>`)}</select>`; }
     case 'pick': { const O = S.settings()[x.from] || PICK[x.from] || []; return h`<div class="chips" role="radiogroup" aria-label="${label}">${(v && !O.includes(v) ? [v, ...O] : O).map(a => h`<button type="button" role="radio" aria-checked="${v === a}" data-a="fset" data-x="${k}|${a}">${a}</button>`)}</div>`; }
-    case 'seg': case 'chips': return h`<div class="${type}" role="radiogroup" aria-label="${label}">${Object.entries(x.opts).map(([a, b]) => h`<button type="button" role="radio" aria-checked="${String(v ?? '') === a}" data-a="fset" data-x="${k}|${a}">${b}</button>`)}</div>`;
+    case 'seg': case 'chips': return h`<div class="${type}" role="radiogroup" aria-label="${label}">${Object.entries(x.opts).map(([a, b]) => h`<button type="button" role="radio" aria-checked="${String(v ?? '') === a}" data-a="fset" data-x="${k}|${a}">${type === 'chips' && OICO[a] && Object.keys(x.opts).every(o => OICO[o]) && ico(OICO[a])}${b}</button>`)}</div>`;
     case 'multi': return h`<div class="chips" role="group" aria-label="${label}">${Object.entries(x.opts).map(([a, b]) => h`<button type="button" role="checkbox" aria-checked="${(v || []).includes(a)}" data-a="fmulti" data-x="${k}|${a}">${b}</button>`)}</div>`;
     case 'scale': return h`<div class="seg" role="radiogroup" aria-label="${label}">${[1, 2, 3, 4, 5].map(n => h`<button type="button" role="radio" aria-checked="${v === n}" data-a="fset" data-x="${k}|${n}">${n}</button>`)}</div>`;
-    case 'check': return h`<label class="switch"><input type="checkbox" id="${id}" data-k="${k}" ${v && new Safe('checked')}><i></i><span>${label}</span></label>`;
+    case 'check': return h`<label class="switch"><input type="checkbox" id="${id}" data-k="${k}" ${v && new Safe('checked')}><i></i><span>${label}</span>${ico(KICO[k] || 'check')}</label>`;
     case 'list': return h`<div class="flist">${(v || []).map((it, i) => h`<div><button type="button" class="tick ${it.d && 'on'}" data-a="fltick" data-x="${k}|${i}" aria-label="Marcar" aria-pressed="${!!it.d}">${ico('check')}</button><input value="${it.t}" data-li="${k}|${i}" id="f-${k}-${i}" aria-label="${label} ${i + 1}"><button type="button" class="ib" data-a="fldel" data-x="${k}|${i}" aria-label="Quitar">${ico('x')}</button></div>`)}
       <div class="addrow">${ico('plus')}<input id="f-${k}-new" data-lnew="${k}" placeholder="Añadir" enterkeyhint="next" aria-label="Añadir a ${label}"></div></div>`;
     case 'exlist': return h`<datalist id="exs">${exNames({ workouts: S.all('workouts'), routines: S.all('routines') }).map(n => h`<option value="${n}">`)}</datalist>
@@ -97,10 +107,13 @@ function control(f) {
 }
 const visible = f => { const w = f[3]?.when; return !w || w.slice(1).includes(F.v[w[0]]); };
 const fieldHtml = f => {
-  const [k, label, type, x = {}] = f;
+  const [k, label, type, x = {}] = f, r = isRow(f);
+  if (r) return h`<div class="field fr t-${type}" data-f="${k}" ${(!visible(f) || type === 'ref' && !F.v[k] && !S.all(x.col).some(d => openRef(x.col, d) && d.id !== F.id)) && new Safe('hidden')}>${type !== 'check' && h`<label for="f-${k}">${ico(k === 'next' && type === 'date' ? 'cal' : KICO[k] || FICO[type])}<span>${label}</span></label>`}${control(f)}<p class="err" id="e-${k}" hidden></p></div>`;
   return h`<div class="field t-${type}" data-f="${k}" ${!visible(f) && new Safe('hidden')}>${!x.big && type !== 'check' && h`<label for="f-${k}">${label}</label>`}${control(f)}<p class="err" id="e-${k}" hidden></p></div>`;
 };
-function redraw(k) { const f = F.fields.find(f => f[0] === k), el = $(`[data-f="${k}"]`, F.el); if (el) el.outerHTML = String(fieldHtml(f)); }
+function redraw(k) { const f = F.fields.find(f => f[0] === k), el = $(`[data-f="${k}"]`, F.el); if (el) { const at = $('.chips', el)?.scrollLeft; el.outerHTML = String(fieldHtml(f)); const c = at && $(`[data-f="${k}"] .chips`, F.el); if (c) c.scrollLeft = at; } }
+/** Los datos sueltos seguidos comparten tarjeta. */
+const grouped = L => { const o = []; for (const f of L) { const r = isRow(f); if (r && o.at(-1)?.r) o.at(-1).l.push(f); else o.push({ r, l: [f] }); } return o.map(g => g.r ? h`<div class="fg">${g.l.map(fieldHtml)}</div>` : g.l.map(fieldHtml)); };
 
 /** Abre el formulario de una entidad. onSave recibe los valores ya validados. */
 export function openForm(kind, id, defaults = {}, o = {}) {
@@ -108,13 +121,15 @@ export function openForm(kind, id, defaults = {}, o = {}) {
   F = { kind, id, v: structuredClone({ ...defaults, ...(doc || {}), ...(o.v || {}) }), fields: e.fields.filter(f => !(o.omit || []).includes(f[0])), dirty: !!o.v, more: !!o.more, o };
   const adv = F.fields.filter(f => f[3]?.adv), main = F.fields.filter(f => !f[3]?.adv);
   const open = F.more || (doc && adv.some(f => doc[f[0]] && !['status'].includes(f[0])));
-  const mine = F;
-  F.el = sheet(o.title || (doc ? `Editar ${e.one}` : `${e.art === 'la' ? 'Nueva' : 'Nuevo'} ${e.one}`), h`<form id="form" novalidate>${main.map(fieldHtml)}
-    ${adv.length > 0 && h`<details class="more" ${open && new Safe('open')}><summary>Más detalles</summary>${adv.map(fieldHtml)}</details>`}<button type="submit" hidden></button></form>`, {
+  const mine = F, sc = FSEC[kind], top = main[0]?.[3]?.big ? main.shift() : null;
+  F.el = sheet(o.title || (doc ? `Editar ${e.one}` : `${e.art === 'la' ? 'Nueva' : 'Nuevo'} ${e.one}`), h`<form id="form" novalidate>${top && h`<div class="fsc">${land(sc)}${fieldHtml(top)}</div>`}${grouped(main)}
+    ${adv.length > 0 && h`<details class="more" ${open && new Safe('open')}><summary>${ico('plus')}Más detalles</summary>${grouped(adv)}</details>`}<button type="submit" hidden></button></form>`, {
     foot: h`${doc && !o.noDelete && h`<button class="ib bad" data-a="fdelete" aria-label="Eliminar ${e.one}">${ico('trash')}</button>`}${o.extra}<button class="btn wide" data-a="fsave">${o.save || 'Guardar'}</button>`,
+    cls: 'fsx', sec: sc,
     focus: doc || window.matchMedia('(pointer:coarse)').matches && !o.kb ? null : '#form input',
     onClose: () => { if (mine.dirty) { const s = { ...mine }; toast('Cambios sin guardar', 'Recuperar', () => openForm(s.kind, s.id, {}, { ...s.o, v: s.v })); } F = null; }
   });
+  $$('.t-chips .chips', F.el).forEach(c => { const b = $('[aria-checked=true]', c); if (b) c.scrollLeft = b.offsetLeft - c.offsetLeft - 60; });
   $('#form', F.el).onsubmit = ev => { ev.preventDefault(); act.fsave(); };
 }
 const setV = (k, raw) => {
@@ -134,7 +149,7 @@ act.exdel = i => { F.v.ex.splice(i, 1); F.dirty = true; redraw('ex'); };
 const addLi = el => { const t = el.value.trim(), k = el.dataset.lnew; if (!t) return false; (F.v[k] ||= []).push({ t, d: false }); F.dirty = true; redraw(k); return k; };
 document.addEventListener('input', e => {
   const t = e.target; if (!F || !F.el.contains(t)) return;
-  if (t.dataset.k) { F.v[t.dataset.k] = t.type === 'checkbox' ? t.checked : t.value; F.dirty = true; $('#e-' + t.dataset.k, F.el).hidden = true; }
+  if (t.dataset.k) { F.v[t.dataset.k] = t.type === 'checkbox' ? t.checked : t.value; F.dirty = true; if (['date', 'time'].includes(t.type) || t.tagName === 'SELECT') t.classList.toggle('none', !t.value); if (quickDays(t.dataset.k)) $$('.qd button', t.closest('.field')).forEach(b => b.setAttribute('aria-pressed', b.dataset.x.endsWith('|' + t.value))); $('#e-' + t.dataset.k, F.el).hidden = true; }
   if (t.dataset.li) { const [k, i] = t.dataset.li.split('|'); F.v[k][i].t = t.value; F.dirty = true; }
   if (t.dataset.ex) { const [i, q] = t.dataset.ex.split('|'); F.v.ex[i][q] = t.value; F.dirty = true; }
 });

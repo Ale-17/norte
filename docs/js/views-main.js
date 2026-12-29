@@ -1,6 +1,6 @@
 // Agenda, captura, tareas, objetivos, proyectos y el menú Más.
 import { h, ico, today, addDays, addMonths, diffDays, dow, weekStart, monthEnd, ym, stamp, longDate, shortDate, relDate, inDays, monthName, DAY1, toMin, toTime, eur, num, plural, cap, by, plain, esc, uid } from './util.js';
-import { AREAS, LEVELS, PSTATUS, AUTO, EVTYPE } from './schema.js';
+import { ENT, AREAS, LEVELS, PSTATUS, AUTO, EVTYPE } from './schema.js';
 import * as S from './store.js';
 import * as L from './logic.js';
 import { QUICK, quickOf } from './views-week.js';
@@ -223,7 +223,7 @@ const pct = p => Math.round((p || 0) * 100);
 V.objetivo = id => {
   const g = S.get('goals', id), D = db(), ref = today(); if (!g) return gone('objetivos');
   const p = L.goalProgress(g, D, ref), hl = L.goalHealth(g, D, ref), T = D.tasks.filter(t => t.goal === id), kids = D.goals.filter(x => x.parent === id), H = g.history || [], up = g.parent && S.get('goals', g.parent), on = g.status === 'activo', left = g.due ? diffDays(ref, g.due) : null, ms = g.milestones || [], addT = 'task|' + JSON.stringify({ goal: id, area: g.area || '' });
-  return h`${fhero(LEVELS[g.level] || 'Meta', ibtn('edit', 'edit', 'goal|' + id, 'Editar meta'), h`<h2 class="htitle">${g.title}</h2><div class="huge">${p.p == null ? '—' : `${pct(p.p)} %`}</div>${p.p != null && h`<i class="hbar"><u style="width:${pct(p.p)}%"></u></i>`}<p class="under">${joinS([goalVal(g, p), left != null && (left < 0 ? 'fuera de plazo' : left === 0 ? 'acaba hoy' : `${plural(left, 'día', 'días')} por delante`)])}</p>`, 'metas')}
+  return h`${fhero('Meta', ibtn('edit', 'edit', 'goal|' + id, 'Editar meta'), h`<h2 class="htitle">${g.title}</h2><div class="huge">${p.p == null ? '—' : `${pct(p.p)} %`}</div>${p.p != null && h`<i class="hbar"><u style="width:${pct(p.p)}%"></u></i>`}<p class="under">${joinS([LEVELS[g.level], goalVal(g, p), left != null && (left < 0 ? 'fuera de plazo' : left === 0 ? 'acaba hoy' : `${plural(left, 'día', 'días')} por delante`)])}</p>`, 'metas')}
     <div class="btns lead-btns">${on && p.p === 1 ? btn('Meta conseguida', 'greach', id, 'hot', 'check') : on && g.mode === 'num' ? btn('Actualizar valor', 'gval', id, 'hot', 'edit') : ''}${btn('Añadir acción', 'add', addT, on && (g.mode === 'num' || p.p === 1) ? 'soft' : 'hot', 'plus')}</div>
     ${hl.state !== 'bien' && hl.state !== 'listo' && on && h`<div class="note">${ico('timer')}<div><p><b>${L.HEALTH[hl.state]}</b>${hl.idle > 0 && `, ${plural(hl.idle, 'día', 'días')} sin avances`}</p></div></div>`}
     ${ms.length > 0 && sec('Hitos', h`<ol class="path">${ms.map((m, i) => h`<li class="${m.d && 'ok'} ${!m.d && ms.findIndex(q => !q.d) === i && 'nx'}"><button data-a="chk" data-x="goals|${id}|milestones|${i}" aria-pressed="${!!m.d}"><i>${m.d ? ico('check') : i + 1}</i><b>${m.t}</b></button></li>`)}</ol>`)}
@@ -254,7 +254,7 @@ V.proyecto = id => {
   const p = S.get('projects', id), D = db(), ref = today(); if (!p) return gone('proyectos');
   const x = L.projectHealth(p, D, ref, st().stale), T = D.tasks.filter(t => t.project === id), hist = [...(p.log || []).map(k => ({ ...k, k: 'Avance', i: 'check' })), ...(p.decisions || []).map(k => ({ ...k, k: 'Decisión', i: 'swap' })), ...(p.costs || []).map(k => ({ ...k, t: `${k.t}, ${eur(k.v)}`, k: 'Coste', i: 'money' }))].sort(by(k => k.d, -1));
   const ms = p.milestones || [], all = T.length + ms.length, did = T.filter(t => t.status === 'done').length + ms.filter(m => m.d).length, sub = k => `projects|${id}|${k}`, on = p.status !== 'terminado', over = p.budget > 0 && x.spent > p.budget;
-  return h`${fhero(PSTATUS[p.status], ibtn('edit', 'edit', 'project|' + id, 'Editar proyecto'), h`<h2 class="htitle">${p.title}</h2>${all > 0 ? h`<div class="huge">${pct(did / all)} %</div><i class="hbar"><u style="width:${pct(did / all)}%"></u></i>` : ''}<p class="under">${joinS([all > 0 && `${did} de ${all} hecho${did === 1 ? '' : 's'}`, p.area === 'trabajo' && 'Trabajo', p.due && `para el ${shortDate(p.due)}`, p.conf && 'confidencial', x.stale && `${x.idle} días parado`])}</p>`, 'proyectos')}
+  return h`${fhero('Proyecto', ibtn('edit', 'edit', 'project|' + id, 'Editar proyecto'), h`<h2 class="htitle">${p.title}</h2>${all > 0 ? h`<div class="huge">${pct(did / all)} %</div><i class="hbar"><u style="width:${pct(did / all)}%"></u></i>` : ''}<p class="under">${joinS([PSTATUS[p.status], all > 0 && `${did} de ${all} hecho${did === 1 ? '' : 's'}`, p.area === 'trabajo' && 'Trabajo', p.due && `para el ${shortDate(p.due)}`, p.conf && 'confidencial', x.stale && `${x.idle} días parado`])}</p>`, 'proyectos')}
     ${on && h`<section class="step"><small>Próximo paso</small><h2>${x.next || 'Por decidir'}</h2><div class="btns">${p.next ? btn('Hecho', 'pnext', id, 'hot', 'check') : btn(x.next ? 'Fijar otro' : 'Definir', 'edit', 'project|' + id, 'hot')}${x.stale && btn('Aparcar', 'ppause', id, 'soft')}</div>${(p.blocked || p.deps) && h`<p class="gblk">${ico('lock')}${p.blocked || `Depende de ${p.deps}`}</p>`}</section>`}
     <div class="tabs thin adds">${[['Tarea', 'add', 'task|' + JSON.stringify({ project: id, area: p.area })], ['Avance', 'sub', sub('log')], ['Hito', 'sub', sub('milestones')], ['Coste', 'sub', sub('costs')], ['Decisión', 'sub', sub('decisions')], ['Enlace', 'sub', sub('links')]].map(([n, a, q]) => h`<button data-a="${a}" data-x="${q}">${ico('plus')}${n}</button>`)}</div>
     ${T.length > 0 && sec('Tareas', h`<div class="rows">${T.sort(by(t => t.status === 'done' ? 1 : 0)).slice(0, 40).map(t => taskRow(t))}</div>`)}
@@ -305,12 +305,16 @@ V.vida = () => {
 
 /* ---------- Búsqueda global ---------- */
 act.search = () => {
-  const el = sheet('Buscar', h`<input id="q" type="search" placeholder="Tareas, proyectos, viajes, gastos…" aria-label="Buscar" autocomplete="off"><div id="qr" class="rows" style="margin-top:12px"></div>`, { focus: '#q' });
-  const T = { tasks: 'task', events: 'event', goals: 'goal', projects: 'project', trips: 'trip', wishes: 'wish', gifts: 'gift', certs: 'cert', wins: 'win', homes: 'home', orders: 'order', tx: 'tx', subs: 'sub', routines: 'routine', meals: 'meal', notes: 'note' }, N = { tasks: 'Tarea', events: 'Evento', goals: 'Meta', projects: 'Proyecto', trips: 'Viaje', wishes: 'Plan', gifts: 'Regalo', certs: 'Certificación', wins: 'Logro', homes: 'Vivienda', orders: 'Pedido', tx: 'Movimiento', subs: 'Suscripción', routines: 'Rutina', meals: 'Comida', notes: 'Cuaderno' };
-  $('#q', el).oninput = e => {
-    const q = plain(e.target.value.trim()); if (q.length < 2) { $('#qr', el).innerHTML = ''; return; }
-    const R = Object.keys(T).flatMap(c => S.all(c).filter(d => c !== 'tx' || d.type === 'gasto').filter(L.inLens(lens())).filter(d => plain([d.title, d.text, d.notes, d.desc, d.place, d.dest, d.who, d.cat, d.shop, d.num, d.wait].filter(Boolean).join(' ')).includes(q)).map(d => [c, d])).slice(0, 40);
-    $('#qr', el).innerHTML = String(R.length ? h`${R.map(([c, d]) => row({ a: 'found', x: T[c] + '|' + d.id, title: d.title || d.text?.split('\n')[0].slice(0, 80) || d.cat || 'Sin nombre', sub: N[c] + (d.date || d.due ? ', ' + shortDate(d.date || d.due) : '') }))}` : h`<p class="lead" style="padding:14px 0">Sin resultados.</p>`);
+  const T = { tasks: 'task', events: 'event', goals: 'goal', projects: 'project', trips: 'trip', wishes: 'wish', gifts: 'gift', certs: 'cert', wins: 'win', homes: 'home', orders: 'order', tx: 'tx', subs: 'sub', routines: 'routine', meals: 'meal', notes: 'note' }, N = { tasks: 'Tareas', events: 'Agenda', goals: 'Metas', projects: 'Proyectos', trips: 'Viajes', wishes: 'Planes', gifts: 'Regalos', certs: 'Carrera', wins: 'Logros', homes: 'Vivienda', orders: 'Pedidos', tx: 'Gastos', subs: 'Suscripciones', routines: 'Rutinas', meals: 'Comida', notes: 'Cuaderno' };
+  const el = sheet('Buscar', h`<input id="q" type="search" placeholder="Tareas, viajes, gastos…" aria-label="Buscar" autocomplete="off" enterkeyhint="search"><div id="qr"></div>`, { focus: '#q', cls: 'srch' });
+  const pool = Object.keys(T).flatMap(c => S.all(c).filter(d => c !== 'tx' || d.type === 'gasto').filter(L.inLens(lens())).map(d => [c, d]));
+  const line = ([c, d]) => row({ a: 'found', x: T[c] + '|' + d.id, icon: c === 'notes' ? 'edit' : ENT[T[c]].icon, title: d.title || d.text?.split('\n')[0].slice(0, 80) || d.cat || 'Sin nombre', sub: [d.date || d.due || d.from ? shortDate(d.date || d.due || d.from) : '', d.amount > 0 && ['tx', 'subs', 'orders'].includes(c) ? eur(d.amount) : ''].filter(Boolean).join(' · ') });
+  const show = () => {
+    const q = plain($('#q', el).value.trim()), box = $('#qr', el);
+    if (q.length < 2) { const R = [...pool].sort((a, b) => (b[1].updatedAt || b[1].createdAt || 0) - (a[1].updatedAt || a[1].createdAt || 0)).slice(0, 6); box.innerHTML = String(R.length ? h`<h3>Lo último</h3><div class="rows">${R.map(line)}</div>` : ''); return; }
+    const R = pool.filter(([, d]) => plain([d.title, d.text, d.notes, d.desc, d.place, d.dest, d.who, d.cat, d.shop, d.num, d.wait].filter(Boolean).join(' ')).includes(q)), G = Object.keys(T).map(c => [c, R.filter(x => x[0] === c).sort((a, b) => (b[1].date || b[1].due || '') < (a[1].date || a[1].due || '') ? -1 : 1).slice(0, 12)]).filter(g => g[1].length);
+    box.innerHTML = String(G.length ? G.map(([c, l]) => h`<h3>${N[c]}</h3><div class="rows">${l.map(line)}</div>`).join('') : h`<p class="lead" style="padding:14px 0">Sin resultados.</p>`);
   };
+  $('#q', el).oninput = show; show();
 };
 act.found = x => { closeAll(); const [k, id] = x.split('|'); k === 'note' ? go('nota-' + id) : act.open(x); };
