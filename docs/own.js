@@ -8,6 +8,15 @@
   // El icono abre ./?app: se recuerda durante la sesión para no enseñar nunca la portada de instalación dentro de la app.
   if (new URLSearchParams(location.search).has('app') || new URLSearchParams(location.search).has('mudanza')) sessionStorage.setItem('norte-web', '1');
 
+  /* ---------- Arranque ---------- */
+  // Si falta un archivo, el navegador no ejecuta nada y se quedaría la portada: se reintenta dos veces y después se ofrece a mano.
+  const TRY = 'norte-intentos', stuck = () => {
+    const s = document.querySelector('.splash'); if (!s || s.querySelector('button')) return;
+    s.insertAdjacentHTML('beforeend', '<div class="retry" role="alert"><p>No se ha podido cargar.</p><button>Reintentar</button></div>'); s.querySelector('button').onclick = () => { sessionStorage.removeItem(TRY); location.reload(); };
+  };
+  addEventListener('error', e => { if (e.target?.tagName !== 'SCRIPT' || e.target.type !== 'module') return; const n = +sessionStorage.getItem(TRY) || 0; if (n > 1 || !navigator.onLine) return stuck(); sessionStorage.setItem(TRY, n + 1); setTimeout(() => location.reload(), 1500 * (n + 1)); }, true);
+  setTimeout(stuck, 12000);
+
   /* ---------- IndexedDB ---------- */
   const req = r => new Promise((ok, no) => { r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
   const open = new Promise((ok, no) => {
@@ -64,6 +73,7 @@
     async wipe() { await caches.delete('avisos'); await navigator.serviceWorker?.getRegistration().then(r => r?.pushManager?.getSubscription()).then(p => p?.unsubscribe()).catch(() => {}); const d = await open; d.close(); await req(indexedDB.deleteDatabase('norte')); await req(indexedDB.deleteDatabase('norte-llave')); for (const k of Object.keys(localStorage)) if (k.startsWith('norte:')) localStorage.removeItem(k); location.replace('./'); },
     /** Atajos del icono y texto compartido desde otra app. */
     boot(act) {
+      sessionStorage.removeItem(TRY);
       const q = new URLSearchParams(location.search), a = q.get('a'), t = [q.get('titulo'), q.get('texto'), q.get('enlace')].filter(Boolean).join(' ').trim();
       if (location.search) history.replaceState(null, '', './' + location.hash);
       if (q.has('mudanza')) return act.mudanza();

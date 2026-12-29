@@ -16,7 +16,7 @@ export async function there(to) { try { const r = await fetch(to + '/manifest.we
 export function send(to) {
   const w = window.open(to + '/?mudanza'); if (!w) return Promise.reject({ code: 'ventana' });
   return new Promise((ok, no) => {
-    let sent = false; const end = (f, v) => { clearTimeout(t); removeEventListener('message', on); f(v); }, t = setTimeout(() => sent || end(no, { code: 'nada' }), 30000);
+    let sent = false; const end = (f, v) => { clearTimeout(t); removeEventListener('message', on); f(v); }, t = setTimeout(() => sent || end(no, { code: 'nada' }), 180000);
     const on = async e => {
       if (e.origin !== to || e.source !== w) return; const k = e.data?.norte;
       if (k === 'lista' && !sent) { sent = true; try { w.postMessage({ norte: 'datos', copia: { ...S.dump(), fotos: await window.claude.photos.out() }, servidor: { url: WL.conf().url || '', key: WL.conf().key || '' } }, to); } catch (x) { end(no, x); } }

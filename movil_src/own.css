@@ -11,3 +11,4 @@ body{-webkit-touch-callout:none;user-select:none}input,textarea,.msg,.brief p{us
 #instalar .man,#instalar .fin{display:none}#instalar:not(.ok):not(.fin) #i-si{display:none}#instalar:not(.ok):not(.fin) .man{display:block}
 #instalar.fin #i-si,#instalar.fin #i-no,#instalar.fin .man,#instalar.fin .ini{display:none!important}#instalar.fin .fin{display:block}
 #instalar small{display:block;max-width:26em;margin:0 auto;color:#ffffffd9;font-size:16px}
+.splash{align-content:center;gap:28px}.retry{color:#fff;text-align:center}.retry p{font-size:18px;margin-bottom:16px}.retry button{background:#fff;color:#2b1c50;font-weight:700;font-size:17px;min-height:54px;padding:0 34px;border-radius:27px}
