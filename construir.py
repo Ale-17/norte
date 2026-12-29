@@ -3,6 +3,15 @@ import hashlib, json, pathlib, re, shutil
 
 R = pathlib.Path(__file__).parent
 A, M, O = R / 'app', R / 'movil_src', R / 'docs'
+# Las acciones de la pantalla comparten un solo espacio de nombres: dos módulos no pueden usar el mismo.
+sitios = {}
+for f in sorted((A / 'js').glob('*.js')):
+    for n in re.findall(r'\bact\.(\w+) = ', f.read_text('utf8')):
+        sitios.setdefault(n, set()).add(f.name)
+A_PROPOSITO = {'askai', 'diaai'}  # views-ai.js las cambia por las de la IA propia
+if choques := {n: sorted(s) for n, s in sitios.items() if len(s) > 1 and n not in A_PROPOSITO}:
+    raise SystemExit(f'Acciones con el mismo nombre en dos módulos: {choques}')
+
 if O.exists():
     shutil.rmtree(O)
 shutil.copytree(A, O)

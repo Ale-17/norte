@@ -54,3 +54,10 @@ export const PACK = {
   competicion: ['DNI', 'Dorsal o inscripción', 'Zapatillas', 'Ropa de competir', 'Ropa de recambio', 'Comida y geles', 'Agua', 'Toalla y chanclas', 'Reloj cargado'],
   evento: ['Entrada', 'DNI', 'Cargador']
 };
+/** Avances por semana en las ocho últimas, de la más antigua a esta: lo anotado y las tareas hechas. */
+export function pulse(p, tasks, ref) {
+  const out = Array(8).fill(0); for (const d of [...(p.log || []).map(x => x.d), ...(p.decisions || []).map(x => x.d), ...tasks.filter(t => t.project === p.id && t.doneAt).map(t => t.doneAt)]) { const k = d ? Math.floor(diffDays(d, ref) / 7) : -1; if (k >= 0 && k < 8) out[7 - k]++; }
+  return out;
+}
+/** Tipo de plan por lo que se escribe. Si no está claro, no lo decide. */
+export const planKind = s => { const t = String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); return /\b(cenar|comer|desayunar|restaurante|taberna|tapas|brunch|vermut|menu)\b/.test(t) ? 'restaurante' : /\b(viaj\w+|escapada|volar|isla|ruta por|recorrer|finde en)\b/.test(t) ? 'destino' : ''; };

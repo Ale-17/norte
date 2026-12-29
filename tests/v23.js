@@ -1,3 +1,4 @@
+import * as PA from '../app/js/path.js';
 // Suscripciones y Gastos cuadran solos. Datos inventados.
 import * as H from '../app/js/homes.js';
 import * as M from '../app/js/money.js';
@@ -35,4 +36,7 @@ export function run(eq) {
   eq('vivienda: manda tu enlace', H.portals(C, ['https://www.fotocasa.es/mia', 'https://casas.example/x']).map(p => [p.n, p.own || 0]), [['Idealista', 0], ['yaencontre', 0], ['Fotocasa', 1], ['Casas', 1]]);
   eq('anuncios: resumen de una IA', H.readAds('1. **Piso en Molinos** — antes 120.000 €, ahora 99.500 € · 48 m² · un dormitorio · [Ver](https://casas.example/1)\n2. **Dúplex** · 80.000 € · 55 m² · 2 hab. · [Ver](https://casas.example/2)', [], C).map(b => [b.title, b.price, b.m2, b.rooms, b.zone, b.city, b.url]), [['Piso en Molinos', 99500, 48, 1, 'Molinos/Estación', 'Ávila', 'https://casas.example/1'], ['Dúplex', 80000, 55, 2, '', '', 'https://casas.example/2']]);
   eq('vivienda: solo se pregunta lo que falta', [/nota simple/.test(H.askText(h1('a'))), /IBI/.test(H.askText(h1('a'))), /IBI/.test(H.askText(h1('a', { ibi: 200 })))], [false, true, false]);
+
+  eq('proyectos: avances por semana', PA.pulse({ id: 'p', log: [{ d: '2027-03-01' }, { d: '2027-02-20' }, { d: '2026-12-01' }] }, [{ project: 'p', doneAt: '2027-03-02' }, { project: 'x', doneAt: '2027-03-02' }, { project: 'p' }], '2027-03-02'), [0, 0, 0, 0, 0, 0, 1, 2]);
+  eq('planes: tipo por lo escrito', ['Cenar en la taberna del puerto', 'Escapada al norte', 'Clase de cerámica', 'Comer percebes'].map(PA.planKind), ['restaurante', 'destino', '', 'restaurante']);
 }

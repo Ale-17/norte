@@ -4,6 +4,7 @@ import { h, ico, today, addDays, addMonths, diffDays, weekStart, monthEnd, ym, s
 import { WISHK, GIFTS, CERTS, AREAS } from './schema.js';
 import * as S from './store.js';
 import * as L from './logic.js';
+import * as P from './path.js';
 import { act, $, $$, sheet, closeSheet, toast, openForm, empty, btn, row, meter, lineChart, bars, link, tag, ask, hydrate } from './ui.js';
 import { db, st, lens, go, save, head, fhero, ibtn, sec, more, base, taskRow } from './core.js';
 import { land } from './land.js';
@@ -15,17 +16,36 @@ const J = JSON.stringify, joinS = a => a.filter(Boolean).join(' · ');
 
 /* ================= Planes, personas y regalos ================= */
 const WL = { destino: 'viaje', restaurante: 'comida', experiencia: 'planes' };
+const WI = { destino: 'plane', restaurante: 'food', experiencia: 'star' }, WN = { destino: 'Destinos', restaurante: 'Restaurantes', experiencia: 'Experiencias' };
+let wf = '';
+act.wflt = k => { wf = wf === k ? '' : k; const v = $('#wqi')?.value; rerender(); if (v) $('#wqi').value = v; };
+const wcard = w => { const f = WL[w.kind] || 'planes'; return h`<button data-a="wshow" data-x="${w.id}" data-f="${f}">${land(f)}<i>${ico(WI[w.kind] || 'star')}</i><b>${w.title}</b>${w.place && plain(w.place) !== plain(w.title) && h`<em>${w.place}</em>`}</button>`; };
 V.planes = () => {
-  const W = S.all('wishes'), open = W.filter(w => !w.done).sort(by(w => Object.keys(WISHK).indexOf(w.kind))), old = W.filter(w => w.done).sort(by(w => w.doneAt, -1));
+  const W = S.all('wishes'), open = W.filter(w => !w.done).sort(by(w => w.createdAt || 0, -1)), old = W.filter(w => w.done).sort(by(w => w.doneAt, -1)), show = open.filter(w => !wf || w.kind === wf);
   return h`${fhero('Planes', ibtn('plus', 'add', 'wish', 'Nuevo plan'), h`<div class="huge">${open.length}</div><p class="under">${joinS(['por vivir', old.length && plural(old.length, 'vivido', 'vividos')])}</p>${open.length > 1 && h`<div class="aimw left"><button class="aimp" data-a="wpick">${ico('spark')}<b>Elige por mí</b></button></div>`}`, 'planes')}
-    ${!open.length && h`<div class="btns lead-btns">${btn('Añadir plan', 'add', 'wish', 'hot wide', 'plus')}</div>`}
-    ${open.length > 0 && h`<div class="pst">${open.map(w => h`<button data-a="wopen" data-x="${w.id}" data-f="${WL[w.kind] || 'planes'}">${land(WL[w.kind] || 'planes')}<small>${WISHK[w.kind]}</small><b>${w.title}</b>${w.place && h`<em>${w.place}</em>`}</button>`)}<button class="new" data-a="add" data-x="wish">${ico('plus')}<b>Otro plan</b></button></div>`}
-    ${old.length > 0 && sec('Vividos', h`<div class="rows">${old.map(w => row({ a: 'wopen', x: w.id, icon: 'check', title: w.title, sub: joinS([WISHK[w.kind], w.doneAt && shortDate(w.doneAt)]) }))}</div>`)}`;
+    <form id="wq" class="qadd"><input id="wqi" aria-label="Nuevo plan" placeholder="${{ destino: 'Una escapada', restaurante: 'Un sitio para cenar', experiencia: 'Algo que probar' }[wf] || 'Un sitio, una cena, una idea'}" autocomplete="off" enterkeyhint="done"><button type="submit" aria-label="Añadir plan">${ico('plus')}</button></form>
+    <div class="wks3" role="group" aria-label="Tipo">${Object.keys(WISHK).map(k => { const n = open.filter(w => w.kind === k).length; return h`<button data-a="wflt" data-x="${k}" data-f="${WL[k]}" aria-pressed="${wf === k}"><i>${ico(WI[k])}</i><b>${WN[k]}</b>${n > 0 && h`<u>${n}</u>`}</button>`; })}</div>
+    ${show.length > 0 && h`<div class="pst wps">${show.map(wcard)}</div>`}
+    ${old.length > 0 && sec('Vividos', h`<div class="sn wlv">${old.map(w => { const f = WL[w.kind] || 'planes'; return h`<button data-a="wshow" data-x="${w.id}" data-f="${f}">${land(f)}<i>${ico(w.again ? 'heart' : 'check')}</i><b>${w.title}</b><small>${joinS([w.doneAt && shortDate(w.doneAt), w.again && 'repetiría'])}</small></button>`; })}</div>`)}`;
 };
-act.wopen = id => { const w = S.get('wishes', id); if (!w) return; sheet(w.title, h`<p class="lead">${joinS([WISHK[w.kind], w.place])}</p>${w.notes && h`<p style="white-space:pre-wrap;margin-top:12px">${w.notes}</p>`}${link(w.url)}<div class="rows" style="margin-top:16px">${!w.done && row({ a: 'wgo1', x: 'plantrip', icon: w.kind === 'destino' ? 'plane' : 'cal', title: w.kind === 'destino' ? 'Preparar el viaje' : 'Ponerle fecha' })}${!w.done && row({ a: 'wgo1', x: 'lived', icon: 'check', title: 'Ya lo he vivido' })}${row({ a: 'wgo1', x: 'wedit', icon: 'edit', title: 'Editar' })}</div>`, { sec: 'planes', cls: 'small' }); act.wgo1 = k => { closeSheet(true); act[k](id); }; };
+document.addEventListener('submit', e => {
+  if (e.target.id !== 'wq') return; e.preventDefault(); const i = $('#wqi'), title = i.value.trim(); if (!title) return i.focus();
+  const d = S.put('wishes', null, { title, kind: P.planKind(title) || wf || 'experiencia' }); if (wf && d.kind !== wf) wf = ''; i.value = ''; i.blur(); rerender(); toast(`En ${WN[d.kind].toLowerCase()}`, 'Deshacer', () => S.del('wishes', d.id));
+});
+act.wshow = (id, _, __, luck) => {
+  const w = S.get('wishes', id); if (!w) return; const map = w.place || (w.kind !== 'experiencia' ? w.title : '');
+  sheet(w.title, h`<p class="lead wln">${ico(WI[w.kind] || 'star')}${joinS([WISHK[w.kind], w.place])}</p>${w.notes && h`<p style="white-space:pre-wrap;margin-top:12px">${w.notes}</p>`}
+    <div class="tmg" style="margin-top:16px">${!w.done && h`<button data-a="wgo1" data-x="plantrip" class="on">${ico(w.kind === 'destino' ? 'plane' : 'cal')}<b>${w.kind === 'destino' ? 'Preparar el viaje' : 'Ponerle fecha'}</b></button><button data-a="wgo1" data-x="lived">${ico('check')}<b>Ya lo he vivido</b></button>`}${w.done && h`<button data-a="wgo1" data-x="wback">${ico('loop')}<b>Volver a los pendientes</b></button>`}${map && h`<a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(map)}" target="_blank" rel="noopener noreferrer">${ico('pin')}<b>Mapa</b></a>`}${w.url && link(w.url, 'Enlace', '')}<button data-a="wgo1" data-x="wedit">${ico('edit')}<b>Editar</b></button></div>`, { sec: WL[w.kind] || 'planes', cls: 'wsh', foot: luck && btn('Otro', 'wmore', id, 'soft wide', 'spark') });
+  act.wgo1 = k => { closeSheet(true); act[k](id); }; act.wmore = x => { closeSheet(true); act.wpick(x); };
+};
 act.wedit = id => openForm('wish', id);
-act.wpick = () => { const O = S.all('wishes').filter(w => !w.done); if (O.length) act.wopen(O[Math.floor(Math.random() * O.length)].id); };
-act.lived = id => { S.patch('wishes', id, { done: true, doneAt: today() }); toast('Guardado entre lo vivido', 'Deshacer', () => S.patch('wishes', id, { done: false, doneAt: '' })); };
+act.wback = id => { const w = S.get('wishes', id); S.patch('wishes', id, { done: false, doneAt: '' }); toast('Otra vez pendiente', 'Deshacer', () => S.patch('wishes', id, { done: true, doneAt: w.doneAt })); };
+/** Al azar entre lo que se ve, sin repetir el que acaba de salir. */
+act.wpick = not => { const A = S.all('wishes').filter(w => !w.done && (!wf || w.kind === wf)), O = A.length > 1 ? A.filter(w => w.id !== not) : A; if (O.length) act.wshow(O[Math.floor(Math.random() * O.length)].id, null, null, A.length > 1); };
+act.lived = id => {
+  const w = S.get('wishes', id), undo = () => S.patch('wishes', id, { done: false, doneAt: '', again: !!w.again }); S.patch('wishes', id, { done: true, doneAt: today() });
+  sheet('¿Repetirías?', h`<div class="tmg"><button data-a="wagain" data-x="1" class="on">${ico('heart')}<b>Sí, seguro</b></button><button data-a="wagain" data-x="">${ico('check')}<b>Con una vez basta</b></button></div>`, { cls: 'small', sec: WL[w.kind] || 'planes', onClose: () => toast('Guardado entre lo vivido', 'Deshacer', undo) }); act.wagain = v => { S.patch('wishes', id, { again: !!v }); closeSheet(true); toast('Guardado entre lo vivido', 'Deshacer', undo); };
+};
 act.plantrip = id => { const w = S.get('wishes', id); w.kind !== 'destino' ? openForm('event', null, { ...base('event'), title: w.title, place: w.place || '', area: 'vida', date: '' }) : openForm('trip', null, { kind: 'viaje', title: w.title, dest: w.place || w.title, notes: w.notes }); };
 V.personas = () => {
   const D = db(), ref = today(), C = D.events.filter(e => ['cumple', 'fecha'].includes(e.type)).map(e => ({ e, d: L.occurs({ ...e, repeat: e.type === 'cumple' ? 'yearly' : e.repeat }, ref, addDays(ref, 366))[0] })).filter(x => x.d).sort(by(x => x.d)), G = D.gifts.filter(g => g.status !== 'entregado').sort(by(g => g.date)), old = D.gifts.filter(g => g.status === 'entregado');
@@ -63,7 +83,7 @@ V.revision = arg => {
   return h`${fhero('Tu mes', ibtn('cal', 'go', 'revisiones', 'Otras revisiones'), h`<div class="wnav"><button data-a="go" data-x="revision-mes-${ym(pa)}" aria-label="Mes anterior">${ico('back')}</button><b>${cap(monthName(a))}</b><button data-a="go" data-x="revision-mes-${ym(addDays(b, 1))}" ${cur && 'disabled'} aria-label="Mes siguiente">${ico('next')}</button></div><div class="huge">${mv.length}</div><p class="under">${mv.length === 1 ? 'meta o proyecto avanza' : 'metas y proyectos avanzan'}</p>`, 'semana')}
     ${T1.length > 0 ? h`<div class="wdid vs">${T1}</div>${had && h`<p class="mute" style="margin-top:8px">Cambio frente al mes anterior</p>`}` : empty('Sin nada registrado', '', '')}
     ${mv.length > 0 && sec('Avanza', rl(mv))}${st0.length > 0 && cur && sec('Parado', rl(st0))}
-    ${per && P.lived.length > 0 && sec('Vivido', h`<div class="rows">${P.lived.map(w => row({ a: 'wopen', x: w.id, icon: 'star', title: w.title }))}</div>`)}
+    ${per && P.lived.length > 0 && sec('Vivido', h`<div class="rows">${P.lived.map(w => row({ a: 'wshow', x: w.id, icon: 'star', title: w.title }))}</div>`)}
     ${P.areas.length > 1 && sec('Tareas por área', bars(P.areas.map(([k, v]) => ({ t: AREAS[k] || 'Sin área', v })), v => plural(v, 'tarea', 'tareas')))}
     ${late.length > 0 && sec('Pendiente con fecha', h`<div class="rows">${late.slice(0, 8).map(t => taskRow(t))}</div>`, more('Reprogramar', 'replan'))}
     ${sec(S.get('reviews', arg) ? 'Mes cerrado' : 'Cerrar el mes', foot('Guardar revisión', [['learn', 'Qué has aprendido', ''], ['next', 'Qué ajustar el próximo mes', '']]))}`;
