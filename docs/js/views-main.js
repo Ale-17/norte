@@ -170,15 +170,24 @@ export const rerender = () => document.dispatchEvent(new Event('rerender'));
 /* ---------- Concentración ---------- */
 let foco = S.ls.get('foco') || null, ft;
 V.foco = () => {
-  const T = L.rankTasks(db(), today(), lens()).slice(0, 12); clearInterval(ft);
-  if (foco) { ft = setInterval(tickFoco, 500); const t = foco.task && S.get('tasks', foco.task); return h`${head('Concentración')}<p class="lead" style="text-align:center;margin-top:20px">${t ? t.title : 'Sin tarea asociada'}</p><div class="clock" id="clock" role="timer">${left()}</div><div class="btns" style="justify-content:center">${btn('Terminar', 'focostop', '', '')}${t && btn('Completar tarea', 'focodone', '', 'soft')}</div>${t?.checklist?.length > 0 && sec('Pasos', h`<div class="rows">${t.checklist.map((x, i) => h`<div class="task ${x.d && 'done'}"><button class="tick ${x.d && 'on'}" data-a="chk" data-x="tasks|${t.id}|checklist|${i}" aria-label="${x.t}">${ico('check')}</button><span class="rt"><b>${x.t}</b></span></div>`)}</div>`)}`; }
-  return h`${head('Concentración')}<div class="tabs">${[15, 25, 30, 50, 90].map(n => h`<button data-a="focomin" data-x="${n}" aria-current="${fm === n}">${n} min</button>`)}</div>
-    <div class="rows">${L.fits(db(), today(), fm, lens()).slice(0, 10).map(r => row({ a: 'focostart', x: r.t.id, title: r.t.title, sub: cap(r.why.join(' · ')), area: r.t.area, right: r.t.dur ? `${r.t.dur} min` : 'sin duración' }))}</div>${!T.length && h`<p class="lead">No tienes tareas pendientes.</p>`}<div class="btns">${btn('Empezar sin tarea', 'focostart', '', 'soft', 'timer')}</div>`;
+  clearInterval(ft);
+  if (foco) {
+    ft = setInterval(tickFoco, 500); const t = foco.task && S.get('tasks', foco.task), C = 2 * Math.PI * 88;
+    return h`${fhero('Concentración', '', h`<div class="fring"><svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="88"/><circle id="fring" class="v" cx="100" cy="100" r="88" transform="rotate(-90 100 100)" stroke-dasharray="${(focoP() * C).toFixed(1)} ${C.toFixed(1)}"/></svg><div class="clock" id="clock" role="timer">${left()}</div></div><h2 class="ftask">${t ? t.title : 'Sin tarea'}</h2>`, 'tareas')}
+      <div class="btns lead-btns">${t && btn('Hecha', 'focodone', '', 'hot', 'check')}${btn('5 min', 'focoplus', '', 'soft', 'plus')}${btn('Terminar', 'focostop', '', 'soft', 'x')}</div>
+      ${t?.checklist?.length > 0 && sec('Pasos', h`<div class="rows">${t.checklist.map((x, i) => h`<div class="task ${x.d && 'done'}"><button class="tick ${x.d && 'on'}" data-a="chk" data-x="tasks|${t.id}|checklist|${i}" aria-label="${x.t}">${ico('check')}</button><span class="rt"><b>${x.t}</b></span></div>`)}</div>`)}`;
+  }
+  const F = L.fits(db(), today(), fm, lens()).slice(0, 10);
+  return h`${fhero('Concentración', '', h`<div class="huge">${fm}</div><p class="under">minutos</p><div class="fmin" role="radiogroup" aria-label="Duración">${[15, 25, 30, 50, 90].map(n => h`<button data-a="focomin" data-x="${n}" role="radio" aria-checked="${fm === n}">${n}</button>`)}</div>`, 'tareas')}
+    <div class="btns lead-btns">${btn('Empezar', 'focostart', '', 'hot wide', 'timer')}</div>
+    ${F.length > 0 && sec('Con una tarea', h`<div class="rows">${F.map(r => row({ a: 'focostart', x: r.t.id, icon: 'timer', title: r.t.title, sub: cap(r.why.join(' · ')), right: r.t.dur ? `${r.t.dur} min` : '' }))}</div>`)}`;
 };
+const focoP = () => Math.max(0, Math.min(1, (foco.end - Date.now()) / ((foco.len || 30) * 6e4)));
 let fm = 30; const left = () => { const s = Math.max(0, Math.round((foco.end - Date.now()) / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
-const tickFoco = () => { const c = $('#clock'); if (!c || !foco) return clearInterval(ft); c.textContent = left(); if (Date.now() >= foco.end) { clearInterval(ft); c.textContent = 'Tiempo'; navigator.vibrate?.([200, 100, 200]); } };
+const tickFoco = () => { const c = $('#clock'); if (!c || !foco) return clearInterval(ft); c.textContent = left(); $('#fring')?.setAttribute('stroke-dasharray', `${(focoP() * 553).toFixed(1)} 553`); if (Date.now() >= foco.end) { clearInterval(ft); c.textContent = 'Tiempo'; navigator.vibrate?.([200, 100, 200]); } };
 act.focomin = n => { fm = +n; rerender(); };
-act.focostart = id => { foco = { task: id || '', end: Date.now() + fm * 6e4 }; S.ls.set('foco', foco); if (id && S.get('tasks', id)?.status === 'todo') S.patch('tasks', id, { status: 'doing' }); rerender(); };
+act.focostart = id => { foco = { task: id || '', len: fm, end: Date.now() + fm * 6e4 }; S.ls.set('foco', foco); if (id && S.get('tasks', id)?.status === 'todo') S.patch('tasks', id, { status: 'doing' }); rerender(); };
+act.focoplus = () => { foco = { ...foco, len: (foco.len || 30) + 5, end: Math.max(Date.now(), foco.end) + 3e5 }; S.ls.set('foco', foco); rerender(); };
 act.focostop = () => { foco = null; S.ls.del('foco'); rerender(); }; act.focodone = () => { const t = foco.task; act.focostop(); act.done(t); };
 /** Marca un elemento de cualquier lista interna: colección|id|campo|índice */
 act.chk = x => { const [c, id, k, i] = x.split('|'), d = S.get(c, id), a = structuredClone(d[k]); a[i].d = !a[i].d; const kind = { goals: 'goal' }[c]; kind ? save(kind, id, { [k]: a }, true) : S.patch(c, id, { [k]: a }); };

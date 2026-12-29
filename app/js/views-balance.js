@@ -1,12 +1,12 @@
 // Mi día: la nota 40/40/20, cómo se reparte, y la semana y el mes con los mismos datos.
-import { h, Safe, ico, today, addDays, stamp, longDate, relDate, num, plural, cap, dow, DAY1, DAYS, sum, ym, monthEnd, monthName, addMonths, weekStart } from './util.js';
+import { h, Safe, ico, today, addDays, stamp, longDate, relDate, num, plural, cap, dow, DAY1, DAYS, sum, ym, monthEnd, monthName, addMonths, weekStart, readNum } from './util.js';
 import * as S from './store.js';
 import * as F from './food.js';
 import * as B from './balance.js';
 import * as Q from './score.js';
 import * as OLD from './legacy.js';
 import { act, $, $$, sheet, closeSheet, btn, ask, tag, toast } from './ui.js';
-import { db, st, go, fhero, tabs, sec, more, ibtn } from './core.js';
+import { db, st, go, save, fhero, tabs, sec, more, ibtn } from './core.js';
 import { V, rerender } from './views-main.js';
 import { land } from './land.js';
 
@@ -104,7 +104,22 @@ act.czsave = () => {
 /* ================= Detalle y registros ================= */
 act.diameal = d => act.meal('', d);
 act.diawork = d => d === today() ? act.train() : act.add('workout|' + JSON.stringify({ date: d }));
-act.diabody = d => { const x = S.get('daily', d); x ? act.edit('daily|' + d) : act.add('daily|' + JSON.stringify({ date: d, energy: null, mood: null, sleep: null, weight: null })); };
+/** Cómo estoy, sin teclado: dos escalas y dos cifras con más y menos. Solo se guarda lo que se toca. */
+const face = n => new Safe(`<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="14" cy="16" r="2.2"/><circle cx="26" cy="16" r="2.2"/><path d="M12 ${27 - (n - 3) * 1.2}Q20 ${27 + (n - 3) * 3.4} 28 ${27 - (n - 3) * 1.2}"/></svg>`);
+const bolt = n => h`<span class="bat" aria-hidden="true">${[1, 2, 3, 4, 5].map(i => h`<i class="${i <= n && 'on'}"></i>`)}</span>`;
+const MOOD = ['Muy mal', 'Mal', 'Normal', 'Bien', 'Muy bien'], ENER = ['Sin fuerzas', 'Baja', 'Normal', 'Alta', 'A tope'];
+act.diabody = d => {
+  const D = db(), x = D.daily.find(y => y.id === d) || {}, prev = D.daily.filter(y => y.id < d && y.weight > 0).sort((a, b) => a.id < b.id ? 1 : -1)[0]?.weight, v = {}, get = k => k in v ? v[k] : x[k] ?? null, rnd = (n, k) => +n.toFixed(k);
+  const el = sheet(d === today() ? '¿Cómo estás?' : cap(longDate(d)), h`<div id="dbd"></div>`, { foot: h`${btn('Más datos', 'dbmore', d, 'soft')}${btn('Guardar', 'dbsave', '', 'hot wide')}` });
+  const scale = (k, t, W, f) => h`<div class="scl"><p><b>${t}</b><span>${get(k) ? W[get(k) - 1] : ''}</span></p><div role="radiogroup" aria-label="${t}">${W.map((w, i) => h`<button role="radio" aria-checked="${get(k) === i + 1}" aria-label="${w}" data-a="dbset" data-x="${k}|${i + 1}">${f(i + 1)}</button>`)}</div></div>`;
+  const step = (k, t, u, dec) => h`<div class="stp"><small>${t}</small><div><button data-a="dbstep" data-x="${k}|-1" aria-label="Menos ${t.toLowerCase()}">${ico('minus')}</button><label><input class="xl" inputmode="decimal" data-db="${k}" value="${get(k) == null ? '' : num(get(k), dec)}" placeholder="—" aria-label="${t}"><em>${u}</em></label><button data-a="dbstep" data-x="${k}|1" aria-label="Más ${t.toLowerCase()}">${ico('plus')}</button></div></div>`;
+  const draw = () => { $('#dbd', el).innerHTML = String(h`${scale('mood', 'Ánimo', MOOD, face)}${scale('energy', 'Energía', ENER, bolt)}<div class="stp2">${step('sleep', 'Sueño', 'h', 1)}${step('weight', 'Peso', 'kg', 1)}</div>`); }; draw();
+  act.dbset = q => { const [k, n] = q.split('|'); v[k] = get(k) === +n ? null : +n; navigator.vibrate?.(8); draw(); };
+  act.dbstep = q => { const [k, s] = q.split('|'), W = k === 'weight', c = get(k); v[k] = c == null ? W ? prev ? rnd(prev, 1) : 70 : 7.5 : rnd(Math.max(0, W ? rnd(c, 1) + s * .1 : c + s * .5), 1); if (!W) v[k] = Math.min(24, v[k]); draw(); };
+  $('#dbd', el).oninput = e => { const k = e.target.dataset.db; if (!k) return; const n = readNum(e.target.value); v[k] = n > 0 && n < (k === 'sleep' ? 24.1 : 400) ? n : null; };
+  act.dbsave = () => { const own = S.get('daily', d); if (!Object.keys(v).length) return closeSheet(true); closeSheet(true); save('daily', own ? d : null, { date: d, ...v }, true); toast('Anotado', 'Deshacer', () => own ? S.put('daily', d, own) : S.del('daily', d)); };
+  act.dbmore = q => { closeSheet(true); const own = S.get('daily', q); own ? act.edit('daily|' + q) : act.add('daily|' + JSON.stringify({ date: q, energy: null, mood: null, sleep: null, weight: null, ...v })); };
+};
 act.diahow = d => { const A = B.analyse(db(), st(), d, stamp()), r = (t, sub, v) => h`<div class="row"><span class="rt"><b>${t}</b><small>${sub}</small></span><span class="rr"><strong>${v}</strong></span></div>`;
   sheet('Gasto del día', h`<p>${tag('est')}</p><div class="rows" style="margin-top:10px">${r('Cuerpo', `Reposo ${num(A.rest, 0)} × 1,4`, num(A.base, 0))}${A.works.map(({ w, kcal, src }) => r(w.title, src === 'dato' ? 'WHOOP' : src ? joinS([w.km && `${num(w.km)} km`, w.min && `${w.min} min`, `${num(A.kg)} kg`]) : 'Falta la duración', kcal != null ? num(kcal, 0) : '—'))}${r('Total', F.AIMS[st().bAim]?.n || 'Mantenerme', num(A.need, 0))}</div>`, { foot: btn('Mis datos', 'diadata', '', 'soft wide') }); };
 act.diadata = () => { act.close(); act.foodgoal(); };
