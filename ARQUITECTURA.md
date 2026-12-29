@@ -274,3 +274,12 @@ Norte también funciona fuera de Claude como app instalable. `python construir.p
 
 - Cada sección tiene su paisaje en `land.js` y sus colores en `app.css` (`[data-f]` para la cabecera y `[data-sec]` para la página). «Más» usa los mismos paisajes en las tarjetas.
 - Al abrir una tarjeta, crece hasta ser la cabecera (`travel` en `app.js`). Con movimiento reducido o en navegadores sin transiciones de vista, el cambio es directo.
+
+## Importar un histórico
+
+- `history.js`: reglas puras. Lee un archivo `norte-historical-candidates-v1`, limpia cada registro con el esquema, lo compara con lo guardado y lo clasifica: nuevo, por revisar, parecido, ya está o no se importa. Solo lo nuevo sale marcado. Lo que ya existe no se modifica nunca.
+- `views-history.js`: Ajustes, Importar histórico. El archivo se lee en memoria y no sale del móvil. Antes de guardar se descarga una copia; si falla, no se importa.
+- Las fechas que faltan no se rellenan. Un registro sin día obligatorio queda bloqueado hasta que la persona lo pone. No entran cuentas, suscripciones, tareas, notas del día ni patrimonio.
+- Cada elemento guarda su origen en `imp` (clave, lote, procedencia y huella) y `meta/historico` tiene los lotes. Así no se duplica al repetir y se deshace solo ese lote; lo editado después se queda. Un enlace solo se guarda si su destino existe.
+- Un pedido antiguo sin confirmar pierde la fecha prevista, que pasa a las notas, para no avisar de un retraso viejo. Una vivienda importada cuenta como anuncio sin comprobar.
+- El histórico real no va nunca en el repositorio. Las pruebas usan datos inventados.

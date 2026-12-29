@@ -4,7 +4,7 @@ import { diffDays, plain, eur, num, stamp, readNum, cap } from './util.js';
 
 export const FRESH = 21, LOW = .05, OPEN = x => !['descartada', 'comprada'].includes(x.status);
 export const perM = x => x.price > 0 && x.m2 > 0 ? x.price / x.m2 : null;
-export const seenOf = x => x.seen || (x.updatedAt ? stamp(x.updatedAt).date : '');
+export const seenOf = x => x.seen || (x.updatedAt && !x.imp ? stamp(x.updatedAt).date : '');
 /** Precio pedido a lo largo del tiempo. Cada cambio guarda el precio que había hasta ese día. */
 export function history(x, ref) {
   if (!x.price) return []; const P = [...(x.prices || [])].sort((a, b) => a.d < b.d ? -1 : 1), out = [{ x: stamp(x.createdAt || Date.now()).date, y: P[0]?.v ?? x.price }];

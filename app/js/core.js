@@ -50,7 +50,7 @@ export function save(kind, id, v, quiet) {
   if (kind === 'meal') { doc.type ||= typeAt(stamp().min); doc.date ||= d; doc.tags ||= []; }
   if (kind === 'workout') { doc.state ||= 'done'; doc.ex ||= []; doc.kind ||= 'otro'; }
   if (kind === 'sub') { doc.every ||= 'monthly'; if (doc.next && doc.next !== prev?.next) { doc.anchor = +doc.next.slice(8); for (let i = 0; doc.next < d && i < 600; i++) doc.next = nextCharge(doc, doc.next); } }
-  if (kind === 'order') { doc.status ||= 'pedido'; doc.date ||= d; const g = doc.gift && S.get('gifts', doc.gift); if (g && g.status === 'idea') S.patch('gifts', g.id, { status: 'pedido', eta: doc.eta || '' }); }
+  if (kind === 'order') { doc.status ||= 'pedido'; if (!prev) doc.date ||= d; const g = doc.gift && S.get('gifts', doc.gift); if (g && g.status === 'idea') S.patch('gifts', g.id, { status: 'pedido', eta: doc.eta || '' }); }
   if (kind === 'home') { doc.status ||= 'vista'; doc.legal ||= 'pendiente'; if (!prev || prev.price !== doc.price) { doc.seen = d; doc.avail = ''; } if (prev?.price && doc.price && prev.price !== doc.price) doc.prices = [...(prev.prices || []), { d, v: prev.price }]; }
   if (kind === 'trip') { doc.kind ||= 'viaje'; if (doc.from && !doc.to) doc.to = doc.from; }
   if (kind === 'wish') { doc.kind ||= 'experiencia'; if (doc.done && !doc.doneAt) doc.doneAt = d; }
