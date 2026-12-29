@@ -24,6 +24,7 @@ export function save(kind, id, v, quiet) {
     doc.status ||= 'todo'; doc.prio ??= 0; doc.area ||= '';
     if (doc.status === 'done' && prev?.status !== 'done') { S.put('tasks', id || (id = uid()), { ...doc, status: prev?.status || 'todo' }); return complete(id); }
     if (doc.status !== 'done') doc.doneAt = '';
+    if (doc.wait && !prev?.wait) { doc.since = d; if (doc.status === 'todo') doc.status = 'blocked'; } if (!doc.wait && prev?.wait) { doc.since = doc.review = ''; if (doc.status === 'blocked' && !doc.blocked) doc.status = 'todo'; }
   }
   if (kind === 'event') { doc.type ||= 'evento'; if (doc.type === 'cumple' && !doc.repeat) doc.repeat = 'yearly'; }
   if (kind === 'goal') {
@@ -49,7 +50,8 @@ export function save(kind, id, v, quiet) {
   if (kind === 'meal') { doc.type ||= typeAt(stamp().min); doc.date ||= d; doc.tags ||= []; }
   if (kind === 'workout') { doc.state ||= 'done'; doc.ex ||= []; doc.kind ||= 'otro'; }
   if (kind === 'sub') { doc.every ||= 'monthly'; if (doc.next && doc.next !== prev?.next) { doc.anchor = +doc.next.slice(8); for (let i = 0; doc.next < d && i < 600; i++) doc.next = nextCharge(doc, doc.next); } }
-  if (kind === 'home') { doc.status ||= 'vista'; doc.legal ||= 'pendiente'; if (prev?.price && doc.price && prev.price !== doc.price) doc.prices = [...(prev.prices || []), { d, v: prev.price }]; }
+  if (kind === 'order') { doc.status ||= 'pedido'; doc.date ||= d; const g = doc.gift && S.get('gifts', doc.gift); if (g && g.status === 'idea') S.patch('gifts', g.id, { status: 'pedido', eta: doc.eta || '' }); }
+  if (kind === 'home') { doc.status ||= 'vista'; doc.legal ||= 'pendiente'; if (!prev || prev.price !== doc.price) { doc.seen = d; doc.avail = ''; } if (prev?.price && doc.price && prev.price !== doc.price) doc.prices = [...(prev.prices || []), { d, v: prev.price }]; }
   if (kind === 'trip') { doc.kind ||= 'viaje'; if (doc.from && !doc.to) doc.to = doc.from; }
   if (kind === 'wish') { doc.kind ||= 'experiencia'; if (doc.done && !doc.doneAt) doc.doneAt = d; }
   if (kind === 'gift') doc.status ||= 'idea';
@@ -84,7 +86,7 @@ act.add = x => { const i = x.indexOf('|'), k = i < 0 ? x : x.slice(0, i); openFo
 export const base = k => ({
   task: { prio: 0, status: 'todo', area: lens() === 'trabajo' ? 'trabajo' : '' }, event: { date: today(), type: lens() === 'trabajo' ? 'trabajo' : 'evento' }, goal: { level: 'mensual', status: 'activo', mode: 'hitos', area: lens() === 'trabajo' ? 'trabajo' : '' },
   project: { status: 'activo', area: lens() === 'trabajo' ? 'trabajo' : 'proyectos', prio: 0 }, routine: { place: 'casa', ex: [] }, session: { date: today(), kind: 'fuerza' }, daily: { ...(S.get('daily', today()) || {}), date: today() }, meal: { date: today(), time: stamp().time, type: typeAt(stamp().min), tags: [] }, workout: { date: today(), kind: 'carrera' },
-  tx: { type: 'gasto', date: today() }, account: { kind: 'cuenta' }, sub: { every: 'monthly', warn: 3, auto: true }, home: { status: 'vista', legal: 'pendiente' }, trip: { kind: 'viaje' }, wish: { kind: 'destino' }, gift: { status: 'idea' }, cert: { status: 'pendiente' }, win: { date: today() }, memory: { kind: 'hecho' }
+  tx: { type: 'gasto', date: today() }, account: { kind: 'cuenta' }, sub: { every: 'monthly', warn: 3, auto: true }, home: { status: 'vista', legal: 'pendiente' }, trip: { kind: 'viaje' }, wish: { kind: 'destino' }, gift: { status: 'idea' }, order: { status: 'pedido', date: today() }, cert: { status: 'pendiente' }, win: { date: today() }, memory: { kind: 'hecho' }
 }[k] || {});
 
 /* ---------- Prioridades del día ---------- */

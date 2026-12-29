@@ -1,6 +1,6 @@
-// Vivienda, viajes, planes, personas, carrera, revisiones y avisos.
+// Viajes, planes, personas, carrera, revisiones y avisos.
 import { h, ico, today, addDays, addMonths, diffDays, weekStart, monthEnd, ym, stamp, longDate, shortDate, relDate, inDays, monthName, DAY1, eur, num, readNum, plural, cap, by, sum, uid } from './util.js';
-import { HSTATUS, LEGAL, WISHK, GIFTS, CERTS, AREAS } from './schema.js';
+import { WISHK, GIFTS, CERTS, AREAS } from './schema.js';
 import * as S from './store.js';
 import * as L from './logic.js';
 import { act, $, $$, sheet, closeSheet, toast, openForm, empty, btn, row, meter, lineChart, bars, link, tag, ask, hydrate } from './ui.js';
@@ -9,24 +9,6 @@ import { dayStrip } from './views-balance.js';
 import { V, rerender, noticeRow, list, goalRow, agRow } from './views-main.js';
 
 const J = JSON.stringify, joinS = a => a.filter(Boolean).join(' · ');
-const pct = v => v == null ? '—' : num(v * 100) + ' %';
-
-/* ================= Vivienda ================= */
-V.vivienda = () => {
-  const H = S.all('homes'), s = st(), tax = s.hTax || 0, costs = s.hCosts || 0, A = H.filter(x => !['descartada', 'comprada'].includes(x.status)), z = {}; H.forEach(x => { if (x.price && x.m2) (z[x.city || 'Otra'] ||= []).push(x.price / x.m2); }); const med = Object.fromEntries(Object.entries(z).map(([k, a]) => [k, a.sort((p, q) => p - q)[Math.floor(a.length / 2)]]));
-  const line = x => { const y = L.homeYield(x, tax, costs), m = x.price && x.m2 ? x.price / x.m2 : null, r = m && z[x.city || 'Otra'].length > 2 ? m / med[x.city || 'Otra'] - 1 : null; return h`<button class="goal" data-a="edit" data-x="home|${x.id}"><span><b>${x.title}</b><b>${eur(x.price)}</b></span><small>${joinS([x.zone || x.city, x.m2 && `${num(x.m2, 0)} m²`, m && `${eur(m, false)}/m²`, HSTATUS[x.status]])}</small><span style="flex-wrap:wrap;justify-content:flex-start;gap:6px"><span class="tag ${x.legal === 'acreditada' ? 'k-real' : ''}">${LEGAL[x.legal]}</span>${y && h`<span class="tag k-est">${pct(y.gross)} bruta · ${pct(y.net)} neta${y.full ? '' : ' incompleta'}</span>`}${r != null && Math.abs(r) >= .03 && h`<span class="tag">${num(Math.abs(r) * 100, 0)} % ${r < 0 ? 'por debajo' : 'por encima'} de tu mediana</span>`}</span></button>`; };
-  return h`${head('Vivienda', ibtn('plus', 'add', 'home', 'Nueva oportunidad'))}${!H.length ? empty('Sin viviendas guardadas', '', btn('Añadir vivienda', 'add', 'home', 'hot', 'plus')) : h`<div class="rows">${A.sort(by(x => x.price && x.m2 ? x.price / x.m2 : null)).map(line)}</div>${H.length > A.length && sec('Cerradas', h`<div class="rows">${H.filter(x => !A.includes(x)).map(line)}</div>`)}`}
-    ${sec('Calculadora de compra', h`<form id="hc" class="panel" style="margin-top:12px;display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px">${[['cPrice', 'Precio (€)'], ['cDown', 'Entrada (€)'], ['cRate', 'Interés anual (%)'], ['cYears', 'Plazo (años)'], ['hTax', 'ITP o IVA (%)'], ['hCosts', 'Notaría y otros (€)'], ['cReform', 'Reforma (€)']].map(([k, n]) => h`<div><label for="${k}" class="mute">${n}</label><input id="${k}" data-calc inputmode="decimal" style="background:var(--bg)" value="${s[k] == null ? '' : String(s[k]).replace('.', ',')}"></div>`)}</form><div id="hr"></div>`)}`;
-};
-const calcRead = () => Object.fromEntries($$('[data-calc]').map(i => [i.id, readNum(i.value)]));
-export function calcDraw() {
-  const el = $('#hr'); if (!el) return; const v = calcRead();
-  if (!v.cPrice || v.cDown == null || v.cRate == null || !v.cYears) { el.innerHTML = String(h`<p class="mute" style="margin-top:12px">Pon precio, entrada, interés y plazo</p>`); return; }
-  const f = r => L.mortgage({ price: v.cPrice, down: v.cDown, rate: r, years: v.cYears, tax: v.hTax || 0, costs: v.hCosts || 0, reform: v.cReform || 0 }), m = f(v.cRate), miss = [v.hTax == null && 'impuestos', v.hCosts == null && 'gastos de notaría'].filter(Boolean);
-  el.innerHTML = String(h`<div class="panel" style="margin-top:12px"><small>Cuota mensual</small> ${tag('est')}<div class="big" style="margin-top:4px">${eur(m.pay)}</div><div class="stats"><div><b>${eur(m.cash, false)}</b><small>efectivo necesario</small></div><div><b>${eur(m.loan, false)}</b><small>préstamo, ${num(m.ltv * 100, 0)} %</small></div><div><b>${eur(m.interest, false)}</b><small>intereses totales</small></div></div>${miss.length > 0 && h`<p class="mute" style="margin-top:12px">Sin contar ${miss.join(' ni ')}</p>`}${m.ltv > .8 && h`<p class="mute" style="margin-top:12px">Préstamo por encima del 80 %</p>`}</div>
-    <h3 style="margin-top:20px">Si cambia el interés</h3><div class="rows">${[-1, 0, 1, 2].map(d => v.cRate + d).filter(r => r >= 0).map(r => h`<div class="row" style="min-height:48px"><span class="rt">${num(r)} %</span><span class="rr"><strong>${eur(f(r).pay)}</strong> al mes</span></div>`)}</div>`);
-}
-let cT; document.addEventListener('input', e => { if (e.target.dataset?.calc == null) return; calcDraw(); clearTimeout(cT); cT = setTimeout(() => S.setSettings(calcRead()), 1200); });
 
 /* ================= Viajes ================= */
 V.viajes = () => {

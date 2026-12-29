@@ -260,6 +260,8 @@ export function usual(meals, type, n = 6) {
   const c = new Map(); for (const m of [...meals].sort((a, b) => a.updatedAt - b.updatedAt)) { const k = plain(m.title), o = c.get(k); c.set(k, { m, n: (o?.n || 0) + 1 + (m.type === type ? .5 : 0) }); }
   return [...c.values()].sort((a, b) => b.n - a.n || b.m.updatedAt - a.m.updatedAt).slice(0, n).map(x => x.m);
 }
+/** Fuera de casa no se saben los gramos: se da un margen del 30 %, redondeado a cincuentenas. */
+export const range = kcal => kcal > 0 ? { lo: Math.max(50, Math.floor(kcal * .7 / 50) * 50), hi: Math.ceil(kcal * 1.3 / 50) * 50 } : {};
 /** Gasto en reposo (Mifflin-St Jeor), o null si falta algún dato. */
 export const resting = ({ sex, kg, cm, age }) => [kg, cm, age].every(v => v > 0) && ['h', 'm'].includes(sex) ? 10 * kg + 6.25 * cm - 5 * age + (sex === 'h' ? 5 : -161) : null;
 /** Objetivos: `k` multiplica el gasto del día y `p` son gramos de proteína por kilo. Cambios suaves a propósito. */

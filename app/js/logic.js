@@ -1,4 +1,5 @@
 // Reglas de negocio. Funciones puras: reciben datos y devuelven datos, sin tocar la interfaz.
+import { risk, waiting } from './orders.js';
 import { addDays, addMonths, diffDays, dow, weekStart, monthEnd, ym, toMin, stamp, sum, by, eur, num, relDate, inDays, plural, joinY, cap, shortDate } from './util.js';
 
 /* ================= Repetición ================= */
@@ -262,7 +263,9 @@ export function notices(db, ref, st, lens = 'todo') {
     const f = monthFlow(db, ym(ref)), B = budgetOf(st, ym(ref)), end = diffDays(ref, monthEnd(ref));
     if (B && f.exp > B.total) add(`bud-total-${ym(ref)}`, 'dinero', 3, `Presupuesto superado: ${eur(f.exp)} de ${eur(B.total)}`, 'gastos');
     for (const b of B?.parts || []) { const v = f.cats.find(c => c[0] === b.cat)?.[1] || 0; if (v > b.v) add(`bud-${b.cat}-${ym(ref)}`, 'dinero', 2, `${b.cat}: ${eur(v)} de ${eur(b.v)}`, 'gastos'); else if (v >= b.v * .85 && end >= 5) add(`near-${b.cat}-${ym(ref)}`, 'dinero', 1, `${b.cat}: quedan ${eur(b.v - v)} para ${end} días`, 'gastos'); }
+    for (const o of db.orders || []) { const r = risk(o, ref); if (r && r.sev > 1) add(`ord-${o.id}-${r.k}-${o.eta || ''}`, 'personal', r.sev, `${o.title}: ${r.text[0].toLowerCase()}${r.text.slice(1)}`, 'pedido-' + o.id); }
     for (const g of db.gifts) {
+      if ((db.orders || []).some(o => o.gift === g.id)) continue;
       if (g.status === 'pedido' && g.eta && g.eta < ref) add(`eta-${g.id}`, 'personal', 2, `${g.title} debía llegar ${relDate(g.eta, ref)}`, 'personas');
       if (g.status === 'idea' && g.date && diffDays(ref, g.date) >= 0 && diffDays(ref, g.date) <= 14) add(`gif-${g.id}`, 'personal', 2, `Regalo${g.who ? ' de ' + g.who : ''} sin comprar, es ${relDate(g.date, ref)}`, 'personas');
     }
@@ -272,6 +275,7 @@ export function notices(db, ref, st, lens = 'todo') {
       else if (d >= 0 && d <= 3 && pack) add(`pak-${t.id}`, 'personal', 1, `${t.title}: quedan ${plural(pack, 'cosa', 'cosas')} por preparar`, 'viaje-' + t.id);
     }
   }
+  const wait = waiting(db.tasks.filter(L), ref).filter(x => x.due); if (wait.length) add(`wait-${ref}`, 'tareas', 2, wait.length === 1 ? `Sin respuesta: ${wait[0].t.title}` : `${wait.length} respuestas por revisar`, 'pedidos', { act: 'esperando', arg: '', label: 'Ver' });
   if (W) for (const c of db.certs) {
     if (c.expires) { const d = diffDays(ref, c.expires); if (d < 0) add(`cex-${c.id}-${c.expires}`, 'trabajo', 2, `${c.title} caducó ${relDate(c.expires, ref)}`, 'carrera'); else if (d <= 60) add(`cex-${c.id}-${c.expires}`, 'trabajo', d <= 14 ? 3 : 2, `${c.title} caduca ${inDays(d)}`, 'carrera'); }
     if (c.exam && c.status !== 'obtenida') { const d = diffDays(ref, c.exam); if (d >= 0 && d <= 10) add(`exa-${c.id}-${c.exam}`, 'trabajo', 2, `Examen de ${c.title} ${inDays(d)}`, 'carrera'); }

@@ -5,7 +5,7 @@
 import { uid } from './util.js';
 
 export const COLS = ['tasks', 'inbox', 'events', 'goals', 'projects', 'workouts', 'routines', 'sessions', 'daily', 'meals', 'tx', 'accounts',
-  'subs', 'homes', 'trips', 'wishes', 'gifts', 'certs', 'wins', 'memory', 'proposals', 'reviews', 'photos', 'scores', 'notes', 'vault', 'meta'];
+  'subs', 'homes', 'trips', 'wishes', 'gifts', 'certs', 'wins', 'memory', 'proposals', 'reviews', 'photos', 'scores', 'notes', 'orders', 'dishes', 'vault', 'meta'];
 
 const KEY = 'norte:';
 const ls = {

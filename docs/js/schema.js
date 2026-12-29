@@ -16,7 +16,9 @@ export const CATS = ['Vivienda', 'Supermercado', 'Restaurantes', 'Transporte', '
 export const INCATS = ['Nómina', 'Variable', 'Venta', 'Devolución', 'Intereses', 'Otros ingresos'];
 export const ACCK = { cuenta: 'Cuenta bancaria', efectivo: 'Efectivo', fondo: 'Fondos', acciones: 'Acciones y ETF', cripto: 'Criptomonedas', pension: 'Pensiones', inmueble: 'Inmueble', otro: 'Otro activo', deuda: 'Deuda' };
 export const HSTATUS = { vista: 'Vista', contactada: 'Contactada', visitada: 'Visitada', ofertada: 'Con oferta', comprada: 'Comprada', descartada: 'Descartada' };
-export const LEGAL = { pendiente: 'Sin verificar', pedida: 'Nota simple pedida', acreditada: 'Acreditada', problema: 'Con problemas' };
+export const LEGAL = { pendiente: 'Sin verificar', pedida: 'Nota simple pedida', acreditada: 'Acreditada', problema: 'Incompatible' };
+export const HUSE = { '': 'Sin comprobar', vivienda: 'Vivienda', local: 'Local u oficina' };
+export const ORDERS = { pedido: 'Pedido', camino: 'En camino', recibido: 'Recibido', devuelto: 'Devuelto', cancelado: 'Cancelado' };
 export const WISHK = { destino: 'Destino', restaurante: 'Restaurante', experiencia: 'Experiencia' };
 export const GIFTS = { idea: 'Idea', pedido: 'Pedido', recibido: 'Recibido', entregado: 'Entregado' };
 export const CERTS = { pendiente: 'Pendiente', curso: 'En preparación', obtenida: 'Obtenida' };
@@ -38,7 +40,7 @@ export const ENT = {
     ['area', 'Área', 'chips', { opts: AREAS }],
     ['project', 'Proyecto', 'ref', { col: 'projects' }], ['goal', 'Objetivo', 'ref', { col: 'goals' }],
     ['checklist', 'Pasos', 'list'],
-    ['status', 'Estado', 'seg', { opts: STATUS, ...adv }], ['blocked', 'Qué la bloquea', 'text', adv],
+    ['status', 'Estado', 'seg', { opts: STATUS, ...adv }], ['blocked', 'Qué la bloquea', 'text', adv], ['wait', 'Espero respuesta de', 'text', adv], ['review', 'Volver a mirarlo', 'date', adv],
     ['time', 'Hora', 'time', adv], ['dur', 'Duración (min)', 'num', adv], ['repeat', 'Repetición', 'select', { opts: REPEAT, ...adv }],
     ['trip', 'Viaje o evento', 'ref', { col: 'trips', ...adv }], ['notes', 'Notas', 'area', adv],
     ['conf', 'Confidencial: no se comparte con la IA', 'check', adv]] },
@@ -95,7 +97,7 @@ export const ENT = {
   home: { col: 'homes', one: 'vivienda', art: 'la', icon: 'home', fields: [
     ['title', 'Referencia', 'text', { req: 1, big: 1, ph: 'Piso en la calle…' }], ['city', 'Ciudad', 'text'],
     ['zone', 'Zona', 'text'], ['price', 'Precio pedido (€)', 'money'], ['m2', 'Superficie (m²)', 'num'], ['url', 'Enlace al anuncio', 'url'],
-    ['legal', 'Situación legal', 'chips', { opts: LEGAL }], ['status', 'Estado', 'chips', { opts: HSTATUS }],
+    ['use', 'Qué es', 'chips', { opts: HUSE }], ['legal', 'Uso residencial', 'chips', { opts: LEGAL }], ['proof', 'En qué te basas', 'text', { ph: 'Nota simple, cédula…', when: ['legal', 'acreditada', 'problema'] }], ['status', 'Estado', 'chips', { opts: HSTATUS }],
     ['offer', 'Mi oferta (€)', 'money', adv], ['rent', 'Alquiler mensual estimado (€)', 'money', adv], ['reform', 'Reforma estimada (€)', 'money', adv],
     ['community', 'Comunidad al mes (€)', 'money', adv], ['ibi', 'IBI al año (€)', 'money', adv], ['rooms', 'Habitaciones', 'num', adv],
     ['nego', 'Margen de negociación', 'text', adv], ['notes', 'Notas', 'area', adv]] },
@@ -108,6 +110,10 @@ export const ENT = {
   gift: { col: 'gifts', one: 'regalo', art: 'el', icon: 'gift', fields: [
     ['title', 'Regalo', 'text', { req: 1, big: 1 }], ['who', 'Para quién', 'text'], ['date', 'Para cuándo', 'date'], ['status', 'Estado', 'seg', { opts: GIFTS }],
     ['budget', 'Presupuesto (€)', 'money'], ['cost', 'Coste real (€)', 'money'], ['eta', 'Entrega prevista', 'date'], ['url', 'Enlace', 'url', adv], ['notes', 'Notas', 'area', adv]] },
+  order: { col: 'orders', one: 'pedido', art: 'el', icon: 'box', fields: [
+    ['title', 'Qué has pedido', 'text', { req: 1, big: 1 }], ['shop', 'Tienda', 'text'], ['amount', 'Importe (€)', 'money'], ['date', 'Pedido el', 'date'],
+    ['eta', 'Entrega prevista', 'date'], ['need', 'Me hace falta para', 'date'], ['status', 'Estado', 'chips', { opts: ORDERS }], ['gift', 'Es un regalo', 'ref', { col: 'gifts' }],
+    ['url', 'Enlace de seguimiento', 'url', adv], ['num', 'Número de pedido', 'text', adv], ['back', 'Devolver antes de', 'date', adv], ['trip', 'Viaje o evento', 'ref', { col: 'trips', ...adv }], ['notes', 'Notas', 'area', adv]] },
   cert: { col: 'certs', one: 'certificación', art: 'la', icon: 'work', fields: [
     ['title', 'Nombre', 'text', { req: 1, big: 1 }], ['issuer', 'Entidad', 'text'], ['status', 'Estado', 'seg', { opts: CERTS }], ['exam', 'Fecha de examen', 'date'],
     ['got', 'Obtenida el', 'date'], ['expires', 'Caduca el', 'date'], ['url', 'Enlace', 'url', adv], ['notes', 'Notas', 'area', adv]] },

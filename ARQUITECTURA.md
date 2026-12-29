@@ -105,7 +105,7 @@ Un documento por elemento, con `id`, `createdAt` y `updatedAt`. Gana la última 
 
 - **Acción:** `inbox`, `tasks`, `events`, `goals`, `projects`
 - **Deporte:** `routines`, `sessions` (planificado), `workouts` (realizado), `daily` (un documento por día), `meals`, `photos`
-- **Dinero:** `accounts` (con historial de valores), `tx`, `subs`, `homes`
+- **Dinero:** `accounts` (con historial de valores), `tx`, `subs`, `homes`, `orders`
 - **Vida:** `trips` (agrupa reservas, equipaje y documentos), `wishes`, `gifts`
 - **Carrera:** `certs`, `wins`
 - **Sistema:** `memory` (en desuso: no se muestra ni se envía a la IA; se borra desde Ajustes), `proposals`, `reviews`, `meta`
@@ -196,3 +196,13 @@ Norte también funciona fuera de Claude como app instalable. `python construir.p
 - Las copias llevan el documento cifrado y solo la llave del código. Para recuperar en otro móvil hace falta ese código. Con la zona creada, una copia antigua no devuelve cuentas a la vista: se traen desde los ajustes de la zona.
 - Se cierra al cambiar de pantalla, al pasar a segundo plano y tras 1, 2 o 5 minutos sin uso. Cinco PIN fallidos obligan a esperar cada vez más.
 - Límites: el freno de intentos es local; quien controle un móvil desbloqueado con herramientas forenses podría atacar un PIN de seis cifras. No protege de un dispositivo comprometido ni de capturas de pantalla.
+
+## Vivienda, pedidos y platos
+
+- **Radar de vivienda** (`homes.js`, `views-home.js`, `#vivienda` y `#casa-ID`). `verdict()` separa en destacadas, por comprobar y las que no encajan, siempre con el motivo. Solo se destaca con uso residencial acreditado (y una prueba anotada), anuncio comprobado en los últimos 21 días, al menos tres parecidas y un precio por metro un 5 % menor que su mediana. Una vivienda barata sin papeles queda en «Por comprobar». Los comparables son precios pedidos, no una tasación.
+- Un anuncio que desaparece se marca «ya no aparece»; nunca se da por vendido. El tope, el margen, los metros y las exclusiones se guardan en los ajustes (`hCrit`).
+- **Pegar alertas** (`readAds`): lee título, precio, metros y enlace del texto pegado, enseña qué es nuevo, qué cambia de precio y qué ya estaba, y no completa lo que falta. No consulta ninguna web.
+- **Pedidos** (`orders`, `orders.js`, `views-order.js`): la fecha prevista y la fecha en que hace falta son distintas; el riesgo sale de compararlas. El gasto se enlaza (`tx`), y si ya existe uno parecido se propone ese. Un regalo con pedido avisa una sola vez.
+- **Esperando respuesta** no es otra colección: son campos de la tarea (`wait`, `since`, `review`). Al contestar, vuelve la misma tarea. Hay un único aviso para todas las que toca revisar.
+- **Mis platos** (`dishes`): copias independientes de una comida. Cambiar un plato no toca lo anotado. **Fuera de casa** guarda un rango (`lo`, `hi`) del 30 %, que desaparece al escribir la cifra a mano.
+- La IA no recibe `orders` ni `homes` sin permiso de dinero, ni `dishes` sin permiso de salud.

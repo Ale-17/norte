@@ -207,6 +207,6 @@ export const btn = (label, a, x = '', c = '', i) => h`<button class="btn ${c}" d
 export const dot = a => h`<i class="dot a-${a || 'sin'}"></i>`;
 /** Etiqueta de naturaleza del dato: real, estimado, objetivo o proyección. */
 export const tag = k => h`<span class="tag k-${k}">${{ real: 'Real', est: 'Estimado', obj: 'Objetivo', pro: 'Proyección' }[k]}</span>`;
-export const link = u => safeUrl(u) && h`<a class="ext" href="${safeUrl(u)}" target="_blank" rel="noopener noreferrer">${ico('link')}${new URL(safeUrl(u)).hostname.replace(/^www\./, '')}</a>`;
+export const link = (u, t, c = 'ext') => safeUrl(u) && h`<a class="${c}" href="${safeUrl(u)}" target="_blank" rel="noopener noreferrer">${ico('link')}${t || new URL(safeUrl(u)).hostname.replace(/^www\./, '')}</a>`;
 export const row = ({ a, x, title, sub, right, icon, area, cls }) => h`<button class="row ${cls}" data-a="${a}" data-x="${x}">${icon && h`<span class="ric">${ico(icon)}</span>`}${area !== undefined && dot(area)}<span class="rt"><b>${title}</b>${sub && h`<small>${sub}</small>`}</span>${right != null && right !== false && h`<span class="rr">${right}</span>`}</button>`;
 export { relDate, cap, plain };

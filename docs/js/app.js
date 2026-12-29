@@ -7,7 +7,9 @@ import * as L from './logic.js';
 import { act, $, $$, sheet, closeSheet, closeAll, sheetOpen, toast, openForm, formState, hydrate, clearCharts, btn, row, ask } from './ui.js';
 import { db, st, lens, go, head, sec } from './core.js';
 import { V, MODS, syncBar, captureState } from './views-main.js';
-import { calcDraw } from './views-life.js';
+import './views-life.js';
+import { calcDraw } from './views-home.js';
+import './views-order.js';
 import './ai.js';
 import * as IO from './io.js';
 import * as G from './gcal.js';
@@ -143,11 +145,11 @@ function impBank(t) { const { rows } = IO.parseBank(t), N = rows.filter(r => r.t
 
 /* ================= Rutas ================= */
 const TABS = [['hoy', 'Hoy', 'sun'], ['gastos', 'Gastos', 'money'], null, ['comida', 'Comida', 'food'], ['deporte', 'Entrenos', 'gym']];
-const ARG = ['proyecto', 'objetivo', 'viaje', 'entreno', 'revision', 'nota'];
+const ARG = ['proyecto', 'objetivo', 'viaje', 'entreno', 'revision', 'nota', 'casa', 'pedido'];
 let route = '', stale = false, inT = 0; const scroll = {};
 function parse() { const r = decodeURIComponent(location.hash.slice(1)) || 'hoy', a = ARG.find(x => r.startsWith(x + '-')); return a ? [a, r.slice(a.length + 1), r] : [V[r] ? r : 'hoy', '', V[r] ? r : 'hoy']; }
 /** Las pantallas sin cabecera propia la reciben aquí: título sobre la sierra, con su línea de contexto. */
-const SEC = { gastos: 'gastos', suscripciones: 'subs', zona: 'zona', comida: 'comida', deporte: 'entrenos', entreno: 'entrenos', cuaderno: 'entrenos', nota: 'entrenos', dia: 'dia' };
+const SEC = { gastos: 'gastos', suscripciones: 'subs', zona: 'zona', vivienda: 'casa', casa: 'casa', pedidos: 'pedidos', pedido: 'pedidos', comida: 'comida', deporte: 'entrenos', entreno: 'entrenos', cuaderno: 'entrenos', nota: 'entrenos', dia: 'dia' };
 function frame(v, name) {
   document.documentElement.dataset.sec = v.querySelector('.fh')?.dataset.f || SEC[name] || 'norte';
   const t = v.firstElementChild; if (!t?.classList.contains('top')) return;
