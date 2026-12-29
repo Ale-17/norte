@@ -10,7 +10,7 @@ export function run(eq, DB) {
   const mk = R => { let n = 0; return X.build(R, () => 'id' + ++n, 1000); };
   eq('histórico: archivo correcto', X.open(file([r('a', 'notes', { text: 'x' })], { not_recovered: ['Falta A', 3] })).missing, ['Falta A']);
   eq('histórico: roto, ajeno, vacío o copia', [err(() => X.open('{')), err(() => X.open('{"format":"otro","records":[]}')), err(() => X.open(file([]))), err(() => X.open('{"app":"norte"}')), err(() => X.open('null'))].map(x => x.slice(0, 26)), ['json', 'El archivo no es un históri', 'El histórico está vacío.', 'Es una copia de Norte. Usa', 'El archivo no es un históri'].map(x => x.slice(0, 26)));
-  eq('histórico: el patrimonio no entra', /cifrado/.test(err(() => X.open('{"format":"norte-private-finance-historical-v1","records":[1]}'))), true);
+  eq('histórico: el patrimonio no entra', /patrimonio/.test(err(() => X.open('{"format":"norte-private-finance-historical-v1","records":[1]}'))), true);
   eq('histórico: lo claro entra marcado y lo dudoso no', [one(r('a', 'goals', { title: 'Aprender esgrima', level: 'anual' })), one(r('b', 'goals', { title: 'Aprender esgrima', level: 'anual' }, { policy: 'review_only' }))], [['nuevo', true, false], ['revisar', false, false]]);
   eq('histórico: colecciones que no se importan', ['accounts', 'subs', 'tasks', 'vault', 'meta', 'scores', 'sessions', '__proto__', 'constructor'].map(c => one(r('a', c, { title: 'x', amount: 3 }))[0]), Array(9).fill('no'));
   eq('histórico: incompleto o repetido', cls([null, r('a', 'notes', { text: 'x' }), r('a', 'notes', { text: 'y' }), { ...r('b', 'notes', {}), data: [] }]).map(x => x.state), ['no', 'nuevo', 'no', 'no']);

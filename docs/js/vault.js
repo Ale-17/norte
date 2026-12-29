@@ -35,7 +35,7 @@ const pinKey = async (pin, salt, n, k) => C.sign('HMAC', k, await pbkdf(pin, sal
 
 /* ---------- Estado: solo en memoria y solo mientras está abierta ---------- */
 let raw = null, box = null, chain = Promise.resolve();
-const BLANK = () => ({ accounts: [], goals: [], tx: [], past: [], proj: {}, idle: 2 });
+const BLANK = () => ({ accounts: [], goals: [], tx: [], proj: {}, idle: 2 });
 export const rec = () => S.get('vault', 'main');
 export const state = () => raw ? 'open' : rec() ? 'locked' : 'none';
 export const has = k => !!rec()?.wraps?.[k];
@@ -56,7 +56,7 @@ export const change = f => { f(box); return save(); };
 export function lock() { if (!raw) return; raw.fill(0); raw = null; box = null; }
 
 async function open(k, r) {
-  const b = { ...BLANK(), ...JSON.parse(td.decode(await unlock(k, r, aad(r)))) }; raw = k; box = b; await tidy(); return true;
+  const b = { ...BLANK(), ...JSON.parse(td.decode(await unlock(k, r, aad(r)))) }; raw = k; box = b; if (box.past) { delete box.past; await save(); } await tidy(); return true;
 }
 /** Recoge lo que hubiera sin cifrar y solo lo borra cuando la versión cifrada está escrita y se ha podido leer. */
 async function gather() {
@@ -110,9 +110,9 @@ export async function openFinger() { const r = rec(), w = r.wraps.bio, salt = un
 export const forCopy = d => ({ ...d, wraps: { rec: d.wraps?.rec } });
 /** Une a la zona abierta lo que hubiera en una copia, cifrado o de antes. Devuelve null si el código no abre. */
 export async function absorb(o, code) {
-  const v = o.data?.vault?.[0], P = { accounts: (o.data?.accounts || []), past: [], goals: (o.data?.goals || []).filter(d => mine('goals', d)), tx: (o.data?.tx || []).filter(d => mine('tx', d)) };
-  if (v) { const k = v.kid === rec().kid ? raw.slice() : await viaCode(code, v); if (!k) return null; const b = JSON.parse(td.decode(await unlock(k, v, aad(v)))); for (const c of ['accounts', 'goals', 'tx', 'past']) P[c] = [...P[c], ...(b[c] || [])]; }
-  const n = () => box.accounts.length + box.goals.length + box.tx.length + box.past.length, a = n(); for (const c of ['accounts', 'goals', 'tx', 'past']) box[c] = join(box[c], P[c].filter(d => d && typeof d === 'object' && typeof d.id === 'string')); await save(); return n() - a;
+  const v = o.data?.vault?.[0], P = { accounts: (o.data?.accounts || []), goals: (o.data?.goals || []).filter(d => mine('goals', d)), tx: (o.data?.tx || []).filter(d => mine('tx', d)) };
+  if (v) { const k = v.kid === rec().kid ? raw.slice() : await viaCode(code, v); if (!k) return null; const b = JSON.parse(td.decode(await unlock(k, v, aad(v)))); for (const c of ['accounts', 'goals', 'tx']) P[c] = [...P[c], ...(b[c] || [])]; }
+  const n = () => box.accounts.length + box.goals.length + box.tx.length, a = n(); for (const c of ['accounts', 'goals', 'tx']) box[c] = join(box[c], P[c].filter(d => d && typeof d === 'object' && typeof d.id === 'string')); await save(); return n() - a;
 }
 export const needsCode = o => !!o.data?.vault?.[0] && o.data.vault[0].kid !== rec()?.kid;
 

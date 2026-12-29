@@ -139,6 +139,7 @@ const P = {
   laptop: '<rect x="5" y="5.500" width="14" height="10" rx="1.800"/><path d="M3 18.500h18"/>',
   book: '<path d="M5.500 18.500V6a2 2 0 012-2h11v13h-11a2 2 0 000 3.500h11V17"/>',
   bank: '<path d="M4 9.500L12 4.500l8 5zM7 9.500v7M12 9.500v7M17 9.500v7M4.500 19.500h15"/>',
+  bulb: '<path d="M9 17.500h6M10 20.500h4M8.500 14.500a6 6 0 1 1 7 0c-.7.6-1 1.200-1 3h-5c0-1.800-.3-2.400-1-3z"/>',
   dots: '<circle cx="6" cy="12" r="1.200" fill="currentColor"/><circle cx="12" cy="12" r="1.200" fill="currentColor"/><circle cx="18" cy="12" r="1.200" fill="currentColor"/>',
   del: '<path d="M9 6h9a1.500 1.500 0 011.500 1.500v9A1.500 1.500 0 0118 18H9l-5.500-6zM12 9.800l4.400 4.400M16.400 9.800L12 14.200"/>',
   cam: '<path d="M4.500 8.500h3.500L9.500 6h5L16 8.500h3.500V19h-15z"/><circle cx="12" cy="13.500" r="3"/>'

@@ -18,9 +18,8 @@ document.addEventListener('change', async e => {
   const t = e.target; if (t.dataset?.hday && W) { const i = +t.dataset.hday; W.rows[i] = X.setDay(W.rows[i], t.value); t.blur(); return rerender(); }
   if (t.id !== 'i-hist' || !t.files[0]) return; const f = t.files[0]; t.value = '';
   try { if (f.size > 5e6) throw new Error('El archivo es demasiado grande.'); const o = X.open(await readText(f)); W = { rows: X.classify(o.records, have, meta(), today()), on: o.on, missing: o.missing, only: '', open: new Set(), more: new Set() }; rerender(); scrollTo(0, 0); }
-  catch (err) { sheet('No se pudo importar', h`<p class="lead">${err instanceof SyntaxError ? 'El archivo está dañado.' : err.message}</p>`, { cls: 'small', foot: err.zone ? h`${btn('Cerrar', 'close', '', 'ghost')}${btn('Ir a la zona', 'hxzone', '', 'hot wide')}` : btn('Entendido', 'close') }); }
+  catch (err) { sheet('No se pudo importar', h`<p class="lead">${err instanceof SyntaxError ? 'El archivo está dañado.' : err.message}</p>`, { cls: 'small', foot: btn('Entendido', 'close') }); }
 });
-act.hxzone = () => { closeSheet(true); act.zona(); };
 
 /* ---------- Revisar ---------- */
 const show = (f, v) => { const [, , t, o] = f; if (o?.opts) return Array.isArray(v) ? v.map(k => o.opts[k]).join(', ') : o.opts[v]; if (t === 'date') return cap(longDate(v)); if (t === 'money') return eur(v); if (t === 'check') return v ? 'Sí' : ''; if (t === 'exlist') return v.map(e => `${e.name}, ${e.sets} × ${e.reps}`).join('\n'); if (t === 'list') return v.map(i => i.t).join('\n'); return typeof v === 'number' ? num(v) : v; };

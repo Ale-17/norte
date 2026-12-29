@@ -123,3 +123,8 @@ export const ibtn = (icon, a, x, label) => h`<button class="ib" data-a="${a}" da
 export const sec = (title, body, b) => h`<section class="s"><header><h2>${title}</h2>${b}</header>${body}</section>`;
 export const more = (label, a, x = '') => h`<button data-a="${a}" data-x="${x}">${label}</button>`;
 export { row, stamp, ym, ask };
+
+/* ---------- Plegables: recuerdan si estaban abiertos ---------- */
+const opened = new Set();
+export const fold = (t, body) => h`<details class="fold" data-k="${t}" ${opened.has(t) ? 'open' : ''}><summary>${t}${ico('next')}</summary><div>${body}</div></details>`;
+addEventListener('toggle', e => { const k = e.target.dataset?.k; if (k) opened[e.target.open ? 'add' : 'delete'](k); }, true);

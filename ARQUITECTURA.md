@@ -284,10 +284,9 @@ Norte también funciona fuera de Claude como app instalable. `python construir.p
 - Un pedido antiguo sin confirmar pierde la fecha prevista, que pasa a las notas, para no avisar de un retraso viejo. Una vivienda importada cuenta como anuncio sin comprobar.
 - El histórico real no va nunca en el repositorio. Las pruebas usan datos inventados.
 
-## Zona privada: acceso e histórico
+## Zona privada: acceso
 
 - Se entra con el icono de incógnito, arriba a la izquierda en Hoy.
-- `past.js` lee un archivo `norte-private-finance-historical-v1` y lo convierte en apuntes con fecha, que se guardan cifrados en `past` dentro de la zona. No crean cuentas ni movimientos y no suman en el patrimonio ni en la proyección. Se elige desde dentro de la zona, en sus ajustes. El identificador sale del contenido, así que repetir el archivo no duplica.
 
 ## IA propia y permisos
 
@@ -296,3 +295,9 @@ Norte también funciona fuera de Claude como app instalable. `python construir.p
 - Si falla, se agota el tope o se quita el permiso, queda copiar el texto y, en Comida, el cálculo del móvil.
 - `V.permisos`, en Ajustes, reúne lo que Norte lee, avisa o calcula, y desde ahí se quita.
 - La sincronización entre dispositivos no está hecha: el plan la deja para cuando haga falta más de uno.
+
+## Cabeceras y fichas
+
+- Casi todas las pantallas abren con `fhero` (paisaje, dato principal y lo que se hace ahí). Solo Ajustes, Permisos e Importar histórico siguen con la cabecera baja.
+- `.pst` son tarjetas con paisaje (Planes y Revisiones), `.slot` los bloques de Agenda y `.path` los hitos de una meta. `fold` vive en `core.js`.
+- Al abrir la zona privada se borra `past`, el histórico de patrimonio que hubo un tiempo.

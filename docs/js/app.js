@@ -5,7 +5,7 @@ import { h, ico, today, addDays, stamp, relDate, longDate, plural, eur, sum, rea
 import * as S from './store.js';
 import * as L from './logic.js';
 import { act, $, $$, sheet, closeSheet, closeAll, sheetOpen, toast, openForm, formState, hydrate, clearCharts, btn, row, ask } from './ui.js';
-import { db, st, lens, go, head, sec } from './core.js';
+import { db, st, lens, go, head, fold, sec } from './core.js';
 import { V, MODS, syncBar, captureState, rerender } from './views-main.js';
 import './views-life.js';
 import { calcDraw } from './views-home.js';
@@ -40,7 +40,7 @@ import { autoBrief } from './views-ai.js';
 const GR = { dinero: 'Dinero', personal: 'Viajes y regalos', trabajo: 'Certificaciones', proyectos: 'Proyectos', tareas: 'Tareas', objetivos: 'Objetivos' };
 const sw = (a, x, on, t) => h`<label class="switch"><input type="checkbox" data-c="${a}" data-x="${x}" ${on ? 'checked' : ''}><i></i><span>${t}</span></label>`;
 const seg = (k, cur, o) => h`<div class="seg" role="radiogroup">${Object.entries(o).map(([v, n]) => h`<button role="radio" aria-checked="${String(cur) === v}" data-a="setv" data-x="${k}|${v}">${n}</button>`)}</div>`;
-const file = (id, label, acc) => h`<label class="btn sm soft">${label}<input type="file" id="${id}" accept="${acc}" style="display:none"></label>`;
+const file = (id, label, acc, i) => h`<label class="${!i && 'btn sm soft'}">${i && ico(i)}${label}<input type="file" id="${id}" accept="${acc}" style="display:none"></label>`;
 /* ---------- Conexiones ---------- */
 const conn = (icon, t, sub, b) => h`<div class="row"><span class="ric">${ico(icon)}</span><span class="rt"><b>${t}</b>${sub && h`<small role="status">${sub}</small>`}</span>${b}</div>`;
 const links = s => {
@@ -118,13 +118,11 @@ act.gsave = () => { const n = gdraft.filter(c => c.on).length; if (!n) return to
 act.gref = async () => { if (S.own && !window.claude.google.on()) return act.gauth(); toast('Leyendo Google Calendar…'); await G.refresh(); toast(G.warning() || 'Google Calendar actualizado'); };
 act.goff = () => ask('Desconectar Google Calendar', 'En Google no se borra nada.', 'Desconectar', () => { G.disconnect(); toast('Google Calendar desconectado'); });
 
-const opened = new Set(), fold = (t, body) => h`<details class="fold" data-k="${t}" ${opened.has(t) ? 'open' : ''}><summary>${t}${ico('next')}</summary><div>${body}</div></details>`;
-addEventListener('toggle', e => { const k = e.target.dataset?.k; if (k) opened[e.target.open ? 'add' : 'delete'](k); }, true);
 let kept = null; navigator.storage?.persisted?.().then(v => { kept = v; }).catch(() => {});
 act.keep = async () => { kept = await navigator.storage?.persist?.().catch(() => false) || false; toast(kept ? 'El móvil conservará tus datos' : 'El móvil no lo permite. Guarda copias'); rerender(); };
 V.ajustes = () => {
   const s = st(), p = S.pending(), used = s.aiUse === today().slice(0, 7) ? s.aiCount : 0, old = S.all('memory').length;
-  return h`${head('Ajustes')}${syncBar()}${links(s)}
+  return h`${head('Ajustes')}${!(S.own && S.sync.mode === 'cloud' && !S.sync.error) && syncBar()}${links(s)}
     ${sec('Mi día', h`<div class="quick">${[['setup', 'sun', 'Horario'], ['foodgoal', 'food', 'Mis datos'], ['budgets', 'money', 'Presupuesto'], ['accesos', 'grid', 'Accesos'], ['daymode', 'loop', 'Cómo es hoy'], ['inicio', 'gear', 'Puesta a punto']].map(([a, i, t]) => h`<button data-a="${a}">${ico(i)}${t}</button>`)}</div>`)}
     ${!S.own && sec('Claude puede ver', h`${sw('flag', 'aiFin', s.aiFin, 'Mi dinero')}${sw('flag', 'aiHealth', s.aiHealth, 'Mi salud, comidas y entrenos')}${G.conf().on && sw('flag', 'aiCal', s.aiCal, 'Mi Google Calendar')}${M.conf().on && sw('flag', 'aiMail', s.aiMail, 'Remitente, asunto y extracto de mi correo')}<h3 style="margin-top:18px">Uso</h3>${sw('flag', 'autoBrief', s.autoBrief, 'Resumen automático al abrir la app')}<div class="field inline"><label for="ail">Consultas al mes, llevas ${used}</label><input id="ail" data-set="aiLimit" inputmode="numeric" value="${s.aiLimit}"></div>`)}
     ${sec('Apariencia', h`${seg('theme', s.theme, { auto: 'Automática', light: 'Clara', dark: 'Oscura' })}${S.own && h`<div style="margin-top:10px">${sw('flag', 'full', s.full, 'Ocultar la hora y la batería')}</div>`}`)}
@@ -133,7 +131,7 @@ V.ajustes = () => {
     ${fold('Avisos', h`${bellAble() && h`<div class="rows" style="margin-bottom:14px">${row({ a: 'bell', icon: 'bell', title: 'En el móvil', sub: bellLine() })}</div>`}${seg('noticeLevel', s.noticeLevel, { minimo: 'Solo importantes', normal: 'Todos' })}<div style="margin-top:12px">${Object.entries(GR).map(([k, n]) => sw('mute', k, !s.mutedNotices.includes(k), n))}</div><div class="two"><div class="field"><label for="qf">Silencio desde</label><input type="time" id="qf" data-set="quietFrom" value="${s.quietFrom}"></div><div class="field"><label for="qt">Hasta</label><input type="time" id="qt" data-set="quietTo" value="${s.quietTo}"></div></div><div class="field inline"><label for="stl">Proyecto parado, en días</label><input id="stl" data-set="stale" inputmode="numeric" value="${s.stale}"></div>`)}
     ${fold('Menú Más', Object.entries(MODS).map(([k, m]) => sw('mod', k, !s.hidden.includes(k), m[0])))}
     <div class="rows" style="margin-top:26px">${S.own && row({ a: 'go', x: 'permisos', icon: 'lock', title: 'Permisos' })}${moveOffer() && row({ a: 'mudar', icon: 'home', title: 'Dirección propia' })}${row({ a: 'go', x: 'historico', icon: 'down', title: 'Importar histórico' })}</div>
-    ${sec('Datos', h`<p class="mute">${S.own && S.sync.mode === 'cloud' ? `Guardado en este móvil. ${s.bakAt ? `Última copia: ${relDate(s.bakAt)}` : 'Sin copia de seguridad'}${kept === true ? '. El móvil no los borrará aunque falte espacio' : ''}` : { cloud: p ? `${plural(p, 'cambio', 'cambios')} por sincronizar` : S.ready() ? 'Todo sincronizado' : 'Conectando…', local: 'Guardado en este navegador', lost: 'Sin acceso a la nube', connecting: 'Conectando…' }[S.sync.mode]}</p><div class="btns">${S.own && kept === false && btn('Proteger datos', 'keep', '', 'sm', 'lock')}${btn('Exportar copia', 'backup', '', 'sm soft', 'down')}${file('i-json', 'Restaurar copia', '.json,application/json')}${btn('Exportar agenda', 'icsout', '', 'sm soft')}${!S.own && file('i-ics', 'Importar .ics', '.ics,text/calendar')}${btn(S.own ? 'Borrar todo' : 'Vaciar este dispositivo', 'wipe', '', 'sm soft')}${old > 0 && btn('Borrar datos sobre mí', 'memdel', '', 'sm soft', 'trash')}</div>`)}`;
+    ${sec('Datos', h`<p class="mute">${S.own && S.sync.mode === 'cloud' ? `Guardado en este móvil. ${s.bakAt ? `Última copia: ${relDate(s.bakAt)}` : 'Sin copia de seguridad'}${kept === true ? '. El móvil no los borrará aunque falte espacio' : ''}` : { cloud: p ? `${plural(p, 'cambio', 'cambios')} por sincronizar` : S.ready() ? 'Todo sincronizado' : 'Conectando…', local: 'Guardado en este navegador', lost: 'Sin acceso a la nube', connecting: 'Conectando…' }[S.sync.mode]}</p><div class="quick" style="margin-top:12px">${S.own && kept === false && h`<button data-a="keep">${ico('lock')}Proteger</button>`}<button data-a="backup">${ico('down')}Guardar copia</button>${file('i-json', 'Restaurar', '.json,application/json', 'up')}<button data-a="icsout">${ico('cal')}Sacar agenda</button>${file('i-ics', 'Traer .ics', '.ics,text/calendar', 'cal')}${old > 0 && h`<button data-a="memdel">${ico('spark')}Olvidar mis datos</button>`}<button data-a="wipe" class="bad">${ico('trash')}${S.own ? 'Borrar todo' : 'Vaciar'}</button></div>`)}`;
 };
 act.memdel = () => { const M1 = S.all('memory'), P = S.all('proposals').filter(p => p.kind === 'memory'); ask('Borrar datos sobre mí', `${plural(M1.length, 'nota', 'notas')}.`, 'Borrar', () => { M1.forEach(m => S.del('memory', m.id)); P.forEach(m => S.del('proposals', m.id)); toast('Borrado', 'Deshacer', () => { M1.forEach(m => S.put('memory', m.id, m)); P.forEach(m => S.put('proposals', m.id, m)); }); }, true); };
 act.setv = x => { const [k, v] = x.split('|'); S.setSettings({ [k]: v }); };
