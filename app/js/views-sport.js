@@ -78,8 +78,23 @@ const sleepBars = (B, ref) => { const N = B.filter(d => d.sleep != null && d.id 
 act.slinfo = d => { const x = db().daily.find(y => y.id === d); toast(joinS([cap(relDate(d)), `${num(x.sleep)} h`, x.deep != null && `${num(x.deep)} h profundo`, x.rem != null && `${num(x.rem)} h REM`, x.sleepPerf != null && `${num(x.sleepPerf, 0)} % de lo que necesitabas`])); };
 
 /* ---------- Traer los datos de WHOOP ---------- */
-act.whoop = () => WL.on() ? sheet('WHOOP', h`<div class="rows">${[['wlref', 'loop', 'Actualizar ahora', WL.line()], ['wzip', 'up', 'Subir la exportación', ''], ['wloff', 'x', 'Desconectar', '']].map(([a, icon, title, sub]) => row({ a: 'wl1', x: a, icon, title, sub }))}</div>`, { cls: 'small' })
+act.whoop = () => S.own && !WL.on() ? act.whset() : WL.on() ? sheet('WHOOP', h`<div class="rows">${[['wlref', 'loop', 'Actualizar ahora', WL.line()], ['wzip', 'up', 'Subir la exportación', ''], ...(S.own ? [['whperm', 'heart', 'Permiso de WHOOP', ''], ['whset', 'edit', 'Servidor', '']] : []), ['wloff', 'x', 'Desconectar', '']].map(([a, icon, title, sub]) => row({ a: 'wl1', x: a, icon, title, sub }))}</div>`, { cls: 'small' })
   : WL.offered() ? sheet('WHOOP', h`<p class="lead">Solo lectura.</p>`, { cls: 'small', foot: h`${btn('Subir ZIP', 'wzip', '', 'ghost')}${btn('Conectar', 'wlon', '', 'hot wide')}` }) : act.wzip();
+const DEPLOY = 'https://deploy.workers.cloudflare.com/?url=https://github.com/Ale-17/norte/tree/main/servidor';
+act.whset = () => {
+  WL.secret(); const el = sheet('Conectar WHOOP', h`<ol class="steps"><li><b>Crea tu servidor</b><p>Pega la clave en NORTE_CLAVE.</p><div class="btns">${btn('Copiar clave', 'whkey', '', 'sm soft', 'copy')}<a class="btn sm soft" href="${DEPLOY}" target="_blank" rel="noopener noreferrer">Cloudflare</a></div></li>
+    <li><b>Pega su dirección</b><input id="wurl" value="${(WL.conf().url || '').replace('https://', '')}" placeholder="….workers.dev" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Dirección del servidor"></li>
+    <li><b>Da permiso en WHOOP</b><div class="btns">${btn('Abrir', 'whperm', '', 'sm soft')}</div></li></ol>`, { foot: h`${btn('Subir ZIP', 'wl1', 'wzip', 'ghost')}${btn('Conectar', 'whgo', '', 'hot wide')}` });
+  act.whsave = () => { const v = $('#wurl', el)?.value; if (v === undefined || !el.isConnected) return true; if (WL.setServer(v)) return true; toast('La dirección acaba en .workers.dev'); return false; };
+};
+act.whsave = () => true;
+act.whkey = async () => { try { await navigator.clipboard.writeText(WL.secret()); toast('Clave copiada'); } catch { toast('No se pudo copiar'); } };
+act.whperm = () => { if (act.whsave()) window.open(WL.conf().url + '/conectar', '_blank', 'noopener'); };
+act.whgo = async (x, b) => {
+  if (!act.whsave()) return; if (!navigator.onLine) return toast('Sin conexión'); b.disabled = true; b.textContent = 'Leyendo…'; const ok = await WL.connect();
+  if (!ok) { if (b.isConnected) { b.disabled = false; b.textContent = 'Conectar'; } return toast(WL.explain()); }
+  closeSheet(true); sv = 'cuerpo'; go('deporte'); toast('WHOOP conectado');
+};
 act.wl1 = a => { closeSheet(true); act[a](); };
 act.wlref = async () => { toast('Leyendo WHOOP…'); await WL.refresh(); toast(WL.state.status === 'ok' ? 'WHOOP actualizado' : WL.explain()); };
 act.wlon = async (x, b) => { b.disabled = true; b.textContent = 'Leyendo…'; const ok = await WL.connect(); closeSheet(true); if (!ok) return sheet('No se pudo conectar', h`<p class="lead">${WL.explain()}</p>`, { cls: 'small', foot: btn('Entendido', 'close') }); sv = 'cuerpo'; go('deporte'); toast('WHOOP conectado'); };

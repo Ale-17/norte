@@ -37,7 +37,7 @@ Alternativa descartada por ahora: app nativa (APK) con servidor propio. Daría p
 | `js/balance.js` | «Mi día»: lo comido frente a lo gastado, qué hacer y la semana. Funciones puras |
 | `js/money.js` | Presupuesto por categorías, medias, atajos, cobros previstos y detección de suscripciones. Funciones puras |
 | `js/whoop.js` | Lectura del ZIP o los CSV de la exportación oficial de WHOOP. Funciones puras |
-| `js/wlive.js` | WHOOP en directo a través del servidor propio. Apagado de serie |
+| `js/wlive.js` | WHOOP en directo a través del servidor propio |
 | `js/scene.js` | Paisaje WebGL con el sol y la luna a la hora real de Madrid |
 
 ### Hoy
@@ -75,8 +75,8 @@ Alternativa descartada por ahora: app nativa (APK) con servidor propio. Daría p
 
 ### WHOOP
 
-- La versión en línea no tiene conexión directa: la API oficial exige un servidor propio que guarde el secreto de la aplicación. Ese servidor está escrito en `servidor/` y probado con un WHOOP simulado, sin desplegar.
-- `js/wlive.js` lee de ese servidor. Está oculto salvo con `<html data-whoop="directo">`. Los datos quedan en memoria: `db()` los superpone a los guardados y `allowed()` los retira antes de que nada llegue a la IA.
+- La API oficial exige un servidor propio que guarde el secreto de la aplicación. Está en `servidor/`, se despliega en Cloudflare con un botón y solo guarda credenciales, cifradas.
+- `js/wlive.js` lee de ese servidor: en la app instalada, de `/datos`; dentro de Claude, por un conector y solo con `<html data-whoop="directo">`. La dirección y la clave viven en `localStorage` (`norte:whoop`), fuera de la base y de las copias. Los datos quedan en memoria: `db()` los superpone a los guardados y `allowed()` los retira antes de que nada llegue a la IA.
 - Se importa la exportación oficial (WHOOP, Más, Data Export). El archivo se abre en el dispositivo. Los datos importados se guardan en la base privada.
 - Repetir la importación actualiza lo que trajo WHOOP, no pisa lo escrito a mano y une cada entreno con el ya apuntado a la misma hora.
 
@@ -129,7 +129,7 @@ Hoy · Gastos · Apuntar (+) · Comida · Entrenos. El resto está en «Más», 
 
 1. **Primera versión:** captura, Hoy, tareas, agenda, objetivos, proyectos, deporte, finanzas, vivienda, viajes, carrera, revisiones, asistente, copias de seguridad.
 2. **Añadido el 28 de diciembre de 2026:** Google Calendar en solo lectura. **Segunda versión:** comidas, plan del día, Gmail, puente con otras IA y nuevo diseño. **Después:** Drive.
-3. **Preparado, sin activar:** API oficial de WHOOP con servidor propio (`servidor/LEEME.md`). **Requiere servidor propio:** banca abierta mediante un agregador autorizado.
+3. **API oficial de WHOOP** con servidor propio (`servidor/LEEME.md`), pendiente de estrenar con una cuenta real. **Requiere servidor propio:** banca abierta mediante un agregador autorizado.
 
 Mientras tanto: importación de .ics, exportación de WHOOP y CSV bancario, además del registro manual.
 

@@ -1,17 +1,27 @@
 // WHOOP en directo, a través del servidor propio del usuario (carpeta «servidor»).
 // Los datos viven en memoria: no van a la base de datos, a la copia local, a las copias de seguridad ni al asistente.
-// Está apagado salvo que index.html lleve <html data-whoop="directo">.
+// En la app instalada lee de /datos; dentro de Claude, mediante un conector y solo con <html data-whoop="directo">.
 import { stamp, toMin, cap } from './util.js';
 import { sport } from './whoop.js';
 import * as S from './store.js';
 
 const SERVER = 'WHOOP Norte', TOOL = 'leer_whoop', SPAN = 30, STALE = 15 * 6e4;
-const DENY = new Set(['needs_reauth', 'server_not_connected', 'server_not_found', 'selection_required', 'not_in_manifest', 'blocked_by_policy', 'approval_required', 'consent_required', 'user_changed', 'not_granted', 'capability_disabled', 'capability_removed', 'held_export', 'sin_conectar', 'reconectar', 'config']);
+const DENY = new Set(['needs_reauth', 'server_not_connected', 'server_not_found', 'selection_required', 'not_in_manifest', 'blocked_by_policy', 'approval_required', 'consent_required', 'user_changed', 'not_granted', 'capability_disabled', 'capability_removed', 'held_export', 'sin_conectar', 'reconectar', 'config', 'sin_servidor', 'sin_montar', 'clave', 'origen']);
 const F = ['recovery', 'rhr', 'hrv', 'strain', 'sleep', 'sleepPerf', 'deep', 'rem'], isN = x => typeof x === 'number' && isFinite(x), isD = x => /^\d{4}-\d\d-\d\d$/.test(x || '');
 
 export const state = { status: 'off', code: '', at: 0, partial: false };   // off | loading | ok | stale | denied
 let data = null, mcp = null, gen = 0, busy = null, was = false;
-export const offered = () => document.documentElement.dataset.whoop === 'directo';
+/* ---------- Dirección y clave del servidor: solo en este móvil, fuera de la base de datos y de las copias ---------- */
+const BOX = 'norte:whoop', ABC = 'abcdefghijkmnpqrstuvwxyz23456789';
+export const conf = () => { try { return JSON.parse(localStorage.getItem(BOX)) || {}; } catch { return {}; } };
+const keep = o => { const c = { ...conf(), ...o }; localStorage.setItem(BOX, JSON.stringify(c)); return c; };
+/** Clave de 40 signos. Se crea una vez y no cambia, porque es la que se pone en Cloudflare. */
+export const secret = () => conf().key || keep({ key: [...crypto.getRandomValues(new Uint8Array(40))].map(x => ABC[x & 31]).join('') }).key;
+/** Acepta la dirección con o sin https:// y con cualquier ruta detrás. Devuelve '' si no es de Cloudflare Workers. */
+export const address = s => { const m = /^(?:https:\/\/)?((?:[a-z0-9-]+\.){2}workers\.dev)(?:[/?#].*)?$/i.exec(String(s || '').trim()); return m ? 'https://' + m[1].toLowerCase() : ''; };
+export const setServer = s => { const url = address(s); if (url) keep({ url }); return url; };
+
+export const offered = () => S.own || document.documentElement.dataset.whoop === 'directo';
 export const on = () => offered() && !!S.settings().wlive?.on;
 const paint = () => document.dispatchEvent(new Event('rerender'));
 
@@ -41,7 +51,13 @@ export const apply = D => on() && data ? { ...D, ...overlay(D.daily, D.workouts,
 /** Devuelve la lista sin nada que venga de la lectura en directo. */
 export const real = list => list.some(d => d.live === true) ? list.flatMap(d => d.live === true ? (d.raw ? [d.raw] : []) : [d]) : list;
 
+async function direct() {
+  const { url, key } = conf(); if (!address(url) || !key) throw { code: 'sin_servidor' };
+  let r; try { r = await fetch(`${url}/datos?dias=${SPAN}`, { headers: { Authorization: 'Bearer ' + key }, cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(45000) }); } catch { throw { code: 'servidor' }; }
+  const o = await r.json().catch(() => null); if (!r.ok) throw { code: o?.error || 'servidor' }; const d = tidy(o); if (!d) throw { code: 'servidor' }; return { ...d, partial: !!o.partial };
+}
 async function read() {
+  if (S.own) return direct();
   mcp ||= await window.claude?.use?.('mcp').catch(() => null); if (!mcp) throw { code: 'capability_disabled' };
   const r = await mcp.callTool(SERVER, TOOL, { dias: SPAN }, { cache: false }), p = r?.payload ?? r?.structuredContent, o = typeof p === 'string' ? JSON.parse(p) : p, d = tidy(o);
   if (!d) throw { code: 'whoop' }; return { ...d, partial: !!o.partial };
@@ -60,6 +76,7 @@ export async function connect() { reset(); await refresh(); if (state.status !==
 export function disconnect() { reset(); was = false; S.setSettings({ wlive: { on: false } }); }
 
 export function explain(c = state.code) {
+  if (S.own) { const T = { sin_servidor: 'Falta tu servidor.', sin_montar: 'Al servidor le falta la clave o la base de datos.', clave: 'La clave del servidor no coincide.', sin_conectar: 'Falta tu permiso de WHOOP.', reconectar: 'El permiso de WHOOP ha caducado.', servidor: navigator.onLine ? 'Tu servidor no responde.' : 'Sin conexión.', origen: 'Tu servidor no acepta esta web.' }[c]; if (T) return T; }
   switch (c) {
     case 'sin_conectar': case 'reconectar': return 'Tu servidor necesita permiso de WHOOP. Entra en su página y pulsa Conectar.';
     case 'config': return 'WHOOP rechaza las credenciales de tu servidor.';

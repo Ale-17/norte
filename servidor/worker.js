@@ -1,19 +1,18 @@
 // Puente entre WHOOP y Norte para una sola persona. Cloudflare Worker sin dependencias.
 //
 // Qué guarda: solo las credenciales que WHOOP emite, cifradas. Ningún dato de salud se guarda ni se registra.
-// Qué ofrece: dos herramientas de lectura por MCP, leer_whoop y estado, protegidas con una clave.
-// Con solo NORTE_CLAVE ya responde «estado», para probar el conector antes de montar lo demás.
+// Qué ofrece: /datos, que lee Norte desde el móvil, y dos herramientas por MCP, leer_whoop y estado. Todo pide la clave.
 //
 // Configuración en Cloudflare:
 //   DB             base de datos D1
 //   NORTE_CLAVE    secreto; clave larga y aleatoria, de 32 caracteres o más
-//   WHOOP_ID       secreto; Client ID de tu aplicación de WHOOP
-//   WHOOP_SECRETO  secreto; Client Secret de tu aplicación de WHOOP
+// El Client ID y el Client Secret de WHOOP se escriben en /conectar y se guardan cifrados.
+// También valen como secretos WHOOP_ID y WHOOP_SECRETO; si están en los dos sitios, manda la página.
 
 const WHOOP = 'https://api.prod.whoop.com', API = WHOOP + '/developer/v2', TOKEN = WHOOP + '/oauth/oauth2/token';
 const SCOPES = 'offline read:recovery read:cycles read:sleep read:workout';
 const MODERN = '2026-07-28', LEGACY = ['2025-11-25', '2025-06-18', '2025-03-26'];
-const ORIGINS = new Set(['https://claude.ai', 'https://claude.com']);
+const ORIGINS = new Set(['https://claude.ai', 'https://claude.com']), NORTE = 'https://ale-17.github.io';
 const DAYS = 30, PAGES = 6, MIN = 6e4;
 const INFO = { name: 'norte-whoop', title: 'WHOOP Norte', version: '1.0.0' };
 
@@ -24,7 +23,7 @@ const TXT = {
   reconectar: 'El permiso de WHOOP ha caducado. Entra en la página del servidor y conéctalo otra vez.',
   limite: 'WHOOP ha recibido demasiadas consultas. Prueba en unos minutos.',
   whoop: 'WHOOP no responde ahora mismo.',
-  config: 'WHOOP rechaza las credenciales de la aplicación. Revisa WHOOP_ID y WHOOP_SECRETO.'
+  config: 'WHOOP rechaza las credenciales de la aplicación. Revisa el Client ID y el Client Secret.'
 };
 const fail = c => { throw new Fallo(c, TXT[c]); };
 
@@ -48,17 +47,22 @@ const hash = async s => new Uint8Array(await crypto.subtle.digest('SHA-256', enc
 const hex = u => [...u].map(x => x.toString(16).padStart(2, '0')).join('');
 /** Compara resúmenes completos, sin cortar en la primera diferencia. */
 async function same(a, b) { const [x, y] = await Promise.all([hash(String(a).trim()), hash(String(b).trim())]); let d = 0; for (let i = 0; i < x.length; i++) d |= x[i] ^ y[i]; return d === 0; }
-async function key(env) {
-  const base = await crypto.subtle.importKey('raw', enc.encode(env.WHOOP_SECRETO), 'HKDF', false, ['deriveKey']);
-  return crypto.subtle.deriveKey({ name: 'HKDF', hash: 'SHA-256', salt: enc.encode('norte-whoop'), info: enc.encode('tokens') }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+async function key(secret, use) {
+  const base = await crypto.subtle.importKey('raw', enc.encode(secret), 'HKDF', false, ['deriveKey']);
+  return crypto.subtle.deriveKey({ name: 'HKDF', hash: 'SHA-256', salt: enc.encode('norte-whoop'), info: enc.encode(use) }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
 }
-async function seal(env, o) { const iv = random(12), c = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await key(env), enc.encode(JSON.stringify(o)))); return b64(iv) + '.' + b64(c); }
-async function open(env, s) { const [iv, c] = s.split('.').map(un64); return JSON.parse(dec.decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, await key(env), c))); }
+async function seal(secret, use, o) { const iv = random(12), c = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await key(secret, use), enc.encode(JSON.stringify(o)))); return b64(iv) + '.' + b64(c); }
+async function open(secret, use, s) { const [iv, c] = s.split('.').map(un64); return JSON.parse(dec.decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, await key(secret, use), c))); }
 
 /* ================= Credenciales de WHOOP ================= */
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-async function load(env) { const r = await q(env, 'get', 'tokens').first(); if (!r) return null; try { return await open(env, r.v); } catch { return { dead: true }; } }   // si cambió el secreto, no se puede descifrar
-const save = async (env, t) => q(env, 'set', 'tokens', await seal(env, t), Date.now()).run();
+async function load(env) { const r = await q(env, 'get', 'tokens').first(); if (!r) return null; try { return await open(env.WHOOP_SECRETO, 'tokens', r.v); } catch { return { dead: true }; } }   // si cambió el secreto, no se puede descifrar
+const save = async (env, t) => q(env, 'set', 'tokens', await seal(env.WHOOP_SECRETO, 'tokens', t), Date.now()).run();
+/** Añade a la configuración la aplicación de WHOOP guardada desde la página. Si cambió la clave no se puede abrir, y se pide otra vez. */
+async function withApp(env) {
+  const r = await q(env, 'get', 'app').first(); let a = null; if (r) try { a = await open(env.NORTE_CLAVE, 'app', r.v); } catch { /* clave cambiada */ }
+  return { DB: env.DB, NORTE_CLAVE: env.NORTE_CLAVE, ESPERA: env.ESPERA, WHOOP_ID: a?.id || env.WHOOP_ID, WHOOP_SECRETO: a?.secret || env.WHOOP_SECRETO };
+}
 
 /** WHOOP invalida las credenciales anteriores en cada renovación: solo puede haber una en marcha. */
 async function locked(env, f) {
@@ -187,17 +191,36 @@ async function mcp(req, env) {
   return rpc(m.id, -32601, 'Método desconocido', modern ? 404 : 200);
 }
 
+/* ================= Lectura desde la app ================= */
+async function data(req, raw, url) {
+  const o = req.headers.get('origin'); if (o !== NORTE) return json({ error: 'origen' }, 403);
+  const cors = { 'access-control-allow-origin': NORTE, vary: 'origin' }, no = (e, s) => json({ error: e }, s, cors);
+  if (req.method === 'OPTIONS') return json(null, 204, { ...cors, 'access-control-allow-methods': 'GET', 'access-control-allow-headers': 'authorization', 'access-control-max-age': '86400' });
+  if (req.method !== 'GET') return no('metodo', 405);
+  if (!raw.NORTE_CLAVE || !raw.DB) return no('sin_montar', 503);
+  const auth = /^Bearer (.+)$/i.exec(req.headers.get('authorization') || '')?.[1] || ''; if (!auth || !await same(auth, raw.NORTE_CLAVE)) return no('clave', 401);
+  const n = Number(url.searchParams.get('dias') ?? 14); if (!Number.isInteger(n) || n < 1 || n > DAYS) return no('dias', 400);
+  try { await setup(raw); const env = await withApp(raw); if (lacks(env).length) return no('sin_conectar', 409); return json(await read(env, n), 200, cors); }
+  catch (e) { if (!(e instanceof Fallo)) console.error('datos', e?.name || 'error'); return no(e instanceof Fallo ? e.code : 'whoop', 502); }
+}
+
 /* ================= Página para dar y retirar el permiso ================= */
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
-const page = (title, body, status = 200, more = {}) => new Response(`<!DOCTYPE html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><style>:root{color-scheme:light dark}body{font:17px/1.45 system-ui,sans-serif;max-width:26rem;margin:12vh auto;padding:0 22px}h1{font-size:30px;line-height:1.1;letter-spacing:-.03em}label{display:block;margin:26px 0 6px;font-weight:600}input{box-sizing:border-box;width:100%;min-height:50px;padding:0 14px;font-size:16px;border:1px solid #8a939b;border-radius:12px;background:transparent;color:inherit}button{min-height:50px;padding:0 20px;margin:16px 8px 0 0;font:600 16px system-ui;border:0;border-radius:25px;background:#d3351c;color:#fff}button.b{background:transparent;color:inherit;box-shadow:inset 0 0 0 1px #8a939b}</style><h1>${esc(title)}</h1>${body}</html>`, { status, headers: { ...SAFE, 'content-type': 'text/html; charset=utf-8', 'content-security-policy': `default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'`, ...more } });
-const FORM = '<form method="post" action="/conectar" autocomplete="off"><label for="c">Tu clave del servidor</label><input id="c" name="clave" type="password" required autocomplete="off"><button name="que" value="conectar">Conectar WHOOP</button><button class="b" name="que" value="desconectar">Desconectar</button></form>';
+const page = (title, body, status = 200, more = {}) => new Response(`<!DOCTYPE html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><style>:root{color-scheme:light dark}body{font:17px/1.45 system-ui,sans-serif;max-width:26rem;margin:12vh auto;padding:0 22px}h1{font-size:30px;line-height:1.1;letter-spacing:-.03em}a{color:inherit}code{display:block;overflow-wrap:anywhere;user-select:all;font-size:15px}label{display:block;margin:26px 0 6px;font-weight:600}input{box-sizing:border-box;width:100%;min-height:50px;padding:0 14px;font-size:16px;border:1px solid #8a939b;border-radius:12px;background:transparent;color:inherit}button{min-height:50px;padding:0 20px;margin:16px 8px 0 0;font:600 16px system-ui;border:0;border-radius:25px;background:#d3351c;color:#fff}button.b{background:transparent;color:inherit;box-shadow:inset 0 0 0 1px #8a939b}</style><h1>${esc(title)}</h1>${body}</html>`, { status, headers: { ...SAFE, 'content-type': 'text/html; charset=utf-8', 'content-security-policy': `default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'`, ...more } });
+const field = (id, name, label, type) => `<label for="${id}">${label}</label><input id="${id}" name="${name}" type="${type}" required autocomplete="off" autocapitalize="off" spellcheck="false">`;
+/** Con `app` pide también las credenciales de la aplicación de WHOOP. */
+const form = (url, app) => `<form method="post" action="/conectar" autocomplete="off">${app ? `<p><a href="https://developer-dashboard.whoop.com/" target="_blank" rel="noopener noreferrer">Crea tu aplicación en WHOOP</a></p><label>Redirect URL</label><code>${esc(url.origin)}/vuelta</code><label>Permisos</label><code>${SCOPES.split(' ').join('<br>')}</code>${field('i', 'id', 'Client ID', 'text')}${field('s', 'secreto', 'Client Secret', 'password')}` : ''}${field('c', 'clave', 'Clave de Norte', 'password')}<button name="que" value="conectar">Conectar WHOOP</button>${app ? '' : '<button class="b" name="que" value="desconectar">Desconectar</button><p><a href="/conectar?app">Cambiar la aplicación de WHOOP</a></p>'}</form>`;
 const COOKIE = '__Host-norte', cookie = req => (req.headers.get('cookie') || '').split(/;\s*/).find(c => c.startsWith(COOKIE + '='))?.slice(COOKIE.length + 1) || '';
 const ABC = 'abcdefghijkmnpqrstuvwxyz23456789';                  // 32 signos, para que el reparto sea uniforme
 
 async function connect(req, env, url) {
-  const o = req.headers.get('origin'); if (o && o !== url.origin) return page('Petición no válida', '', 403);
-  const raw = await req.text(), f = new URLSearchParams(raw.length > 4096 ? '' : raw); if (!await same(f.get('clave') || '', env.NORTE_CLAVE)) return page('La clave no es correcta', FORM, 403);
+  const o = req.headers.get('origin'), none = lacks(env).length > 0; if (o && o !== url.origin) return page('Petición no válida', '', 403);
+  const raw = await req.text(), f = new URLSearchParams(raw.length > 4096 ? '' : raw); if (!await same(f.get('clave') || '', env.NORTE_CLAVE)) return page('La clave no es correcta', form(url, none || f.has('id')), 403);
   if (f.get('que') === 'desconectar') return forget(env);
+  if (none || f.has('id')) {
+    const id = (f.get('id') || '').trim(), secret = (f.get('secreto') || '').trim(); if (![id, secret].every(x => /^[\x21-\x7e]{8,256}$/.test(x))) return page('Revisa el Client ID y el Client Secret', form(url, true), 400);
+    await q(env, 'set', 'app', await seal(env.NORTE_CLAVE, 'app', { id, secret }), Date.now()).run(); env = { ...env, WHOOP_ID: id, WHOOP_SECRETO: secret };
+  }
   const state = [...random(8)].map(x => ABC[x & 31]).join(''), pin = hex(random(24)), now = Date.now();   // WHOOP pide un state de ocho caracteres
   await q(env, 'sweep', now).run(); await q(env, 'set', 'state:' + state, hex(await hash(pin)), now + 10 * MIN).run();
   const u = new URL(WHOOP + '/oauth/oauth2/auth'); Object.entries({ response_type: 'code', client_id: env.WHOOP_ID, redirect_uri: url.origin + '/vuelta', scope: SCOPES, state }).forEach(([k, v]) => u.searchParams.set(k, v));
@@ -207,11 +230,11 @@ async function connect(req, env, url) {
 async function back(req, env, url) {
   const clear = { 'set-cookie': `${COOKIE}=; Path=/; Max-Age=0; Secure; HttpOnly; SameSite=Lax` }, state = url.searchParams.get('state') || '', code = url.searchParams.get('code') || '', pin = cookie(req);
   const s = /^[a-z0-9]{8}$/.test(state) ? await q(env, 'take', 'state:' + state).first() : null;      // se consume aunque falle
-  if (!s || s.t < Date.now() || !pin || s.v !== hex(await hash(pin))) return page('Este enlace ya no sirve', '<p>Empieza de nuevo.</p>' + FORM, 400, clear);
-  if (!code) return page('No has dado permiso', '<p>WHOOP no se ha conectado.</p>' + FORM, 400, clear);
+  if (!s || s.t < Date.now() || !pin || s.v !== hex(await hash(pin))) return page('Este enlace ya no sirve', '<p>Empieza de nuevo.</p>' + form(url, lacks(env).length > 0), 400, clear);
+  if (!code) return page('No has dado permiso', '<p>WHOOP no se ha conectado.</p>' + form(url), 400, clear);
   try { const t = await post({ grant_type: 'authorization_code', code, client_id: env.WHOOP_ID, client_secret: env.WHOOP_SECRETO, redirect_uri: url.origin + '/vuelta' }); if (!t.refresh) fail('whoop'); await locked(env, () => save(env, t)); }
-  catch (e) { console.error('vuelta', e instanceof Fallo ? e.code : 'error'); return page('No se pudo conectar', `<p>${esc(e.code === 'reconectar' || !(e instanceof Fallo) ? 'WHOOP no ha aceptado la conexión.' : e.message)}</p>` + FORM, 502, clear); }
-  return page('WHOOP conectado', '<p>Ya puedes volver a Norte.</p>', 200, clear);
+  catch (e) { console.error('vuelta', e instanceof Fallo ? e.code : 'error'); return page('No se pudo conectar', `<p>${esc(e.code === 'reconectar' || !(e instanceof Fallo) ? 'WHOOP no ha aceptado la conexión.' : e.message)}</p>` + form(url, e.code === 'config'), 502, clear); }
+  return page('WHOOP conectado', `<p><a href="${NORTE}/norte/?app">Volver a Norte</a></p>`, 200, clear);
 }
 async function forget(env) {
   let gone = false;
@@ -221,18 +244,19 @@ async function forget(env) {
 }
 
 let ready = null;
+async function setup(env) { if (ready === env.DB) return; await q(env, 'init').run(); ready = env.DB; }
 export default {
-  async fetch(req, env) {
-    const url = new URL(req.url), miss = lacks(env);
-    if (miss.length && (url.pathname !== '/mcp' || !env.NORTE_CLAVE)) return page('Falta configurar el servidor', `<p>${miss.join(', ')}</p>`, 503);
-    if (env.NORTE_CLAVE.trim().length < 32) return page('La clave es demasiado corta', '<p>NORTE_CLAVE necesita 32 caracteres o más.</p>', 503);
+  async fetch(req, raw) {
+    const url = new URL(req.url), path = url.pathname, miss = ['NORTE_CLAVE', 'DB'].filter(k => !raw[k]);
+    if (path === '/datos') { try { return await data(req, raw, url); } catch (e) { console.error('datos', e?.name || 'error'); return json({ error: 'whoop' }, 500, { 'access-control-allow-origin': NORTE, vary: 'origin' }); } }
+    if (miss.length && (path !== '/mcp' || !raw.NORTE_CLAVE)) return page('Falta configurar el servidor', `<p>${miss.join(', ')}</p>`, 503);
+    if (raw.NORTE_CLAVE.trim().length < 32) return page('La clave es demasiado corta', '<p>NORTE_CLAVE necesita 32 caracteres o más.</p>', 503);
     try {
-      if (url.pathname === '/mcp') { if (!miss.length && ready !== env.DB) { await q(env, 'init').run(); ready = env.DB; } return await mcp(req, env); }
-      if (url.pathname === '/' && req.method === 'GET') return new Response(null, { status: 302, headers: { ...SAFE, location: '/conectar' } });
-      if (url.pathname === '/conectar' && req.method === 'GET') return page('WHOOP para Norte', FORM);
-      if (!['/conectar', '/vuelta'].includes(url.pathname) || req.method !== (url.pathname === '/conectar' ? 'POST' : 'GET')) return json({ error: 'no_encontrado' }, 404);
-      if (ready !== env.DB) { await q(env, 'init').run(); ready = env.DB; }
-      return url.pathname === '/conectar' ? await connect(req, env, url) : await back(req, env, url);
-    } catch (e) { console.error('servidor', e instanceof Fallo ? e.code : e?.name || 'error'); return url.pathname === '/mcp' ? json({ error: 'interno' }, 500) : page('Algo ha fallado', '<p>Prueba otra vez en un momento.</p>', 500); }
+      if (path === '/' && req.method === 'GET') return new Response(null, { status: 302, headers: { ...SAFE, location: '/conectar' } });
+      if (path !== '/mcp' && !(path === '/conectar' && ['GET', 'POST'].includes(req.method)) && !(path === '/vuelta' && req.method === 'GET')) return json({ error: 'no_encontrado' }, 404);
+      if (!miss.length) await setup(raw); const env = miss.length ? raw : await withApp(raw);
+      if (path === '/mcp') return await mcp(req, env); if (path === '/vuelta') return await back(req, env, url);
+      return req.method === 'POST' ? await connect(req, env, url) : page('WHOOP para Norte', form(url, lacks(env).length > 0 || url.searchParams.has('app')));
+    } catch (e) { console.error('servidor', e instanceof Fallo ? e.code : e?.name || 'error'); return path === '/mcp' ? json({ error: 'interno' }, 500) : page('Algo ha fallado', '<p>Prueba otra vez en un momento.</p>', 500); }
   }
 };

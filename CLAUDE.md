@@ -29,5 +29,5 @@ App personal instalable (PWA) para Android, en español. Se publica sola en http
 `ARQUITECTURA.md` explica cada módulo. Sin dependencias ni compilación: módulos ES y Python estándar.
 - `app/js/`: `views-*.js` pantallas, `score.js` nota del día, `money.js` presupuesto, `food.js` comidas, `day.js` plan del día, `store.js` datos.
 - `movil_src/`: `own.js` almacenamiento local, `google.js` Gmail y Calendar, `sw.js` uso sin conexión.
-- `servidor/`: puente opcional con WHOOP, sin desplegar.
+- `servidor/`: puente con WHOOP. Se despliega en Cloudflare; los cambios aquí no llegan solos al servidor ya creado.
 - Al añadir un módulo en `app/js/`, inclúyelo en la lista de `tests/fresh.html`.
