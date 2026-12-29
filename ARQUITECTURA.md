@@ -216,3 +216,11 @@ Norte también funciona fuera de Claude como app instalable. `python construir.p
 - **Proyectos:** tope de activos a la vez (ajuste `wip`, 3 al empezar). Al retomar uno por encima del tope se pregunta cuál aparcar. En pausa no pierde nada y sus tareas dejan de avisar y de proponerse, salvo que se marque `remind`.
 - **Viajes:** las reservas tienen tipo, dirección, estado (reservado o idea) y hora local; con otra zona horaria se enseña también la hora de casa. Las ideas no llegan a la agenda ni suman. Todo se ve sin conexión salvo los enlaces.
 - **Modo viaje** (ajuste `tripOn`): cambia la cabecera de Hoy, apunta los gastos en el viaje y calla los avisos que no urgen. No toca otros ajustes, así que al acabar el viaje, o al quitarlo, todo vuelve a su sitio.
+
+## Semana, sugerencias, accesos y texto para la IA
+
+- **Semana** (`weekly()` en `hints.js`, `views-week.js`, `#revision-semana-FECHA`): la media solo cuenta días cerrados y no se compara con la anterior hasta tener tres. Lo hecho, lo que pide decisión y lo que viene van aparte de la nota. Solo se guarda al cerrarla. No aparece el patrimonio.
+- **Sugerencias** (`suggest()`): reglas fijas, cada una con su motivo. Salen dos como mucho en Hoy, debajo de «Ahora», sin repetir lo que ya se ve ahí. «Luego» y «Ocultar» usan la misma lista que los avisos (`meta/notices`). El descanso solo se sugiere con un dato de hoy.
+- **Accesos** (ajustes `quick` y `favs`): hasta cuatro para apuntar y siete pantallas. A `null` vuelven los de siempre.
+- **Texto para otra IA** (`share.js`): solo entra lo marcado (ajuste `share`) y se ve entero antes de compartirlo. Patrimonio, confidencial, WHOOP, correo y Google Calendar no entran nunca. Lo de «Sobre mí» (`memory`) sobre salud o dinero solo sale con esas categorías.
+- **Compartido desde otra app:** pregunta qué es antes de crear nada, propone lo que parece y permite dejarlo en la bandeja. El texto llega por POST, nunca en la dirección.

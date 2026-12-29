@@ -3,6 +3,7 @@ import { h, ico, today, addDays, addMonths, diffDays, dow, weekStart, monthEnd, 
 import { AREAS, LEVELS, PSTATUS, AUTO, EVTYPE } from './schema.js';
 import * as S from './store.js';
 import * as L from './logic.js';
+import { QUICK, quickOf } from './views-week.js';
 import { live as liveO } from './orders.js';
 import { act, $, $$, sheet, closeSheet, closeAll, toast, openForm, empty, btn, dot, row, meter, lineChart, onHydrate, link, tag, ask, hydrate } from './ui.js';
 import { db, st, lens, go, save, taskRow, head, ibtn, sec, more, setTop, base } from './core.js';
@@ -51,7 +52,7 @@ act.replan = () => {
 /** Accesos directos con lo que está pendiente en cada sitio. */
 export function hub(D, ref, s, ln) {
   const T = D.tasks.filter(t => t.status !== 'done' && L.inLens(ln)(t)), n = { agenda: L.agenda(D, ref, ref, ln).filter(x => ['event', 'gcal', 'trip', 'cert'].includes(x.type)).length, tareas: T.filter(t => t.due && t.due <= ref).length || 0, correo: M.conf().on ? M.attention().filter(L.inLens(ln)).length : 0, avisos: L.notices(D, ref, s, ln).length, suscripciones: D.subs.filter(x => !x.off && x.next && x.next >= ref && x.next <= addDays(ref, 7)).length };
-  const K = ['agenda', 'tareas', 'correo', 'suscripciones', 'objetivos', 'proyectos', 'viajes', 'avisos', 'planes', 'personas', 'carrera', 'revisiones'].filter(k => MODS[k] && !s.hidden.includes(k) && !(ln === 'trabajo' && ['suscripciones', 'viajes', 'planes', 'personas'].includes(k)) && !(ln === 'personal' && k === 'carrera')).slice(0, 7);
+  const K = (s.favs?.length ? s.favs : ['agenda', 'tareas', 'correo', 'suscripciones', 'objetivos', 'proyectos', 'viajes', 'avisos', 'planes', 'personas', 'carrera', 'revisiones'].filter(k => !s.hidden.includes(k))).filter(k => MODS[k] && !(ln === 'trabajo' && ['suscripciones', 'viajes', 'planes', 'personas'].includes(k)) && !(ln === 'personal' && k === 'carrera')).slice(0, 7);
   return h`<nav class="hub" aria-label="Accesos">${K.map(k => h`<button data-a="go" data-x="${k}" aria-label="${MODS[k][0]}${n[k] ? `, ${n[k]}` : ''}"><span>${ico(MODS[k][1])}${n[k] > 0 && h`<em>${n[k]}</em>`}</span>${MODS[k][2] || MODS[k][0]}</button>`)}<button data-a="search"><span>${ico('search')}</span>Buscar</button></nav>`;
 }
 export function soon(D, ref, ln) {
@@ -71,7 +72,7 @@ export const captureState = () => cap0.open ? { text: cap0.text, kind: cap0.kind
 act.capture = x => {
   cap0 = { text: typeof x === 'string' ? x : '', kind: null, open: true };
   const el = sheet('Apuntar', h`<div class="capt"><textarea id="cap" rows="3" placeholder="Llamar al fisio mañana a las 10" aria-label="Qué tienes en mente"></textarea><div class="hint" id="caph" aria-live="polite"></div><div class="chips" id="capk" role="radiogroup" aria-label="Guardar como"></div></div>
-    <div class="quick">${[['money', 'Gasto', 'gasto', ''], ['food', 'Comida', 'meal', ''], ['gym', 'Entreno', 'train', ''], ['heart', 'Cómo estoy', 'add', 'daily'], ['loop', 'Suscripción', 'subnew', ''], ['cal', 'Evento', 'add', 'event'], ['edit', 'Rutina', 'notenew', '']].map(([i, t, a, k]) => h`<button data-a="capgo" data-x="${a}:${k}">${ico(i)}${t}</button>`)}</div>`,
+    <div class="quick">${[...new Set([...quickOf(st()), 'cuaderno', 'nota', 'tarea', 'evento', 'pedido', 'gasto', 'comida', 'entreno'])].slice(0, 9).map(k => QUICK[k]).map(([a, k, i, t]) => h`<button data-a="capgo" data-x="${a}:${k}">${ico(i)}${t}</button>`)}<button class="ed" data-a="capgo" data-x="accesos:">${ico('edit')}Cambiar accesos</button></div>`,
     { focus: '#cap', foot: h`<button class="ib" id="mic" data-a="mic" aria-label="Dictar" hidden>${ico('mic')}</button>${btn('Guardar', 'capsave', '', 'hot wide')}`, onClose: () => { cap0.open = false; stopMic(); if (cap0.text.trim()) { const t = cap0.text; toast('Texto sin guardar', 'Recuperar', () => act.capture(t)); } } });
   $('#cap', el).value = cap0.text; $('#cap', el).oninput = e => { cap0.text = e.target.value; capDraw(); };
   $('#cap', el).onkeydown = e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) act.capsave(); };
@@ -128,7 +129,7 @@ const stopMic = () => { if (micOn) mic?.stop(); };
 V.bandeja = () => {
   const I = S.all('inbox').sort(by(x => x.createdAt, -1));
   return h`${head('Bandeja')}${!I.length ? empty('Todo ordenado', '', btn('Capturar', 'capture', '', 'hot', 'plus')) : h`${I.length > 0 && h`<div class="btns">${btn('Clasificar con Claude', 'aiinbox', '', 'sm soft', 'spark')}</div>`}
-    <div class="rows" style="margin-top:12px">${I.map(x => { const g = x.guess, area = g?.area || guessArea(x.text); return h`<div style="padding:14px 0"><b>${x.text}</b><p class="mute">${cap(relDate(stamp(x.createdAt).date))}${area && ` · ${AREAS[area]}`}${g?.next && ` · ${g.next}`}</p><div class="btns" style="margin-top:8px">${btn('Tarea', 'sort', x.id + '|task', 'sm' + (g?.kind === 'task' ? '' : ' soft'))}${btn('Evento', 'sort', x.id + '|event', 'sm' + (g?.kind === 'event' ? '' : ' soft'))}${btn('Idea', 'sort', x.id + '|project', 'sm' + (g?.kind === 'idea' ? '' : ' soft'))}${ibtn('trash', 'inboxdel', x.id, 'Eliminar nota')}</div></div>`; })}</div>`}`;
+    <div class="rows" style="margin-top:12px">${I.map(x => { const g = x.guess, area = g?.area || guessArea(x.text); return h`<div style="padding:14px 0"><b>${x.text}</b><p class="mute">${cap(relDate(stamp(x.createdAt).date))}${area && ` · ${AREAS[area]}`}${g?.next && ` · ${g.next}`}</p><div class="btns" style="margin-top:8px">${btn('Tarea', 'sort', x.id + '|task', 'sm' + (g?.kind === 'task' ? '' : ' soft'))}${btn('Evento', 'sort', x.id + '|event', 'sm' + (g?.kind === 'event' ? '' : ' soft'))}${btn('Idea', 'sort', x.id + '|project', 'sm' + (g?.kind === 'idea' ? '' : ' soft'))}${btn('Otra cosa', 'inboxas', x.id, 'sm soft')}${ibtn('trash', 'inboxdel', x.id, 'Eliminar nota')}</div></div>`; })}</div>`}`;
 };
 act.sort = x => {
   const [id, k] = x.split('|'), it = S.get('inbox', id), r = parse(it.text, today()), area = it.guess?.area || r.area, v = { ...base(k), title: r.title, area: k === 'project' ? (area === 'trabajo' ? 'trabajo' : 'proyectos') : area };

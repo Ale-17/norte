@@ -106,7 +106,7 @@ act.charge = id => {
 act.snooze = x => {
   const [id, n] = x.split('|'), cur = S.get('meta', 'notices')?.list || [], t = today(), keep = cur.filter(k => k.until >= t && k.id !== id);
   S.put('meta', 'notices', { list: [...keep, { id, until: addDays(t, +n) }].slice(-200) });
-  toast(+n > 300 ? 'Aviso descartado' : `Vuelve en ${n} días`, 'Deshacer', () => S.put('meta', 'notices', { list: cur }));
+  toast(+n > 300 ? 'Ocultado' : `Vuelve en ${n} días`, 'Deshacer', () => S.put('meta', 'notices', { list: cur }));
 };
 
 /* ---------- Filas compartidas ---------- */

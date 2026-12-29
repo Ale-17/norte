@@ -12,6 +12,7 @@ import { scoreCard } from './views-balance.js';
 import { budget } from './money.js';
 import { land } from './land.js';
 import { tripCard } from './views-trip.js';
+import { ideas, QUICK, quickOf } from './views-week.js';
 import { V, rerender, tools, syncBar, attention, soon, push, props, hub, gbar } from './views-main.js';
 
 import { sunTimes, phaseOf, place, FULL } from './scene.js';
@@ -21,7 +22,7 @@ let skip = 0, arc = null;
 V.hoy = () => {
   const D = db(), now = stamp(), ref = now.date, s = st(), ln = lens(), H = L.headline(D, now, ln), sun = sunTimes(ref), P = D2.plan(D, now, s, ln), N = D2.next(D, now, s, ln);
   arc = { now: now.min, sun, items: P.items.filter(x => x.k === 'event' && x.m != null), a: Math.min(toMin(s.dayStart), sun.rise - 20), b: Math.max(toMin(s.dayEnd), sun.set + 90) };
-  const parts = { plan: () => thread(P, now, D, ref, ln), correo: () => mail(D, ref), atencion: () => attention(D, ref, s, ln), accesos: () => hub(D, ref, s, ln), proximo: () => soon(D, ref, ln), avance: () => push(D, ref, ln), ahora: () => !first && nowCard(N), pulso: () => me && scoreCard(D, s), dinero: () => me && money(D, ref, s), atajos: () => me && quick(s) };
+  const parts = { plan: () => thread(P, now, D, ref, ln), correo: () => mail(D, ref), atencion: () => attention(D, ref, s, ln), accesos: () => hub(D, ref, s, ln), proximo: () => soon(D, ref, ln), avance: () => push(D, ref, ln), ahora: () => h`${!first && nowCard(N)}${ideas(D, now, s, ln, N[skip % N.length].id)}`, pulso: () => me && scoreCard(D, s), dinero: () => me && money(D, ref, s), atajos: () => me && quick(s) };
   const me = ln !== 'trabajo', first = N[0].id === 'live';                          // un entreno en curso va siempre arriba
   return h`<header class="hero" data-scene="hoy"><div class="top"><span class="date">${cap(longDate(ref))}</span><span class="sp"></span>${tools()}</div>
     <h1>${['ev', 'cur'].includes(N[0].id) ? rest(P, now) : H.head}</h1>${H.sub && h`<p class="sub">${H.sub}</p>`}<div id="arc" role="img" aria-label="Línea del día: ${arc.items.length ? arc.items.map(x => `${toTime(x.m)} ${x.title}`).join(', ') : 'sin horas ocupadas'}"></div></header>
@@ -70,7 +71,7 @@ function money(D, ref, s) {
   const G = budget(D, s, ym(ref), ref), exp = G.f.exp, day = G.total && G.left >= 0;
   return h`<section class="mcard" data-f="gastos">${land('gastos')}<button data-a="gomes"><small>${day ? G.hoy < 0 ? 'Hoy te has pasado' : 'Hoy puedes gastar' : G.total ? 'Te has pasado este mes' : 'Este mes'}</small><b>${eur(Math.abs(day ? G.hoy : G.total ? G.left : exp), false)}</b>${G.total ? h`<i class="track1" aria-hidden="true"><u style="width:${Math.min(100, G.p * 100).toFixed(0)}%"></u></i><span>${day ? `Quedan ${eur(G.left, false)} en ${plural(G.days, 'día', 'días')}` : `${eur(exp, false)} de ${eur(G.total, false)}`}</span>` : ''}</button>${!G.total && btn('Crear presupuesto', 'budgets', '', 'inv sm')}<button class="plus" data-a="gasto" aria-label="Añadir gasto">${ico('plus')}</button></section>`;
 }
-const quick = () => h`<nav class="qk" aria-label="Apuntar">${[['gasto', '', 'money', 'Gasto'], ['meal', '', 'food', 'Comida'], ['train', '', 'gym', 'Entreno'], ['diabody', today(), 'heart', 'Estado']].map(([a, x, i, t]) => h`<button data-a="${a}" data-x="${x}">${ico(i)}<span>${t}</span></button>`)}</nav>`;
+const quick = s => h`<nav class="qk n${quickOf(s).length}" aria-label="Apuntar">${quickOf(s).map(k => QUICK[k]).map(([a, x, i, t]) => h`<button data-a="${a}" data-x="${x}">${ico(i)}<span>${t}</span></button>`)}</nav>`;
 
 /* ---------- Correo ---------- */
 function mail(D, ref) {

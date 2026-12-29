@@ -65,4 +65,3 @@ act.towhoop = id => {
   act.twshare = async () => { try { await navigator.share({ text: $('#tw', el).value }); mark(); closeSheet(true); } catch (e) { if (e?.name !== 'AbortError') act.twcopy(); } };
 };
 /** Texto que llega desde otra app: una rutina va al cuaderno; lo demás, a Apuntar. */
-act.shared = t => { if (!N.looks(t)) return act.capture(t); const n = act.notenew(t); toast('Guardada en el cuaderno', 'Deshacer', () => { S.del('notes', n.id); go('deporte'); }); };
