@@ -118,6 +118,11 @@ export function scoreCard(D, s) {
   const now = stamp(), X = Q.score(D, s, now.date, now), a = addDays(now.date, -6), W = Array.from({ length: 7 }, (_, i) => i === 6 ? X : Q.score(D, s, addDays(a, i), now)), Y = W[5], late = now.min < 840 && !Y.closed && Y.any && firstDay(D) <= Y.d, on = !X.closed && (now.min >= 1200 || X.ready != null);
   return h`<section class="scard" data-f="dia" aria-label="Mi día">${land('dia')}<button class="stop" data-a="diago" data-x="${now.date}">${rings(X)}<span class="sside"><strong>${X.closed ? X.word : 'Hoy'}</strong>${lines(X)}</span></button>${stack(W, firstDay(D), now)}${(late || on || X.newer) && h`<div class="btns">${btn(late ? 'Poner nota a ayer' : X.newer ? 'Revisar la nota' : 'Poner nota', 'diaset', late ? Y.d : now.date, 'inv wide', 'check')}</div>`}</section>`;
 }
+/** La nota en media tarjeta, para ponerla al lado del dinero. */
+export function scoreTile(D, s) {
+  const now = stamp(), W = Array.from({ length: 7 }, (_, i) => Q.score(D, s, addDays(now.date, i - 6), now)), X = W[6], Y = W[5], late = now.min < 840 && !Y.closed && Y.any && firstDay(D) <= Y.d, on = !X.closed && (now.min >= 1200 || X.ready != null), say = late ? 'Poner nota a ayer' : X.newer ? 'Revisar la nota' : 'Poner nota';
+  return h`<section class="tl2" data-f="dia" aria-label="Mi día">${land('dia')}<button class="tlm" data-a="diago" data-x="${now.date}">${rings(X)}<strong>${X.closed ? X.word : 'Mi día'}</strong><span class="t7" aria-hidden="true">${W.map(x => h`<i class="${x.d === now.date && 'now'}"><u style="height:${x.total != null ? Math.max(8, x.total).toFixed(0) : 0}%"></u></i>`)}</span></button>${(late || on || X.newer) && h`<button class="plus" data-a="diaset" data-x="${late ? Y.d : now.date}" aria-label="${say}">${ico('check')}</button>`}</section>`;
+}
 export function dayStrip(D, s, d, always) {
   const X = Q.score(D, s, d, stamp()); if (!X.any && !always) return '';
   return h`<button class="strip" data-a="diago" data-x="${d}">${rings(X, 'sm')}<span class="stx"><b>${X.closed ? X.word : 'Nota pendiente'}</b><small>${joinS(DIM.filter(([k]) => X[k].v != null).map(([k, n]) => `${k === 't' ? tName(X) : n} ${sh(X[k].v)}`)) || (d === today() ? 'Se cierra al final del día' : 'Sin cerrar')}</small></span>${ico('next')}</button>`;

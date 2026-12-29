@@ -24,7 +24,8 @@ const syncIco = () => { const m = S.sync.mode, p = S.pending(); return !(S.own &
 export const tools = () => h`${syncIco()}${lensBtn()}${ibtn('spark', 'go', S.own ? 'ias' : 'asistente', S.own ? 'IA' : 'Asistente')}${ibtn('grid', 'go', 'vida', 'Más')}`;
 /** En la app propia no hay nube: si pasa un mes sin copia, se recuerda. */
 const copyDue = () => { const D = S.all('tx').concat(S.all('meals'), S.all('tasks'), S.all('workouts')), first = Math.min(...D.map(d => d.createdAt || Infinity)), last = S.settings().bakAt ? Date.parse(S.settings().bakAt) : first; return D.length > 5 && Date.now() - last > 30 * 864e5; };
-export const syncBar = () => S.sync.error ? h`<p class="syncbar" role="alert">${S.sync.error}</p>` : S.own && S.sync.mode === 'cloud' ? copyDue() && h`<button class="syncbar go" data-a="backup">${ico('down')}Guardar copia de seguridad</button>` : S.sync.mode === 'local' ? h`<p class="syncbar">Los datos se guardan solo en este navegador.</p>` : S.sync.mode === 'lost' ? h`<p class="syncbar" role="alert">${S.own ? 'No puedo guardar bien en este móvil. Exporta una copia y vuelve a abrir Norte.' : 'Sin conexión. Los cambios se enviarán después.'}</p>` : S.sync.late && !S.ready() ? h`<p class="syncbar">Conectando. Puede que no esté al día.</p>` : '';
+export const copyBar = () => S.own && S.sync.mode === 'cloud' && !S.sync.error && copyDue() && h`<button class="syncbar go" data-a="backup">${ico('down')}Guardar copia de seguridad</button>`;
+export const syncBar = quiet => S.sync.error ? h`<p class="syncbar" role="alert">${S.sync.error}</p>` : S.own && S.sync.mode === 'cloud' ? !quiet && copyBar() : S.sync.mode === 'local' ? h`<p class="syncbar">Los datos se guardan solo en este navegador.</p>` : S.sync.mode === 'lost' ? h`<p class="syncbar" role="alert">${S.own ? 'No puedo guardar bien en este móvil. Exporta una copia y vuelve a abrir Norte.' : 'Sin conexión. Los cambios se enviarán después.'}</p>` : S.sync.late && !S.ready() ? h`<p class="syncbar">Conectando. Puede que no esté al día.</p>` : '';
 
 /** Aviso de Google. En la app propia, si solo falta renovar el permiso, es un botón. */
 export const gbar = (w, code) => !w ? '' : S.own && code === 'needs_reauth' ? h`<button class="syncbar go" data-a="gauth">${ico('loop')}Actualizar Google</button>` : h`<p class="syncbar" role="status">${w}</p>`;
@@ -59,8 +60,8 @@ export function hub(D, ref, s, ln) {
   return h`<nav class="hub" aria-label="Accesos">${K.map(k => h`<button data-a="go" data-x="${k}" aria-label="${MODS[k][0]}${n[k] ? `, ${n[k]}` : ''}"><span>${ico(MODS[k][1])}${n[k] > 0 && h`<em>${n[k]}</em>`}</span>${MODS[k][2] || MODS[k][0]}</button>`)}<button data-a="search"><span>${ico('search')}</span>Buscar</button></nav>`;
 }
 export function soon(D, ref, ln) {
-  const U = L.upcoming(D, ref, ln).slice(0, 3); if (!U.length) return '';
-  return sec('Próximamente', h`<div class="rows">${U.map(x => { const n = diffDays(ref, x.date); return row({ a: 'open', x: x.type + '|' + x.id, area: x.area, title: x.title, sub: cap(longDate(x.date)) + (x.time ? `, ${x.time}` : ''), right: h`<strong>${n === 1 ? 'Mañana' : n + ' días'}</strong>` }); })}</div>`, more('Agenda', 'go', 'agenda'));
+  const U = L.upcoming(D, ref, ln).slice(0, 6); if (!U.length) return '';
+  return sec('Próximamente', h`<div class="hs sn">${U.map(x => { const n = diffDays(ref, x.date); return h`<button data-a="open" data-x="${x.type}|${x.id}"><span><strong>${n}</strong><small>${n === 1 ? 'día' : 'días'}</small></span><b>${x.title}</b><small>${shortDate(x.date).replace(/ \d{4}$/, '')}${x.time && `, ${x.time}`}</small></button>`; })}</div>`, more('Agenda', 'go', 'agenda'));
 }
 export function push(D, ref, ln) {
   const G = D.goals.filter(g => g.status === 'activo' && L.inLens(ln)(g)).map(g => ({ g, hl: L.goalHealth(g, D, ref) })).filter(x => x.hl.state !== 'listo').sort((a, b) => (b.hl.state !== 'bien') - (a.hl.state !== 'bien') || b.hl.idle - a.hl.idle)[0];

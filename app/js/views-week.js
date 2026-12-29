@@ -14,8 +14,9 @@ import { V, rerender, MODS } from './views-main.js';
 const joinS = a => a.filter(Boolean).join(' · '), sh = v => v == null ? '—' : Q.show(v), dif = v => v == null ? '' : h`<em class="${v < 0 ? 'dn' : ''}">${v > 0 ? '+' : v < 0 ? '−' : '='}${Math.abs(Math.round(v)) || ''}</em>`;
 
 /* ================= Sugerencias ================= */
+export const hintRows = l => h`<div class="rows hrows">${l.map(x => h`<div class="task">${row({ a: x.act[1], x: x.act[2], icon: x.icon, title: x.title, sub: x.why })}${ibtn('dots', 'snoozeask', x.id, `Opciones de ${x.title}`)}</div>`)}</div>`;
 export const hintCards = l => h`<div class="hcards">${l.map(x => h`<div class="tipc"><span class="ric">${ico(x.icon)}</span><div><b>${x.title}</b><small>${x.why}</small></div><div class="btns">${btn(x.act[0], x.act[1], x.act[2], 'sm hot')}${btn('Luego', 'snooze', x.id + '|3', 'sm soft')}${btn('Ocultar', 'snooze', x.id + '|3650', 'sm ghost')}</div></div>`)}</div>`;
-export const ideas = (D, now, s, ln, skip) => { const l = X.suggest(D, now, s, ln, skip).slice(0, 2); return l.length > 0 && sec('Sugerencias', hintCards(l)); };
+export const ideas = (D, now, s, ln, skip) => { const l = X.suggest(D, now, s, ln, skip).slice(0, 2); return l.length > 0 && sec('Sugerencias', hintRows(l)); };
 
 /* ================= Semana ================= */
 export function week(key) {

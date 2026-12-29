@@ -197,6 +197,8 @@ function draw(el) {
 }
 /** Barras horizontales: [{t, v, max, note, warn}] */
 export const bars = (rows, fmt) => { const m = Math.max(...rows.map(r => r.max || r.v), 1); return h`<div class="bars">${rows.map(r => h`<div class="${r.warn && 'warn'}"><span>${r.t}</span><b>${fmt(r.v)}${r.max && h` <small>de ${fmt(r.max)}</small>`}</b><i><u style="width:${Math.min(100, r.v / (r.max || m) * 100).toFixed(1)}%"></u></i></div>`)}</div>`; };
+/** Línea pequeña sin ejes, para tarjetas. Los huecos se saltan. */
+export const spark = v => { const P = v.filter(x => x != null); if (P.length < 2) return ''; const lo = Math.min(...P), r = Math.max(...P) - lo, d = 'M' + P.map((y, i) => `${(i / (P.length - 1) * 100).toFixed(1)} ${(r ? 36 - (y - lo) / r * 32 : 20).toFixed(1)}`).join('L'); return new Safe(`<svg viewBox="0 0 100 40" preserveAspectRatio="none" class="trd" aria-hidden="true"><path class="ta" d="${d}L100 40L0 40Z"/><path class="tl" d="${d}"/></svg>`); };
 export const meter = (p, c = '') => h`<i class="meter ${c}"><u style="width:${Math.round((p || 0) * 100)}%"></u></i>`;
 const extra = [];
 export const onHydrate = f => extra.push(f);
