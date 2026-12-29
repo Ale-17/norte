@@ -33,7 +33,7 @@ async function whoop(url, o) {
   if (o.headers?.authorization !== 'Bearer ' + w.access) return res({}, 401);
   if (u.pathname.endsWith('/user/access') && o.method === 'DELETE') { w.revoked = true; w.access = w.refresh = ''; return res(null, 204); }
   const L = w.data[u.pathname.split('/').pop()]; if (!L || +u.searchParams.get('limit') > 25) return res({}, 400);
-  const at = +(u.searchParams.get('nextToken') || 0), S = L.filter(r => !r.start || r.start >= u.searchParams.get('start'));
+  const at = +(u.searchParams.get('nextToken') || 0), S = L.filter(r => !r.start || r.start >= u.searchParams.get('start')).filter(r => !r.start || !u.searchParams.get('end') || r.start < u.searchParams.get('end'));
   return res({ records: S.slice(at, at + 25), next_token: at + 25 < S.length ? String(at + 25) : '' });
 }
 const Real = Response, net = globalThis.fetch.bind(globalThis);

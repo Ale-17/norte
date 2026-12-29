@@ -1,5 +1,5 @@
 // Exportación oficial de WHOOP: abre el ZIP en el propio dispositivo y lee ciclos y entrenos. Nada sale del teléfono.
-import { plain, readNum, diffDays, toMin } from './util.js';
+import { plain, readNum, diffDays, toMin, addDays, sum } from './util.js';
 import { parseCSV, anyDate, parseWhoop } from './io.js';
 
 const MAX = 60e6;
@@ -50,3 +50,15 @@ export async function readExport(files) {
 export function match(w, mine) { const s = toMin(w.startedAt); return mine.find(m => m.id !== w.id && m.src !== 'whoop' && m.state === 'done' && m.date === w.date && (m.whoop === w.id || (toMin(m.startedAt) != null && s != null ? Math.abs(toMin(m.startedAt) - s) <= 60 : m.kind === w.kind))) || null; }
 export const zone = r => r == null ? '' : r < 34 ? 'baja' : r < 67 ? 'media' : 'alta';
 export { diffDays };
+
+/* ---------- Comparar dos periodos ---------- */
+/** Periodo de `n` días que acaba `back` periodos antes de ayer, y con cuál se compara. Hoy no entra porque está a medias. */
+export function spans(ref, n, back = 0, year = false) { const b = addDays(ref, -1 - back * n), a = addDays(b, 1 - n), k = year ? 364 : n; return [[a, b], [addDays(a, -k), addDays(b, -k)]]; }   // 364 días: mismos días de la semana
+/** Medias de un periodo. Solo cuentan los días con dato; `days` dice cuántos son. */
+export function period({ daily, workouts }, [a, b]) {
+  const D = daily.filter(d => d.date >= a && d.date <= b), W = workouts.filter(w => w.state === 'done' && w.date >= a && w.date <= b), avg = k => { const L = D.filter(d => d[k] != null); return L.length ? sum(L, d => d[k]) / L.length : null; };
+  const o = Object.fromEntries(['recovery', 'sleep', 'hrv', 'rhr', 'strain', 'weight'].map(k => [k, avg(k)])), any = D.length || W.length;
+  return { ...o, n: any ? W.length : null, min: any ? sum(W, w => w.min) : null, days: D.filter(d => ['recovery', 'sleep', 'strain'].some(k => d[k] != null)).length };
+}
+/** Solo hay diferencia si los dos periodos tienen datos de la mitad de los días. Sin WHOOP en ninguno, se comparan los entrenos apuntados. */
+export const fair = (x, y, n) => !x.days && !y.days || Math.min(x.days, y.days) >= n / 2;

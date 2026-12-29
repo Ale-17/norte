@@ -68,7 +68,7 @@ function fBody(D, ref) {
     <div class="cols rec" role="group" aria-label="Recuperación de los últimos catorce días">${days.map(d => { const r = M.get(d)?.recovery; return h`<button data-a="wday" data-x="${d}" class="z-${W.zone(r) || 'no'}" aria-pressed="${cur.id === d}" aria-label="${longDate(d)}: ${r != null ? `${num(r, 0)} %, ${ZN[W.zone(r)]}` : 'sin dato'}" ${!M.has(d) && new Safe('disabled')}><i style="height:${r != null ? Math.max(6, r).toFixed(0) : 0}%"></i></button>`; })}</div><div class="axis"><span>${shortDate(days[0])}</span><span>Hoy</span></div>`
     : h`<div class="whoop">${ring(0, '', '—', 'recuperación')}<div class="wfacts">${cell('Sueño', 'sleep', '')}${cell('VFC', 'hrv', '')}${cell('Pulso en reposo', 'rhr', '')}${cell('Esfuerzo', 'strain', '')}</div></div>`;
   const stale = s.whoopAt && diffDays(s.whoopAt, ref) >= 7;
-  const body = h`<div class="btns lead-btns">${WL.on() ? btn('Actualizar', 'wlref', '', 'soft', 'loop') : btn(s.whoopAt ? 'Actualizar WHOOP' : 'Conectar WHOOP', 'whoop', '', s.whoopAt && !stale ? 'soft' : 'hot', 'loop')}${btn('Cómo estoy', 'add', 'daily', 'soft', 'heart')}</div>${WL.on() ? h`<p class="mute" style="margin-top:8px" role="status">${WL.line()}</p>` : s.whoopAt && h`<p class="mute" style="margin-top:8px">WHOOP al día hasta el ${shortDate(s.whoopTo || s.whoopAt)}</p>`}
+  const body = h`<div class="btns lead-btns">${WL.on() ? btn('Actualizar', 'wlref', '', 'soft', 'loop') : btn(s.whoopAt ? 'Actualizar WHOOP' : 'Conectar WHOOP', 'whoop', '', s.whoopAt && !stale ? 'soft' : 'hot', 'loop')}${btn('Comparar', 'cmp', '', 'soft', 'swap')}</div>${WL.on() ? h`<p class="mute" style="margin-top:8px" role="status">${WL.line()}</p>` : s.whoopAt && h`<p class="mute" style="margin-top:8px">WHOOP al día hasta el ${shortDate(s.whoopTo || s.whoopAt)}</p>`}
     ${sleepBars(B, ref)}${line('Variabilidad', 'hrv', ' ms', 0)}${line('Pulso en reposo', 'rhr', ' ppm', 0)}${line('Peso', 'weight', ' kg')}
     ${sec('Fotos', photos())}`;
   return { hero, body };
@@ -76,6 +76,22 @@ function fBody(D, ref) {
 act.wday = d => { wd = wd === d ? null : d; rerender(); };
 const sleepBars = (B, ref) => { const N = B.filter(d => d.sleep != null && d.id > addDays(ref, -14)); if (N.length < 2) return ''; const mx = Math.max(9, ...N.map(d => d.sleep)), M = new Map(N.map(d => [d.id, d])); return sec('Sueño', h`<div class="cols ink" role="group" aria-label="Horas de sueño de las últimas dos semanas">${Array.from({ length: 14 }, (_, i) => addDays(ref, i - 13)).map(d => { const x = M.get(d); return h`<button data-a="slinfo" data-x="${d}" aria-label="${longDate(d)}: ${x ? num(x.sleep) + ' horas' : 'sin dato'}" ${!x && new Safe('disabled')}><i style="height:${x ? (x.sleep / mx * 100).toFixed(0) : 0}%"></i></button>`; })}</div><div class="axis"><span>${shortDate(addDays(ref, -13))}</span><span>Hoy</span></div>`, h`<b>${num(sum(N, d => d.sleep) / N.length)} h de media</b>`); };
 act.slinfo = d => { const x = db().daily.find(y => y.id === d); toast(joinS([cap(relDate(d)), `${num(x.sleep)} h`, x.deep != null && `${num(x.deep)} h profundo`, x.rem != null && `${num(x.rem)} h REM`, x.sleepPerf != null && `${num(x.sleepPerf, 0)} % de lo que necesitabas`])); };
+
+/* ---------- Comparar un periodo con otro ---------- */
+const CMP = [['recovery', 'Recuperación', ' %', 0, 1], ['sleep', 'Sueño', ' h', 1, 1], ['hrv', 'VFC', ' ms', 0, 1], ['rhr', 'Pulso en reposo', '', 0, -1], ['strain', 'Esfuerzo', '', 1, 0], ['n', 'Entrenos', '', 0, 0], ['min', 'Minutos', '', 0, 0], ['weight', 'Peso', ' kg', 1, 0]];
+act.cmp = () => {
+  let n = 28, back = 0, year = false, turn = 0; const ref = today(), el = sheet('Comparar', h`<div id="cmp"></div>`), sg = (a, cur, o) => h`<div class="seg" role="radiogroup">${o.map(([v, t]) => h`<button role="radio" aria-checked="${v === cur}" data-a="${a}" data-x="${v}">${t}</button>`)}</div>`;
+  const dates = ([a, b]) => `${shortDate(a)} – ${shortDate(b)}`;
+  const draw = (busy, err) => {
+    const P = W.spans(ref, n, back, year), F = WL.full(db()), [x, y] = P.map(p => W.period(F, p)), R = CMP.filter(([k]) => x[k] != null || y[k] != null), fair = !err && W.fair(x, y, n), few = p => p.days > 0 && p.days < n * .8 && h`<small>${plural(p.days, 'día', 'días')} con datos</small>`;
+    $('#cmp', el).innerHTML = String(h`${sg('cmpn', n, [[7, '1 sem'], [14, '2 sem'], [28, '4 sem'], [84, '12 sem']])}<div style="height:8px"></div>${sg('cmpy', +year, [[0, 'Anterior'], [1, 'Hace un año']])}
+      <div class="cmph">${ibtn('back', 'cmpb', 1, 'Periodo anterior')}<div><b>${dates(P[0])}</b>${few(x)}</div><div><b>${dates(P[1])}</b>${few(y)}</div>${back ? ibtn('back', 'cmpb', -1, 'Periodo siguiente') : h`<span></span>`}</div>
+      <div class="cmpt" aria-busy="${!!busy}">${R.map(([k, t, u, dec, good]) => { const f = v => v == null ? '—' : num(v, dec) + u, d = fair && x[k] != null && y[k] != null ? +(+x[k].toFixed(dec) - +y[k].toFixed(dec)).toFixed(dec) : null, c = !d || !good ? '' : d * good > 0 ? 'gup' : 'gdn'; return h`<div><span>${t}</span><b>${f(x[k])}</b><em>${f(y[k])}</em><i class="${c}">${d == null ? '' : d === 0 ? '=' : (d > 0 ? '+' : '−') + num(Math.abs(d), dec)}</i></div>`; })}</div>
+      ${busy ? h`<p class="mute" role="status">Leyendo WHOOP…</p>` : err ? h`<p class="mute" role="status">${WL.explain(err)}</p>` : !R.length && h`<p class="mute">Sin datos en estas fechas</p>`}`);
+  };
+  const load = async () => { const t = ++turn; draw(WL.on()); let err = ''; try { await WL.history(W.spans(ref, n, back, year), ref); } catch (e) { err = e?.code || 'whoop'; if (!e?.code) console.error('Comparar', e); } if (t === turn && el.isConnected) draw(false, err); };
+  act.cmpn = v => { n = +v; back = 0; load(); }; act.cmpy = v => { year = !!+v; load(); }; act.cmpb = v => { back = Math.max(0, back + +v); load(); }; load();
+};
 
 /* ---------- Traer los datos de WHOOP ---------- */
 act.whoop = () => S.own && !WL.on() ? act.whset() : WL.on() ? sheet('WHOOP', h`<div class="rows">${[['wlref', 'loop', 'Actualizar ahora', WL.line()], ['wzip', 'up', 'Subir la exportación', ''], ...(S.own ? [['whperm', 'heart', 'Permiso de WHOOP', ''], ['whset', 'edit', 'Servidor', '']] : []), ['wloff', 'x', 'Desconectar', '']].map(([a, icon, title, sub]) => row({ a: 'wl1', x: a, icon, title, sub }))}</div>`, { cls: 'small' })

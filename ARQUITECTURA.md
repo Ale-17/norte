@@ -77,6 +77,7 @@ Alternativa descartada por ahora: app nativa (APK) con servidor propio. Daría p
 
 - La API oficial exige un servidor propio que guarde el secreto de la aplicación. Está en `servidor/`, se despliega en Cloudflare con un botón y solo guarda credenciales, cifradas.
 - `js/wlive.js` lee de ese servidor: en la app instalada, de `/datos`; dentro de Claude, por un conector y solo con `<html data-whoop="directo">`. La dirección y la clave viven en `localStorage` (`norte:whoop`), fuera de la base y de las copias. Los datos quedan en memoria: `db()` los superpone a los guardados y `allowed()` los retira antes de que nada llegue a la IA.
+- **Comparar** pide a WHOOP los meses que hagan falta (`/datos?desde=&hasta=`, 31 días como mucho por petición) y los tiene en memoria mientras la app está abierta. Compara medias de periodos terminados ayer; sin datos de la mitad de los días no muestra diferencia.
 - Se importa la exportación oficial (WHOOP, Más, Data Export). El archivo se abre en el dispositivo. Los datos importados se guardan en la base privada.
 - Repetir la importación actualiza lo que trajo WHOOP, no pisa lo escrito a mano y une cada entreno con el ya apuntado a la misma hora.
 

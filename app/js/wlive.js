@@ -1,7 +1,7 @@
 // WHOOP en directo, a través del servidor propio del usuario (carpeta «servidor»).
 // Los datos viven en memoria: no van a la base de datos, a la copia local, a las copias de seguridad ni al asistente.
 // En la app instalada lee de /datos; dentro de Claude, mediante un conector y solo con <html data-whoop="directo">.
-import { stamp, toMin, cap } from './util.js';
+import { stamp, toMin, cap, addDays, monthEnd } from './util.js';
 import { sport } from './whoop.js';
 import * as S from './store.js';
 
@@ -51,16 +51,30 @@ export const apply = D => on() && data ? { ...D, ...overlay(D.daily, D.workouts,
 /** Devuelve la lista sin nada que venga de la lectura en directo. */
 export const real = list => list.some(d => d.live === true) ? list.flatMap(d => d.live === true ? (d.raw ? [d.raw] : []) : [d]) : list;
 
-async function direct() {
+async function direct(q = `dias=${SPAN}`) {
   const { url, key } = conf(); if (!address(url) || !key) throw { code: 'sin_servidor' };
-  let r; try { r = await fetch(`${url}/datos?dias=${SPAN}`, { headers: { Authorization: 'Bearer ' + key }, cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(45000) }); } catch { throw { code: 'servidor' }; }
-  const o = await r.json().catch(() => null); if (!r.ok) throw { code: o?.error || 'servidor' }; const d = tidy(o); if (!d) throw { code: 'servidor' }; return { ...d, partial: !!o.partial };
+  let r; try { r = await fetch(`${url}/datos?${q}`, { headers: { Authorization: 'Bearer ' + key }, cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(45000) }); } catch { throw { code: 'servidor' }; }
+  const o = await r.json().catch(() => null); if (!r.ok) throw { code: o?.error || 'servidor' }; const d = tidy(o); if (!d) throw { code: 'servidor' }; return { ...d, to: o.to, partial: !!o.partial };
 }
 async function read() {
   if (S.own) return direct();
   mcp ||= await window.claude?.use?.('mcp').catch(() => null); if (!mcp) throw { code: 'capability_disabled' };
   const r = await mcp.callTool(SERVER, TOOL, { dias: SPAN }, { cache: false }), p = r?.payload ?? r?.structuredContent, o = typeof p === 'string' ? JSON.parse(p) : p, d = tidy(o);
   if (!d) throw { code: 'whoop' }; return { ...d, partial: !!o.partial };
+}
+/* ---------- Histórico: se pide a WHOOP por meses al comparar y vive en memoria mientras la app está abierta ---------- */
+const past = new Map();
+export async function history(spans, ref) {
+  if (!S.own || !on()) return; const need = new Set(), edge = data ? addDays(ref, 1 - SPAN) : '9999', g = gen;
+  for (const [a, b] of spans) for (let m = a.slice(0, 7); m <= b.slice(0, 7); m = addDays(monthEnd(m + '-01'), 1).slice(0, 7)) if ((m === a.slice(0, 7) ? a : m + '-01') < edge && !past.has(m)) need.add(m);
+  const L = [...need]; const one = async () => { for (let m; (m = L.shift());) { const to = monthEnd(m + '-01'), d = await direct(`desde=${m}-01&hasta=${to}`); if (d.to !== to) throw { code: 'version' }; if (g === gen) past.set(m, d); } };
+  await Promise.all([one(), one()]);
+}
+/** Lo guardado más todo lo leído de WHOOP, solo para comparar. No pasa por db(), así que no llega a la IA. */
+export function full(D) {
+  const daily = real(D.daily), workouts = real(D.workouts); if (!on()) return { daily, workouts };
+  const days = new Map(), W = new Map(); for (const p of [...past.values(), ...(data ? [data] : [])]) { for (const d of p.days) days.set(d.date, d); for (const w of p.workouts) W.set(w.id, w); }
+  return overlay(daily, workouts, { days: [...days.values()], workouts: [...W.values()] });
 }
 const codeOf = e => e?.code && e.code !== 'tool_error' ? e.code : /\b(sin_conectar|reconectar|limite|config|whoop)\b/.exec(String(e?.message || ''))?.[1] || 'whoop';
 export function refresh() {
@@ -71,12 +85,12 @@ export function refresh() {
     finally { if (g === gen) { busy = null; paint(); } }
   })(gen);
 }
-const reset = () => { gen++; data = null; busy = null; Object.assign(state, { status: 'off', code: '', at: 0, partial: false }); };
+const reset = () => { gen++; data = null; past.clear(); busy = null; Object.assign(state, { status: 'off', code: '', at: 0, partial: false }); };
 export async function connect() { reset(); await refresh(); if (state.status !== 'ok') return false; was = true; S.setSettings({ wlive: { on: true } }); return true; }
 export function disconnect() { reset(); was = false; S.setSettings({ wlive: { on: false } }); }
 
 export function explain(c = state.code) {
-  if (S.own) { const T = { sin_servidor: 'Falta tu servidor.', sin_montar: 'Al servidor le falta la clave o la base de datos.', clave: 'La clave del servidor no coincide.', sin_conectar: 'Falta tu permiso de WHOOP.', reconectar: 'El permiso de WHOOP ha caducado.', servidor: navigator.onLine ? 'Tu servidor no responde.' : 'Sin conexión.', origen: 'Tu servidor no acepta esta web.' }[c]; if (T) return T; }
+  if (S.own) { const T = { sin_servidor: 'Falta tu servidor.', sin_montar: 'Al servidor le falta la clave o la base de datos.', clave: 'La clave del servidor no coincide.', sin_conectar: 'Falta tu permiso de WHOOP.', reconectar: 'El permiso de WHOOP ha caducado.', servidor: navigator.onLine ? 'Tu servidor no responde.' : 'Sin conexión.', origen: 'Tu servidor no acepta esta web.', version: 'Actualiza tu servidor.' }[c]; if (T) return T; }
   switch (c) {
     case 'sin_conectar': case 'reconectar': return 'Tu servidor necesita permiso de WHOOP. Entra en su página y pulsa Conectar.';
     case 'config': return 'WHOOP rechaza las credenciales de tu servidor.';
