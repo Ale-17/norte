@@ -1053,3 +1053,4 @@ p.mute:empty{display:none}
 @media(prefers-reduced-motion:reduce){.fdv span:not(.fp),.sats,.sats .fp{animation:none}}
 .fdm>header em{white-space:nowrap}@media(max-width:380px){.fdm>header{gap:10px}.fdm>header .ql i{width:11px}.fday .fdm{padding:6px 14px 4px}}
 .esth small{text-wrap:balance}.est>p:has(.ql){margin-bottom:14px}
+.fin{overflow-wrap:anywhere}@media(max-width:340px){.fi.q .btn{padding:0 10px}}
