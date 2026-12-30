@@ -19,7 +19,7 @@ export async function run(eq) {
 
   const con = console.error, log = []; console.error = (...a) => log.push(a.join(' ')); const O = 'https://ale-17.github.io', seen = [];
   const call = async (AI, body = JSON.stringify({ texto: 'cena: tortilla secreta' }), h = {}, method = 'POST') => { const r = await worker.fetch({ url: 'https://norte.example/comida', method, headers: new Headers({ origin: O, authorization: 'Bearer ' + KEY, ...h }), text: async () => body }, { DB: env.DB, NORTE_CLAVE: KEY, AI }); return [r.status, method === 'OPTIONS' ? null : await r.json()]; };
-  const ai = f => ({ run: async (m, o) => { seen.push(o); return f(seen.length); } }), good = { comidas: [meal()] };
+  const ai = f => ({ run: async (m, o) => { seen.push(o); return f(seen.length); } }), good = { comidas: [{ momento: 'comida', tags: ['proteina'], items: [{ n: 'Arroz', ud: 1, gu: 200, k: 130, p: 2.5, c: 28, f: .5 }] }] };
   try {
     eq('día: la IA solo atiende a Norte con su clave', [(await call(ai(() => 0), '{}', { origin: 'https://malo.example' }))[0], (await call(ai(() => 0), '{}', { authorization: 'Bearer no' }))[0], (await call(ai(() => 0), '', {}, 'GET'))[0], seen.length], [403, 401, 405, 0]);
     eq('día: sin IA o con datos malos', [await call(undefined), (await call(ai(() => 0), '{'))[0], (await call(ai(() => 0), JSON.stringify({ texto: 'a'.repeat(2001) })))[0], seen.length], [[503, { error: 'sin_ia' }], 400, 400, 0]);

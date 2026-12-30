@@ -292,6 +292,8 @@ Norte también funciona fuera de Claude como app instalable. `python construir.p
 ## La comida del día en un mensaje
 
 - `views-fullday.js` recoge el mensaje y lo manda a `/comida`, en el servidor propio, que usa la IA de la misma cuenta de Cloudflare (`AI` en `wrangler.jsonc`). Pide permiso la primera vez y se cambia en Ajustes (`foodAi`). El texto no se guarda ni se registra en el servidor.
+- `fooded.js` es el editor de alimentos (piezas, gramos, cambiar, añadir, completar). Lo usan el registro de un plato, el del día y la edición de lo guardado (`dayedit`, `mealfix`): `edit({ list, draw })` dice qué se edita. Al recalcular, cada comida conserva su sitio y su hora. Lo que no se sabe calcular se guarda en `miss`.
+- El servidor pide a la IA piezas, gramos por pieza y valores por 100 g; las multiplicaciones las hace el código. Si falla el modo JSON, repite como texto y después con otro modelo.
 - La IA solo reparte y estima. `readDay` descarta cifras imposibles y corrige las calorías que no cuadran con los macros. La calidad sale siempre de `quality` y `dayQuality`, con reglas fijas, y no premia comer menos.
 - Sin servidor, sin permiso, sin conexión o con la cuota diaria agotada, `splitDay` y las tablas del móvil hacen el cálculo y se dice qué ha quedado sin contar.
 - Nada se anota hasta tocar Guardar. Si el día ya tenía comidas, se elige entre sumar y sustituir, y se puede deshacer.

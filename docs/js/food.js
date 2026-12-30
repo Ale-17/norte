@@ -7,10 +7,10 @@ export const MTAG = { verdura: 'Verdura o fruta', proteina: 'Proteína', integra
 export const MTYPE = { desayuno: 'Desayuno', comida: 'Comida', cena: 'Cena', snack: 'Entre horas' };
 const TG = { v: 'verdura', p: 'proteina', i: 'integral', g: 'grasa', x: 'ultra', s: 'azucar', a: 'alcohol' };
 // nombres | kcal | proteína | hidratos | grasa | gramos de una ración o unidad | señales
-const F = `pechuga de pollo,pollo|165|31|0|3.6|150|p
+const F = `pechuga de pollo,filete de pollo,pollo,pollo asado|165|31|0|3.6|150|p
 pechuga de pavo,pavo|135|29|0|1.700|150|p
 fiambre de pavo,jamon york,jamon cocido|105|17|2|3|60|px
-ternera,filete,carne de ternera,entrecot|205|27|0|10|150|p
+ternera,filete,carne de ternera,entrecot,solomillo,chuleton|205|27|0|10|150|p
 carne picada|230|24|0|15|150|p
 cerdo,lomo de cerdo,lomo|195|27|0|9|150|p
 cinta de lomo,lomo embuchado|230|38|1|8|40|p
@@ -109,7 +109,7 @@ mayonesa|690|1|1.500|75|15|x
 ketchup|105|1.200|24|0.200|15|s
 miel,mermelada|300|0.400|75|0|15|s
 azucar|400|0|100|0|7|s
-proteina en polvo,batido de proteinas,batido de proteina,proteina whey,whey,scoop de proteina,scoop,cazo de proteina|385|78|7|6|30|p
+proteina en polvo,batido de proteinas,batido de proteina,proteina whey,whey,proteina,scoop de proteina,scoop,cazo de proteina|385|78|7|6|30|p
 barrita de proteinas,barrita proteica,barrita|370|30|35|12|55|px
 cafe con leche|40|2.500|4|1.500|180|
 cafe solo,cafe americano,cafe,te,infusion|2|0.200|0|0|150|
@@ -126,7 +126,7 @@ pizza|265|11|32|10|300|x
 kebab,durum|215|13|18|10|350|px
 nuggets|270|15|16|16|120|px
 croquetas,croqueta|225|7|19|13|35|x
-empanada,empanadilla|290|8|30|15|120|x
+empanada,empanadilla|290|8|30|15|120|
 sushi|150|6|28|1.500|220|p
 ramen|75|5|9|2.500|500|p
 poke,poke bowl|140|9|18|4|380|pv
@@ -205,36 +205,177 @@ batido de platano,batido de platano con leche,licuado de platano|70|2.5|10.6|2.3
 patatas a lo pobre,patatas panaderas,patata al horno con cebolla|152|1.7|18.7|8.2|200|
 tinto de verano,vino con gaseosa,tintos de verano|63|0.1|6.5|0|300|as
 calimocho,kalimotxo,vino con cola|64|0.1|6.5|0.1|300|as
-cafe bombon,cafe con leche condensada|107|2.6|18|2.9|90|s`.split('\n').map(l => { const [n, k, p, c, f, g, t] = l.split('|'); return { n: n.split(','), kcal: +k, p: +p, c: +c, f: +f, g: +g, t: [...(t || '')].map(x => TG[x]) }; });
+cafe bombon,cafe con leche condensada|107|2.6|18|2.9|90|s
+gominola,golosina,chuche,osito de gominola,regaliz,nube|335|6|77|0.2|5|sx
+caramelo|390|0|97|0.2|5|sx
+bombon|530|6|55|31|12|sx
+barrita de avena,barrita de cereales,barrita energetica,barrita de muesli|420|8|62|15|40|sx
+barrita de avena proteica,barrita proteica de avena,barrita de avena y proteinas|385|25|42|12|50|px
+empanada de cochinita,empanada de cochinita pibil,empanada de carnitas|260|12|25|12.500|90|p
+empanada de carne,empanada argentina,empanada criolla|280|11|27|14|100|p
+empanada de atun,empanada gallega|270|10|28|13|130|p
+empanada de pollo|265|12|27|12|100|p
+empanada de queso,empanada de jamon y queso|310|12|27|17|100|
+cochinita pibil,cochinita,carnitas,pulled pork|215|20|4|13|150|p
+taco,tacos de carne|210|11|20|10|90|p
+quesadilla|300|13|27|16|110|p
+enchilada|170|9|16|8|180|p
+guacamole|155|2|8|14|60|vg
+arepa|220|5|38|5|120|
+tequeno|330|10|33|18|35|x
+nem,rollito de primavera,rollito|230|6|26|11|60|x
+gyoza,dumpling|200|8|24|8|22|p
+tallarines fritos,pad thai,yakisoba,chow mein|165|7|21|6|350|
+falafel|330|13|32|18|20|i
+merienda proteica,natillas proteicas,pudin proteico,flan proteico,mousse proteica|80|10|7|1.500|180|p
+batido proteico,batido de proteina listo|60|10|5|0.800|330|p
+cacahuete tostado,almendras tostadas,semillas,semillas de chia,semillas de lino|580|20|20|48|25|g
+nuez|655|15|14|65|5|g
+almendra|600|21|10|52|1.300|g
+anacardo|570|18|30|45|1.600|g
+avellana|640|15|10|62|1.200|g
+cacahuete|600|26|14|50|1|g
+uva|68|0.700|16|0.200|5|v
+fresa|35|0.700|7|0.400|15|v
+aceituna|150|1|2|15|4|g
+gamba,langostino|95|20|1|1|12|p
+mejillon|95|14|4|2.500|9|p
+boqueron|140|20|0|6.500|15|p
+sardina|205|24|0|12|45|p
+champinon|28|3|3|0.400|18|v
+esparrago|25|2.500|3|0.300|18|v
+tomate cherry,tomates cherry|20|1|3.500|0.200|15|v
+nugget|270|15|16|16|18|px
+pate,foie|320|13|4|28|30|x
+sobrasada|590|13|3|58|20|x
+fuet,longaniza|440|28|2|36|40|px
+cecina|250|39|0|10|40|p
+secreto iberico,secreto,presa iberica,presa,pluma iberica|270|18|0|22|180|p
+muslo de pollo,contramuslo de pollo,contramuslo,muslo|210|25|0|12|120|p
+rape,rodaballo|85|18|0|1|160|p
+langosta,bogavante,cangrejo|95|19.500|0.500|1.500|150|p
+ensalada mixta,ensalada completa|70|4|5|4|280|v
+ensalada griega|110|4|5|8.500|250|v
+burrata|265|15|2|22|125|p
+huevos rotos|190|7|16|11|280|p
+revuelto de setas,revuelto|150|10|3|11|180|pv
+migas|280|7|33|13|200|
+callos|130|13|3|7|250|p
+estofado de ternera,estofado,guiso de carne,guiso|125|11|7|6|320|p
+fideua|165|8|21|5.500|320|p
+risotto|160|4|22|6|300|
+espaguetis carbonara,pasta carbonara,carbonara|205|8|24|8.500|300|p
+espaguetis bolonesa,pasta bolonesa,bolonesa|150|8|19|4.500|320|p
+sopa,caldo,consome|30|2|3.500|1|300|
+fideos|140|5|28|0.700|180|
+hamburguesa de pollo|245|14|20|12|200|px
+perrito caliente,hot dog|270|10|22|16|150|px
+sandwich mixto,bikini|270|13|26|13|140|p
+bocadillo de tortilla|230|8|29|9|230|p
+bocadillo de jamon|255|15|32|7.500|170|p
+montadito,pincho,pintxo|240|10|26|10|70|
+pulguita|255|12|32|8|80|
+hojaldre|480|6|42|32|60|x
+bagel|265|10|52|1.500|95|
+brioche|350|9|50|13|50|s
+ensaimada,palmera,berlina,cruasan|430|6|48|24|75|sx
+palmera de chocolate|480|6|55|26|110|sx
+brownie|430|5|52|23|60|sx
+tiramisu|290|5|30|16|120|s
+gelatina|62|1.500|14|0|100|s
+gelatina sin azucar,gelatina zero|8|1.500|0.300|0|100|
+batido de chocolate|85|3.300|13|2.200|250|s
+batido,smoothie,licuado|70|2|12|1.500|300|v
+horchata|70|0.600|12|2.300|250|s
+cortado|30|1.800|2.500|1.300|60|
+te matcha,matcha latte,matcha|45|2.500|4.500|1.800|220|
+kombucha|18|0|4|0|330|
+cerveza sin alcohol,cerveza 0 0,cerveza cero|22|0.300|4.800|0|330|
+sangria|85|0.100|9|0|250|as
+whisky,ron,ginebra,vodka,chupito,licor|235|0|1|0|40|a
+vermut,vermu|150|0|14|0|100|as
+cava,champan,prosecco|78|0.200|2|0|120|a
+tomate frito,salsa de tomate|80|1.500|10|3.500|50|v
+salsa de soja,soja|55|8|5|0|10|
+mostaza|70|4|5|4|10|
+alioli|650|1|2|71|15|x
+salsa barbacoa|170|1|40|0.500|20|s
+crema agria,salsa de yogur|140|3|5|12|30|
+queso havarti,queso mozzarella rallado,queso rallado|340|24|2|27|25|p
+queso burgos,queso de burgos|175|13|3|12.500|75|p
+queso feta,feta|265|15|2|22|50|p
+yogur de sabores,yogur de fresa,yogur azucarado|90|3.500|14|2.300|125|s
+yogur bebible,actimel,danonino|75|3|12|1.500|100|s
+creatina|0|0|0|0|5|
+limon,lima|30|1|7|0.300|60|v
+pomelo|40|0.800|9|0.100|200|v
+papaya|42|0.500|10|0.200|200|v
+granada|75|1.500|16|1|130|v
+coco|355|3.500|7|34|40|g
+nectarina,albaricoque|45|1|10|0.300|140|v
+mora|42|1.300|7|0.500|100|v
+orejon|240|3.400|55|0.500|30|v
+kale,col rizada,rucula,canonigos,lechuga|22|2|2.500|0.500|80|v
+coles de bruselas,col,repollo,lombarda|35|2.800|5|0.300|180|v
+pepinillo|18|0.700|3|0.200|15|v
+tortilla de trigo,tortita de trigo|310|8|51|8|45|
+tortilla de maiz,tortita de maiz|225|6|45|3|28|i
+bulgur|100|3.500|20|0.500|180|i
+harina de avena,harina de arroz|370|11|65|6|50|i`.split('\n').map(l => { const [n, k, p, c, f, g, t] = l.split('|'); return { n: n.split(','), kcal: +k, p: +p, c: +c, f: +f, g: +g, t: [...(t || '')].map(x => TG[x]) }; });
+// Lo que pesa una pieza cuando la ración de la tabla es un puñado o un plato: «6 gambas» no son seis platos.
+const PIECE = { gambas: 'gamba', langostinos: 'langostino', mejillones: 'mejillon', boquerones: 'boqueron', sardinas: 'sardina', almendras: 'almendra', nueces: 'nuez', anacardos: 'anacardo', avellanas: 'avellana', cacahuetes: 'cacahuete', uvas: 'uva', fresas: 'fresa', aceitunas: 'aceituna', champinones: 'champinon', esparragos: 'esparrago', nuggets: 'nugget' };
+const ONE = { mandarina: 80, mandarinas: 80, kiwi: 75, kiwis: 75, cereza: 8, cerezas: 8, picotas: 8, arandanos: 1.5, frambuesas: 4, moras: 5, 'alitas de pollo': 40, alitas: 40, alita: 40, 'albondigas en salsa': 45, albondiga: 35, albondigas: 35, patata: 150, patatas: 150, zanahoria: 80, zanahorias: 80, pimiento: 150, pepino: 200, calabacin: 250, alcachofa: 60, alcachofas: 60, 'ciruelas pasas': 8, 'ciruela pasa': 8, ciruela: 60, ciruelas: 60, higo: 45, higos: 45, datil: 8, datiles: 8, pistacho: 1, pistachos: 1, salchicha: 45, salchichas: 45, 'costillas de cerdo': 50, chuletillas: 40, 'chuletilla de cordero': 40, 'chuletas de cordero': 60, sushi: 28, almejas: 4, almeja: 4, anchoa: 4, anchoas: 4, setas: 20, 'jamon york': 20, 'fiambre de pavo': 20, 'palito de surimi': 15, 'palitos de cangrejo': 15, 'varitas de merluza': 28, 'varitas de pescado': 28, 'palitos de pescado': 28, edamames: 2, chocolate: 6, 'chocolate negro': 6, 'chocolate con leche': 6 };
 const INDEX = F.flatMap(x => x.n.map(n => [n, x])).sort((a, b) => b[0].length - a[0].length);
-const RE = new Map(INDEX.map(([n]) => [n, new RegExp(`(^|[^a-z0-9])${n}(?![a-z0-9])`)]));
-const W = { un: 1, una: 1, uno: 1, medio: .5, media: .5, dos: 2, tres: 3, cuatro: 4, cinco: 5, seis: 6 };
-const UNIT = [[/^(kg|kilos?)\b/, 1000], [/^(g|gr|grs|gramos?|ml)\b/, 1], [/^(cucharaditas?)\b/, 5], [/^(cucharadas?)\b/, 12], [/^(cl)\b/, 10], [/^(vasos?|tazas?)\b/, 200], [/^(litros?|l)\b/, 1000], [/^(lonchas?|rodajas?)\b/, 20], [/^(rebanadas?)\b/, 30], [/^(punados?)\b/, 30]];
+// Singular y plural valen igual, estén como estén en la tabla.
+const flex = n => n.split(' ').map(w => w.length < 3 || /^(con|las|los|una)$/.test(w) ? w : /[^aeiou]es$/.test(w) && w.length > 5 ? w.slice(0, -2) + '(?:es?)?' : /s$/.test(w) && w.length > 4 ? w.slice(0, -1) + 's?' : w + '(?:e?s)?').join(' ');
+const RE = new Map(INDEX.map(([n]) => [n, new RegExp(`(?<![a-z0-9])${flex(n)}(?![a-z0-9])`)]));
+const byName = new Map(INDEX.filter(([n]) => n.length > 2));
+/** Manda el alimento que se nombra primero («tarta de manzana» es tarta) y, a igual sitio, el nombre más largo. */
+const find = s => { let best = null; for (const [n, x] of INDEX) { const m = RE.get(n).exec(s); if (m && (!best || m.index < best.i || m.index === best.i && m[0].length > best.m.length)) best = { n, x, i: m.index, m: m[0] }; } return best; };
+const W = { un: 1, una: 1, uno: 1, medio: .5, media: .5, dos: 2, tres: 3, cuatro: 4, cinco: 5, seis: 6, siete: 7, ocho: 8, nueve: 9, diez: 10, once: 11, doce: 12, quince: 15, veinte: 20 };
+const NUM = new RegExp(`^(\\d+(?:\\.\\d+)?|${Object.keys(W).join('|')})(?![a-z0-9])\\s*(?:x\\s+)?`);
+const UNIT = [[/^(kg|kilos?)\b/, 1000], [/^(g|gr|grs|gramos?|ml)\b/, 1], [/^(cucharaditas?)\b/, 5], [/^(cucharadas?)\b/, 12], [/^(cl)\b/, 10], [/^(vasos?|tazas?)\b/, 200], [/^(litros?|l)\b/, 1000], [/^(lonchas?|rodajas?)\b/, 20], [/^(rebanadas?)\b/, 30], [/^(punados?)\b/, 30], [/^(onzas?)\b/, 6], [/^(cazos?|scoops?)(?= de)/, 30]];
+const DISH = /^(?:platos?|platitos?|raciones|racion|porciones|porcion|trozos?|bol(?:es)?|cuencos?|latas?|botell(?:a|as|in|ines)|bolsitas?|bolsas?|piezas?|unidad(?:es)?|copas?|poco|pelin|algo)\s+(?:(?:grandes?|pequen[oa]s?|buen[oa]s?)\s+)?de\s+/;
+const SLICE = { pizza: 110, 'tortilla de patatas': 110, melon: 200, sandia: 250 };
 const GLUE = INDEX.map(x => x[0]).filter(n => / (con|y) /.test(n));
 
-// El buscador trabaja sin tildes; al mostrar se recuperan.
-const ACC = Object.fromEntries('plátano plátanos brócoli jamón ibérico salmón atún salchichón calabacín espárragos champiñones piña dátil dátiles arándanos maíz sandía melón té café azúcar proteína proteínas turrón polvorón bollería caña cañas lasaña ñoquis cuscús sándwich kéfir española infusión puré energética judías menta búlgara hígado melocotón melocotones albóndiga albóndigas tónica tónicas bombón'.split(' ').map(w => [plain(w), w]));
-export const accent = s => s.replace(/[a-z]+/g, w => Object.hasOwn(ACC, w) ? ACC[w] : w);
+// El buscador trabaja sin tildes; al mostrar se recuperan las que escribió la persona o las de esta lista.
+const ACC = Object.fromEntries('plátano plátanos brócoli jamón ibérico salmón atún salchichón calabacín espárragos champiñones piña dátil dátiles arándanos maíz sandía melón té café azúcar proteína proteínas turrón polvorón bollería caña cañas lasaña ñoquis cuscús sándwich kéfir española infusión puré energética judías menta búlgara hígado melocotón melocotones albóndiga albóndigas tónica tónicas bombón limón champiñón mejillón boquerón tiramisú rúcula pudín piña'.split(' ').map(w => [plain(w), w]));
+export const accent = (s, own) => s.replace(/[a-z]+/g, w => own?.get(w) || (Object.hasOwn(ACC, w) ? ACC[w] : w));
+const written = text => new Map((String(text || '').normalize('NFC').toLowerCase().match(/\p{L}+/gu) || []).filter(w => plain(w) !== w).map(w => [plain(w), w]));
 const calc = (x, g) => { const k = g / 100; return { kcal: Math.round(x.kcal * k), p: +(x.p * k).toFixed(1), c: +(x.c * k).toFixed(1), f: +(x.f * k).toFixed(1) }; };
+const FILL = /\b(?:de (?:la|el|lo|los|las) de (?:ayer|anoche|siempre)|de (?:ayer|anoche|siempre)|que (?:sobro|habia|quedaba)|caser[oa]s?|muy|tambien|grandes?|pequen[oa]s?|mas o menos|aprox(?:imadamente)?)\b/g;
+/** Una ración de un alimento de la tabla; `one` es lo que pesa una pieza. */
+const pieceOf = h => { const alt = PIECE[h.n]; return alt ? INDEX.find(([n]) => n === alt)[1].g : ONE[h.n] || h.x.g; };
 /** Lee «2 huevos, 80 g de avena y un plátano». Lo que no reconoce se devuelve aparte, nunca se rellena. */
-export function estimate(text) {
-  let s = plain(text).replace(/(\d)[.,](\d)/g, '$1·$2'); for (const n of GLUE) s = s.split(n).join(n.replace(/ /g, '_'));
+export function estimate(text, own = written(text)) {
+  let s = plain(text).replace(/(\d)[.,](\d)/g, '$1·$2').replace(/\b1\/2\b/g, 'medio').replace(/\bun par de\b/g, 'dos').replace(/\bmedia docena( de)?\b/g, 'seis').replace(/\buna docena( de)?\b/g, 'doce'); for (const n of GLUE) s = s.replace(new RegExp(`(?<![a-z0-9])${flex(n)}(?![a-z0-9])`, 'g'), m => m.replace(/ /g, '_'));
   const items = [], unknown = [];
   for (let raw of s.split(/[,;+\n.]|\s(?:y|con|e|mas)\s/)) {
-    raw = raw.replace(/_/g, ' ').replace(/·/g, '.').trim().replace(/^(de|el|la|los|las|desayuno|comida|cena|merienda|snack|he (desayunado|comido|cenado|merendado|tomado))\s*:?\s+/, ''); if (!raw) continue;
-    let q = null, unit = 0, rest = raw; const m = raw.match(/^(\d+(?:\.\d+)?|un|una|uno|medio|media|dos|tres|cuatro|cinco|seis)\s*/);
-    if (m) { q = W[m[1]] ?? +m[1]; rest = raw.slice(m[0].length); for (const [r, g] of UNIT) if (r.test(rest)) { unit = g; rest = rest.replace(r, '').trim(); break; } }
-    else { const e = raw.match(/\(?\b(\d+(?:\.\d+)?)\s*(g|gr|gramos|ml)\)?$/); if (e) { q = +e[1]; unit = 1; rest = raw.slice(0, e.index).trim(); } }
-    const hit = INDEX.find(([n]) => RE.get(n).test(rest)); if (!hit) { unknown.push(raw); continue; }
-    const g = Math.min(5000, Math.round(q == null ? hit[1].g : unit ? q * unit : q * hit[1].g));
-    items.push({ n: accent(hit[0]), g, guess: !unit, tags: hit[1].t, ...calc(hit[1], g) });
+    raw = raw.replace(/_/g, ' ').replace(/·/g, '.').replace(FILL, m => /grande|peque/.test(m) ? m : ' ').replace(/\s+/g, ' ').trim().replace(/^(?:(?:de|el|la|los|las|y|con|desayuno|comida|cena|merienda|snack|(?:me )?(?:he|hemos) (?:desayunado|comido|cenado|merendado|tomado)|me tome|tome|comi|cene|desayune|despues|luego)\s*:?\s+)*/, ''); if (!raw || /^(?:nada|nada mas|no he \w+( nada)?|sin nada)$/.test(raw)) continue;
+    let q = null, unit = 0, rest = raw.replace(/^(?:unas|unos|algunas|algunos)\s+/, ''), half = 1; const m = rest.match(NUM);
+    if (m) { q = W[m[1]] ?? +m[1]; rest = rest.slice(m[0].length); for (const [r, g] of UNIT) if (r.test(rest)) { unit = g; rest = rest.replace(r, '').trim(); break; } }
+    else { const e = rest.match(/\(?\b(\d+(?:\.\d+)?)\s*(g|gr|gramos|ml)\)?$/); if (e) { q = +e[1]; unit = 1; rest = rest.slice(0, e.index).trim(); } }
+    const D = !unit && rest.match(DISH), cut = D && /^(?:porci|trozo|racion)/.test(D[0]); if (D) { rest = rest.slice(D[0].length); if (/^(?:poco|pelin|algo)/.test(D[0])) half = .5; } if (!unit) { if (/\b(?:grandes?|dobles?)\b/.test(rest)) half *= /doble/.test(rest) ? 2 : 1.3; else if (/\bpequen[oa]s?\b/.test(rest)) half *= .7; rest = rest.replace(/\s*\b(?:grandes?|dobles?|pequen[oa]s?)\b\s*/g, ' ').trim(); }
+    const h = find(rest); if (!h) { unknown.push(accent(raw, own)); continue; }
+    const full = rest.slice(h.i).replace(/\b(?:grandes?|dobles?|pequen[oa]s?)\b/g, '').replace(/\s+/g, ' ').trim(), one = /^(?:mandarina|kiwi|ciruela|higo)$/.test(h.m), many = one && q == null || q >= 1 && !unit && (!D || /^(?:pieza|unidad)/.test(D[0])), plural = q == null && /^huevos/.test(h.m) ? 2 : q ?? 1, ug = unit ? 0 : Math.round((cut && SLICE[h.x.n[0]] || (many && !(q === 1 && /^(?:chocolate|setas|sushi)/.test(h.m)) ? pieceOf(h) : h.x.g)) * half * 10) / 10, g = Math.min(5000, Math.max(1, Math.round(unit ? q * unit : plural * ug)));
+    items.push({ n: accent(full.length > 42 ? h.m : full, own), g, guess: !unit, ...(unit ? {} : { ud: plural, ug }), tags: h.x.t, ...calc(h.x, g) });
   }
   return { items, unknown };
 }
-export const scale = (it, g) => { const k = it.g ? g / it.g : 0, f = v => +(v * k).toFixed(1); return { ...it, g, guess: false, kcal: Math.round(it.kcal * k), p: f(it.p), c: f(it.c), f: f(it.f) }; };
+/** Alimentos de la tabla que se parecen a lo escrito, para completar o cambiar uno a mano. */
+export function search(text, n = 6) {
+  const s = plain(text).trim(); if (s.length < 2) return []; const seen = new Set(), out = [];
+  for (const [k, x] of INDEX.map(([k, x]) => [k, x, k.startsWith(s) ? 0 : k.includes(' ' + s) ? 1 : k.includes(s) ? 2 : s.split(' ').some(w => w.length > 3 && k.split(' ').some(z => z.startsWith(w.replace(/e?s$/, '')))) ? 3 : 9]).filter(z => z[2] < 9).sort((a, b) => a[2] - b[2] || a[0].length - b[0].length)) { if (seen.has(x)) continue; seen.add(x); out.push({ n: accent(k), g: x.g, ud: 1, ug: x.g, guess: true, tags: x.t, ...calc(x, x.g) }); if (out.length === n) break; }
+  return out;
+}
+/** Otra cantidad en piezas; vale también para lo que solo tiene calorías puestas a mano. */
+export const portion = (it, ud) => it.ug ? { ...scale(it, Math.max(1, Math.round(ud * it.ug))), ud } : { ...it, ud, ...Object.fromEntries(['kcal', 'p', 'c', 'f'].map(k => [k, k === 'kcal' ? Math.round(it[k] * ud / it.ud) : +(it[k] * ud / it.ud).toFixed(1)])) };
+export const tagFor = name => find(plain(name))?.x.t || [];
+export const scale = (it, g) => { const k = it.g ? g / it.g : 0, f = v => +(v * k).toFixed(1); return { ...it, g, guess: false, ...(it.ug ? { ud: Math.round(g / it.ug * 100) / 100 } : {}), kcal: Math.round(it.kcal * k), p: f(it.p), c: f(it.c), f: f(it.f) }; };
 export const total = items => ({ kcal: Math.round(sum(items, x => x.kcal)), prot: Math.round(sum(items, x => x.p)), carb: Math.round(sum(items, x => x.c)), fat: Math.round(sum(items, x => x.f)) });
 /** Una señal cuenta si pesa algo en el plato: una cucharada de aceite no convierte una comida en otra cosa. */
-export const tagsOf = items => { const K = sum(items, x => x.kcal) || 1; return Object.keys(MTAG).filter(t => items.some(x => x.tags?.includes(t) && (['ultra', 'azucar'].includes(t) ? x.kcal / K > .12 : t === 'proteina' ? x.p >= 8 : true))); };
+export const tagsOf = items => { const K = sum(items, x => x.kcal) || 1; return Object.keys(MTAG).filter(t => items.some(x => x.tags?.includes(t) && (['ultra', 'azucar'].includes(t) ? x.kcal / K > .2 : t === 'proteina' ? x.p >= 8 : true))); };
 
 /* ---------- Calidad: regla fija, sin caja negra ---------- */
 export const QL = ['', 'De capricho', 'Básica', 'Equilibrada', 'Completa', 'Muy completa'];
@@ -259,23 +400,30 @@ const markOf = s => WHEN.map(([k, r]) => { const m = r.exec(s); return m && { k,
 export const moments = text => { const s = plain(text); return WHEN.filter(([, r]) => r.test(s)).length; };
 /** Reparto sin IA: el momento puede ir delante («cena: tortilla») o detrás («lentejas a mediodía»). */
 export function splitDay(text, first = 'desayuno') {
-  const out = new Map(); let cur = first; const add = (k, s) => { s = s.replace(/^[\s:,]*(?:(?:y|luego|despues|mas tarde|tambien|he tomado|tome)\s+)*/, '').replace(/[\s:,]+$/, ''); if (s) out.set(k, [...(out.get(k) || []), s]); };
+  const out = new Map(), own = written(text); let cur = first; const add = (k, s) => { s = s.replace(/^[\s:,]*(?:(?:y|luego|despues|mas tarde|tambien|he tomado|tome)\s+)*/, '').replace(/[\s:,]+$/, ''); if (s) out.set(k, [...(out.get(k) || []), s]); };
   for (const sentence of plain(text).replace(/(\d)[.,](\d)/g, '$1·$2').split(/[.\n;]+/)) for (let c of sentence.split(/,|\sy (?=(?:para|de|a|por|en|la|he|luego)\s)/)) {
     const m = markOf(c); c = c.replace(/·/g, '.'); if (!m) { add(cur, c); continue; } const before = c.slice(0, m.i).replace(/^(?:\s|y |luego |despues )+/, ''), after = c.slice(m.i + m.n); if (before.trim()) { add(m.k, before + ' ' + after); } else { cur = m.k; add(cur, after); }
   }
-  return Object.keys(MTYPE).filter(k => out.has(k)).map(k => { const t = out.get(k).join(', '), e = estimate(t); return { type: k, title: cap1(accent(t)), items: e.items, unknown: e.unknown, tags: tagsOf(e.items) }; });
+  return Object.keys(MTYPE).filter(k => out.has(k)).map(k => { const t = out.get(k).join(', '), e = estimate(t, own); return { type: k, title: cap1(accent(t, own)), items: e.items, unknown: e.unknown, tags: tagsOf(e.items) }; });
 }
+/** El día anotado, otra vez en palabras: lleva piezas o gramos para que recalcular respete lo corregido. */
+export const dayText = list => Object.entries(MTYPE).map(([k, n]) => [n, list.filter(m => m.type === k)]).filter(x => x[1].length).map(([n, M]) => `${n}: ${M.map(m => m.items?.length ? [...m.items.map(i => i.ud > 1 && Number.isInteger(i.ud) || i.ud === .5 ? `${i.ud === .5 ? 'medio' : i.ud} ${i.n}` : i.ud === 1 || !i.g ? i.n : `${i.g} g de ${i.n}`), ...(m.miss || m.unknown || [])].join(', ') : m.title).join(', ')}.`).join('\n');
+const many = w => /s$/i.test(w) ? w : /[áéíóú]n$/.test(w) ? w.slice(0, -2) + { á: 'a', é: 'e', í: 'i', ó: 'o', ú: 'u' }[w.at(-2)] + 'nes' : /z$/.test(w) ? w.slice(0, -1) + 'ces' : /[nlrd]$/.test(w) ? w + 'es' : w + 's';
+/** Nombre de una comida a partir de lo que lleva. */
+export const nameOf = items => { const L = items.map(i => i.ud > 1 && Number.isInteger(i.ud) && !/^\d/.test(i.n) ? `${i.ud} ${i.n.replace(/^\p{L}+/u, many)}` : i.n); return cap1(L.length > 1 ? L.slice(0, -1).join(', ') + ' y ' + L.at(-1) : L[0] || ''); };
 const cap1 = s => s.charAt(0).toUpperCase() + s.slice(1);
 /** Comprueba lo que devuelve la IA antes de enseñarlo: cifras posibles, etiquetas conocidas y calorías que cuadren con los macros. */
 export function readDay(o) {
   const n = (v, max) => { const x = readNum(v); return x != null && x >= 0 && x <= max ? x : null; };
-  return (Array.isArray(o?.comidas) ? o.comidas : []).slice(0, 10).map(m => {
+  const out = (Array.isArray(o?.comidas) ? o.comidas : []).slice(0, 10).map(m => {
     const tags = (Array.isArray(m?.tags) ? m.tags : []).filter((t, i, a) => Object.hasOwn(MTAG, String(t)) && a.indexOf(t) === i), items = (Array.isArray(m?.items) ? m.items : []).slice(0, 25).flatMap(i => {
-      const name = String(i?.n || '').trim().slice(0, 60), g = n(i?.g, 3000), p = n(i?.p, 400), c = n(i?.c, 800), f = n(i?.f, 500); let kcal = n(i?.kcal, 5000); if (!name || !(g > 0) || kcal == null || p == null || c == null || f == null) return [];
-      const mk = 4 * p + 4 * c + 9 * f; if (!tags.includes('alcohol') && mk > 0 && Math.abs(kcal - mk) > Math.max(40, mk * .35)) kcal = Math.round(mk); return kcal / g > 9.3 || p + c + f > g * 1.05 ? [] : [{ n: name, g: Math.round(g), kcal: Math.round(kcal), p, c, f, guess: i.dicho !== true }];
+      const name = String(i?.n || '').trim().slice(0, 60), g = n(i?.g, 3000); let p = n(i?.p, 400), c = n(i?.c, 800), f = n(i?.f, 500), kcal = n(i?.kcal, 5000); if (!name || !(g > 0) || kcal == null || p == null || c == null || f == null) return [];
+      const mk = 4 * p + 4 * c + 9 * f; if (!tags.includes('alcohol') && mk > 0 && Math.abs(kcal - mk) > Math.max(40, mk * .35)) kcal = Math.round(mk); if (kcal / g > 9.3 || p + c + f > g * 1.05) return []; const ud = n(i?.ud, 100), ug = n(i?.ug, 3000), known = byName.get(plain(name));
+      if (known && Math.abs(kcal - known.kcal * g / 100) > Math.max(60, known.kcal * g / 100 * .8)) ({ kcal, p, c, f } = calc(known, g)); return [{ n: name.toLowerCase() === name.toUpperCase() ? name : name.charAt(0).toLowerCase() + name.slice(1), g: Math.round(g), kcal: Math.round(kcal), p, c, f, guess: i.dicho !== true, tags: known?.t || find(plain(name))?.x.t || [], ...(ud > 0 && ug > 0 && Math.abs(ud * ug - g) <= g * .05 + 1 ? { ud, ug } : {}) }];
     });
     return { type: Object.hasOwn(MTYPE, String(m?.momento)) ? m.momento : 'snack', title: String(m?.titulo || items.map(i => i.n).join(', ')).trim().slice(0, 200), items, unknown: [], tags };
   }).filter(m => m.items.length);
+  const lost = (Array.isArray(o?.sin) ? o.sin : []).map(x => String(x || '').trim().slice(0, 60)).filter(x => x.length > 2).slice(0, 8); if (out.length && lost.length) out.at(-1).unknown = lost; return out;
 }
 
 /* ---------- Resúmenes: solo con lo registrado ---------- */

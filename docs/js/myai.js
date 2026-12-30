@@ -3,7 +3,7 @@ import * as S from './store.js';
 import * as WL from './wlive.js';
 import { today } from './util.js';
 
-export const WHY = { sin_ia: 'Tu servidor aún no tiene la IA.', limite_ia: 'La IA ha llegado a su límite de hoy.', tope: 'Has llegado a tu tope de este mes.', clave: 'La clave del servidor no coincide.', ia: 'La IA no ha podido responder.', servidor: 'Tu servidor no responde.', origen: 'Tu servidor no acepta esta web.', no_encontrado: 'Tu servidor necesita actualizarse.', datos: 'El texto es demasiado largo. Quita alguna categoría.' };
+export const WHY = { sin_ia: 'Tu servidor aún no tiene la IA.', limite_ia: 'La IA ha llegado a su límite de hoy.', tope: 'Has llegado a tu tope de este mes.', clave: 'La clave del servidor no coincide.', ia: 'La IA no ha respondido.', servidor: 'Tu servidor no responde.', origen: 'Tu servidor no acepta esta web.', no_encontrado: 'Tu servidor necesita actualizarse.', datos: 'El texto es demasiado largo. Quita alguna categoría.' };
 export const MAX = 12000;
 export const ready = () => S.own && !!WL.address(WL.conf().url) && !!WL.conf().key;
 export const used = (s = S.settings()) => s.aiUse === today().slice(0, 7) ? s.aiCount : 0;

@@ -18,7 +18,7 @@ export function run(eq, near, DB, gi) {
 
   const e1 = F.estimate('2 huevos, 80 g de avena y un plátano');
   eq('comida: cantidades', e1.items.map(i => [i.n, i.g]), [['huevos', 120], ['avena', 80], ['plátano', 120]]); eq('comida: suma', F.total(e1.items).kcal, 180 + 300 + 110);
-  eq('comida: lo desconocido se devuelve aparte', [F.estimate('arroz con xilofón').items.length, F.estimate('arroz con xilofón').unknown], [1, ['xilofon']]);
+  eq('comida: lo desconocido se devuelve aparte', [F.estimate('arroz con xilofón').items.length, F.estimate('arroz con xilofón').unknown], [1, ['xilofón']]);
   eq('comida: nombre compuesto antes que simple', F.estimate('café con leche').items.map(i => i.n), ['café con leche']); eq('comida: decimales', F.estimate('1,5 kg de patatas').items[0].g, 1500);
   eq('comida: no confunde trozos de palabra', F.estimate('panorama').items.length, 0); eq('comida: vacío', F.estimate('').items.length, 0);
   eq('calidad: completa', F.quality(['verdura', 'proteina', 'integral', 'grasa'], 'comida').q, 5); eq('calidad: resta ultraprocesado y alcohol', F.quality(['ultra', 'alcohol'], 'cena').q, 1); eq('calidad: sin señales no se inventa', F.quality([], 'cena'), null);
