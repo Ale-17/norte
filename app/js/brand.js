@@ -19,6 +19,6 @@ const uri = k => URIS[k] ||= 'data:image/svg+xml,' + encodeURIComponent(LOGOS[k]
 export const tile = (k, c = '') => h`<span class="mono lg ${LOGOS[k][1] === 100 && 'full'} ${c}" style="--c:${LOGOS[k][0]};--z:${LOGOS[k][1]}%"><img src="${new Safe(uri(k))}" alt="" decoding="sync" draggable="false"></span>`;
 export const logo = (name, c = '', cat = '') => { const k = brand(name); return k ? tile(k, c) : h`<span class="mono ${c}" style="--c:${shade(name)}">${ico(kindIco(name, cat))}</span>`; };
 /** Lo mismo con un icono fijo cuando no hay marca. */
-export const logoOr = (name, i, c = 'sm', tone = name) => { const k = brand(name); return k ? tile(k, c) : h`<span class="mono ${c}" style="--c:${shade(tone)}">${ico(i)}</span>`; };
+export const logoOr = (name, i, c = 'sm', tone = name) => { const k = brand(name); return k ? tile(k, c) : h`<span class="mono ${c}" style="--c:${tone[0] === '#' ? tone : shade(tone)}">${ico(i)}</span>`; };
 /** Para las filas que ya tienen icono: el logotipo si lo hay, y si no, lo que hubiera. */
 export const orIco = (name, alt) => { const k = brand(name); return k ? tile(k, 'sm') : alt; };

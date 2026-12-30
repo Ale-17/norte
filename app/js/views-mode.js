@@ -4,7 +4,7 @@ import * as S from './store.js';
 import * as G from './gcal.js';
 import * as WL from './wlive.js';
 import * as MD from './modes.js';
-import { act, $, $$, sheet, closeSheet, toast, btn } from './ui.js';
+import { act, cico, $, $$, sheet, closeSheet, toast, btn } from './ui.js';
 import { db, st, ibtn } from './core.js';
 import { quickOf, QUICK } from './views-week.js';
 
@@ -19,7 +19,7 @@ act.rutick = id => S.setSettings({ rutd: MD.tick(st(), today(), id) });
 const says = (s, k) => { if (k === 'normal') return ''; const c = MD.conf(s, k), n = c.hide.filter(b => MD.BLOCKS[b]).map(b => MD.BLOCKS[b]); return [!c.job && 'sin jornada', !c.train && 'sin entreno previsto', n.length && `sin ${n.join(', ')}`].filter(Boolean).join(' · ').replace(/^./, x => x.toUpperCase()); };
 act.daymode = () => {
   const s = st(), cur = MD.modeOf(db(), s, today());
-  sheet('¿Cómo es hoy?', h`<div class="rows">${Object.entries(MD.MODES).map(([k, m]) => h`<div class="task" style="margin-left:0"><button class="row ${k === cur && 'best'}" data-a="dayset" data-x="${k}" role="radio" aria-checked="${k === cur}"><span class="ric">${ico(m.icon)}</span><span class="rt"><b>${m.name}</b>${says(s, k) && h`<small>${says(s, k)}</small>`}</span></button>${k !== 'normal' && ibtn('gear', 'modeedit', k, `Cambiar ${m.name}`)}</div>`)}</div><div class="btns" style="margin-top:14px">${btn('Lista de mañana', 'rutedit', 'dia', 'sm soft', 'sun')}${btn('Lista de noche', 'rutedit', 'noche', 'sm soft', 'moon')}</div>`, { sec: 'dia' });
+  sheet('¿Cómo es hoy?', h`<div class="rows">${Object.entries(MD.MODES).map(([k, m]) => h`<div class="task" style="margin-left:0"><button class="row ${k === cur && 'best'}" data-a="dayset" data-x="${k}" role="radio" aria-checked="${k === cur}">${cico(m.icon)}<span class="rt"><b>${m.name}</b>${says(s, k) && h`<small>${says(s, k)}</small>`}</span></button>${k !== 'normal' && ibtn('gear', 'modeedit', k, `Cambiar ${m.name}`)}</div>`)}</div><div class="btns" style="margin-top:14px">${btn('Lista de mañana', 'rutedit', 'dia', 'sm soft', 'sun')}${btn('Lista de noche', 'rutedit', 'noche', 'sm soft', 'moon')}</div>`, { sec: 'dia' });
 };
 act.dayset = k => { const old = st().dayMode || null; S.setSettings({ dayMode: { d: today(), k } }); closeSheet(true); toast(k === 'normal' ? 'Día normal' : `${MD.MODES[k].name}, solo por hoy`, 'Deshacer', () => S.setSettings({ dayMode: old })); };
 const sw = (id, on, t) => h`<label class="switch"><input type="checkbox" id="${id}" ${on ? 'checked' : ''}><i></i><span>${t}</span></label>`;

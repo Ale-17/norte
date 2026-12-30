@@ -154,4 +154,6 @@ const P = {
   del: '<path d="M9 6h9a1.500 1.500 0 011.500 1.500v9A1.500 1.500 0 0118 18H9l-5.500-6zM12 9.800l4.400 4.400M16.400 9.800L12 14.200"/>',
   cam: '<path d="M4.500 8.500h3.500L9.500 6h5L16 8.500h3.500V19h-15z"/><circle cx="12" cy="13.500" r="3"/>'
 };
-export const ico = (n, c = '') => new Safe(`<svg class="i ${c}" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.700" stroke-linecap="round" stroke-linejoin="round">${P[n] || ''}</svg>`);
+/** Dibujos cerrados: dentro de una baldosa se rellenan en dos tonos. */
+const DUO = new Set('sun cal target spark money home plane gift work folder heart search mic phone drop tv game music car paw news cloud pin box shield lock timer trash edit bell star cake food mail moon copy grid cart bus bolt ticket shirt laptop book bank bulb cam brain'.split(' '));
+export const ico = (n, c = '') => new Safe(`<svg class="i ${DUO.has(n) ? 'du ' : ''}${c}" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.700" stroke-linecap="round" stroke-linejoin="round">${P[n] || ''}</svg>`);

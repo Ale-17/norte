@@ -8,7 +8,7 @@ import * as M from './mail.js';
 import * as WL from './wlive.js';
 import { typeAt } from './food.js';
 import { nextDue, nextCharge, topThree, goalProgress } from './logic.js';
-import { act, toast, saver, ask, openForm, dot, row } from './ui.js';
+import { act, toast, saver, ask, openForm, dot, row, cico } from './ui.js';
 
 export const db = () => WL.apply({ ...Object.fromEntries(S.COLS.map(c => [c, S.all(c)])), gcal: G.items(), mail: M.items() });
 export const st = () => S.settings();
@@ -128,5 +128,5 @@ export { row, stamp, ym, ask };
 
 /* ---------- Plegables: recuerdan si estaban abiertos ---------- */
 const opened = new Set();
-export const fold = (t, body) => h`<details class="fold" data-k="${t}" ${opened.has(t) ? 'open' : ''}><summary>${t}${ico('next')}</summary><div>${body}</div></details>`;
+export const fold = (t, body, icon) => h`<details class="fold" data-k="${t}" ${opened.has(t) ? 'open' : ''}><summary>${icon ? h`<span class="ft">${cico(icon)}${t}</span>` : t}${ico('next')}</summary><div>${body}</div></details>`;
 addEventListener('toggle', e => { const k = e.target.dataset?.k; if (k) opened[e.target.open ? 'add' : 'delete'](k); }, true);

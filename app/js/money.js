@@ -53,8 +53,9 @@ export function cover(st, m, from, to, v) {
   return setBudget(st, m, { total: B.total, parts: [...B.parts, ...(B.parts.some(p => p.cat === to) ? [] : [{ cat: to, v: 0 }])].map(p => p.cat in set ? { ...p, v: Math.round(set[p.cat] * 100) / 100 } : p) }, true);
 }
 /** Color fijo de cada categoría en las barras de reparto. */
+const TONE = { Vivienda: '#8a5a2b', Supermercado: '#2f8f4e', Restaurantes: '#e0672a', Transporte: '#2f6fde', Deporte: '#d63d22', Salud: '#d0406f', Suministros: '#b07d00', Suscripciones: '#4a52d6', Ocio: '#8a55d7', Viajes: '#0f8a99', Ropa: '#b03a9a', Regalos: '#c93a4b', Tecnología: '#4a6078', Formación: '#1f7f9c', Impuestos: '#5b6470', Otros: '#6b7280' };
 const HUES = ['#2f6fde', '#0f8f74', '#e0672a', '#8a55d7', '#c93a4b', '#1c8fb5', '#b98a00', '#5a6b7c', '#d0508f', '#3f9142'];
-export const hue = c => { const i = CATS.indexOf(c); if (i >= 0) return HUES[i % HUES.length]; let x = 7; for (const k of plain(c)) x = (x * 31 + k.charCodeAt(0)) >>> 0; return HUES[x % HUES.length]; };
+export const hue = c => { if (TONE[c]) return TONE[c]; const i = CATS.indexOf(c); if (i >= 0) return HUES[i % HUES.length]; let x = 7; for (const k of plain(c)) x = (x * 31 + k.charCodeAt(0)) >>> 0; return HUES[x % HUES.length]; };
 /** Categoría para un concepto: primero la última que usó el usuario, después las palabras conocidas. */
 export function catFor(title, tx) { const p = plain(title).trim(); if (!p) return ''; const l = tx.filter(t => t.type === 'gasto' && t.cat && plain(t.title).trim() === p).sort(by(t => t.date + String(t.updatedAt || 0))).at(-1); return l?.cat || guessCat(title); }
 /** Gastos sin categoría agrupados por concepto. */
