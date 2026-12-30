@@ -70,7 +70,7 @@ Alternativa descartada por ahora: app nativa (APK) con servidor propio. Daría p
 ### Suscripciones
 
 - `patch()` (`money.js`) reparte el dibujo de «Lo que pesa»; las piezas muy pequeñas tienen un tamaño mínimo para poder tocarlas y la cifra siempre es la real. `shift()` avisa si el último cobro enlazado no coincide con el importe guardado; nunca lo cambia solo.
-- `quiet()` coloca la etiqueta de la media donde menos barras tapa. Las capturas hay que mirarlas con Red Hat Display y Red Hat Text instaladas: con la fuente de sustitución no se ven las cifras que se pisan.
+- La cifra grande es el gasto repartido por meses (`subMonthly`: la anual entre doce, la trimestral entre tres); la gráfica enseña lo que se cobra de verdad cada mes. Las capturas hay que mirarlas con Red Hat Display y Red Hat Text instaladas: con la fuente de sustitución no se ven las cifras que se pisan.
 
 ### Presupuesto
 

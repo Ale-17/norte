@@ -241,7 +241,7 @@ export const cico = i => h`<span class="ric cic" data-f="${ICOF[i] || 'tareas'}"
 export const row = ({ a, x, title, sub, right, icon, area, cls, col, pre }) => h`<button class="row ${cls}" data-a="${a}" data-x="${x}">${pre || icon && (col ? cico(icon) : h`<span class="ric">${ico(icon)}</span>`)}${area !== undefined && dot(area)}<span class="rt"><b>${title}</b>${sub && h`<small>${sub}</small>`}</span>${right != null && right !== false && h`<span class="rr">${right}</span>`}</button>`;
 export { relDate, cap, plain };
 
-/* ---------- Columnas que se leen con el dedo: <div class="cols" data-rd> con botones data-l, data-v, data-u… ----------
+/* ---------- Columnas que se leen con el dedo: <div class="cols" data-rd> con botones data-l, data-v y data-u ----------
    Tocar cerca de una barra la elige; al deslizar se va leyendo cada una arriba y al soltar queda elegida. */
 let drag = null, mute = 0;
 const colAt = (c, x, snap) => {
@@ -250,7 +250,7 @@ const colAt = (c, x, snap) => {
 };
 const readCol = b => {
   if (!drag || !b || b === drag.b) return; drag.b?.classList.remove('at'); if (drag.b) navigator.vibrate?.(5); drag.b = b; b.classList.add('at');
-  for (const k of ['l', 'v', 'u', 'c', 'm', 'o']) { const e = (drag.c.previousElementSibling?.matches('.rdo') ? drag.c.previousElementSibling : document.querySelector('#view')).querySelector(`[data-r${k}]`); if (e && b.dataset[k] != null) { if (!drag.old.has(e)) drag.old.set(e, e.innerHTML); e.textContent = b.dataset[k]; } }
+  for (const k of ['l', 'v', 'u']) { const e = (drag.c.previousElementSibling?.matches('.rdo') ? drag.c.previousElementSibling : document.querySelector('#view')).querySelector(`[data-r${k}]`); if (e && b.dataset[k] != null) { if (!drag.old.has(e)) drag.old.set(e, e.innerHTML); e.textContent = b.dataset[k]; } }
 };
 const endCol = keep => {
   const d = drag; if (!d) return; drag = null; d.c.classList.remove('rd'); d.b?.classList.remove('at');
