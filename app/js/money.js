@@ -155,3 +155,5 @@ export function mailSubs(list, subs) {
   return out;
 }
 export { addMonths, sum };
+/** Dónde empieza el tramo de `n` valores seguidos más bajo; a igualdad, el último. Ahí cabe una etiqueta sin tapar nada. */
+export function quiet(vs, n) { let k = 0, best = Infinity; for (let i = 0; i + n <= vs.length; i++) { const v = Math.max(...vs.slice(i, i + n)); if (v <= best) { best = v; k = i; } } return k; }
