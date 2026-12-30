@@ -1,7 +1,10 @@
 // Tabla de alimentos. Valores medios aproximados por 100 g, listos para comer salvo que diga otra cosa. Todo lo que sale de aquí es una ESTIMACIÓN.
 // nombres | kcal | proteína | hidratos | grasa | gramos de una ración o unidad | señales. Sin kcal (seis columnas) salen de los macros.
 // Si un nombre se repite manda la primera línea. «*x» vale por «salsa x», «salsa de x»…
-export const TABLE = `espaguetis a la carbonara,macarrones a la carbonara,tallarines a la carbonara|205|8|22|9.500|300|p
+export const TABLE = `mochi,mochis,mochi helado|255|4|48|5|40|s
+gofio|370|11|72|4|30|i
+cafe cortado|30|1.800|2.500|1.300|60|
+espaguetis a la carbonara,macarrones a la carbonara,tallarines a la carbonara|205|8|22|9.500|300|p
 espaguetis a la bolonesa,tallarines a la bolonesa,espaguetis con carne,tallarines con carne|150|8|18|5|320|p
 espaguetis a la napolitana,macarrones a la napolitana,espaguetis con tomate frito,macarrones con tomate frito|155|5|25|3.500|300|
 patatas arrugadas,patatas arrugadas con mojo|135|2|20|5|220|
@@ -385,7 +388,7 @@ salsa pesto,pesto,salsa de pesto|426|5|6.1|42.4|30|x
 tonica,tonicas,agua tonica|34|0|8.8|0|200|s
 nachos con queso,nachos,plato de nachos|343|4.3|34.9|21.5|150|x
 varitas de merluza,palitos de pescado,varitas de pescado|277|11|21.7|16.2|100|x
-pure de patata,pure de patatas,pure casero de patata|113|1.9|16.8|4.2|250|
+pure,pure de patata,pure de patatas,pure casero de patata|113|1.9|16.8|4.2|250|
 albondigas en salsa,albondiga,albondigas con tomate|215|11.4|6.8|15.7|250|p
 patatas bravas,bravas,racion de bravas|164|1.8|19.5|9.3|200|
 arroz a la cubana,arroz cubana,arroz con tomate y huevo|128|3.5|18.2|4.6|400|

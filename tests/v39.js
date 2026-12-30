@@ -17,6 +17,11 @@ export async function run(eq) {
   eq('grande y pequeño', [one('un plato grande de lentejas').g, one('un plato pequeño de lentejas').g, one('pizza familiar').g], [390, 210, 510]);
   eq('lo que ya lleva el plato no se cuenta dos veces', [g('sandwich de jamón y queso').length, g('poke de salmón con arroz, aguacate y edamame').slice(1).every(x => x[1] < 60), g('pollo con patatas').length, n('pollo con patatas fritas')], [1, true, 1, ['pollo', 'patatas fritas']]);
   eq('dónde y con quién no es comida', none('comí en un restaurante con mis hijos paella y una caña'), []);
+  eq('a repartir: solo tu parte', [one('una pizza entre dos').g, one('2 pizzas entre 4').g, one('media botella de rioja').g, one('una botella de vino a medias').g], [150, 150, 375, 375]);
+  eq('piezas grandes', [one('sandía').g < 400, one('media sandía').g, one('sushi unas 10 piezas').g, one('3 huevos revueltos').g, one('un trozo de melón').g < 400], [true, 1500, 280, 180, true]);
+  eq('el menú no se suma a sus platos', [n('menú del día, primero ensalada mixta, segundo lomo con patatas, postre natillas').length, n('menú del día'), n('barbacoa: costillas, chorizo y pan').length], [3, ['menú del día'], 3]);
+  eq('no comer no es un alimento', F.splitDay('Comida: paella. Cena: no he cenado').flatMap(m => [...m.items.map(i => i.n), ...m.unknown]), ['paella']);
+  eq('churros con chocolate y tortilla de claras', [n('dos churros con chocolate'), n('tortilla de 3 claras y 1 huevo')], [['churros', 'chocolate caliente'], ['claras', 'huevo']]);
   const day = i => F.readDay({ comidas: [{ momento: 'comida', tags: [], items: [i] }] })[0]?.items[0], base = { n: 'Xilofonada de la casa', ud: 1, ug: 300, g: 300, kcal: 240, p: 10, c: 30, f: 9 };
   const w = day({ ...base, partes: [{ n: 'arroz blanco', g: 150 }, { n: 'pollo', g: 120 }, { n: 'aceite de oliva', g: 20 }] });
   eq('IA: un plato desconocido se calcula por sus ingredientes', [w.kcal, w.g, w.parts, day(base).kcal], [570, 300, true, 240]);

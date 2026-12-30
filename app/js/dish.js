@@ -119,6 +119,8 @@ tarta|cheesecake,san marcos,lemon pie,tres leches,red velvet,carrot cake,sacher,
 flan|crema catalana,creme brulee,panna cotta,pannacotta
 helado|mcflurry,sundae,blizzard,frozen yogurt,sorbete,ben & jerrys,haagen dazs,flash
 gominolas|nube
+helado|mochi,mochis
+cereales|gofio
 queso|gouda,grana padano,feta,roquefort,gorgonzola,cabrales,torta del casar,halloumi,provoleta,tabla de quesos
 queso fresco|mascarpone,ricotta
 hamburguesa|big mac,whopper,mcpollo,smash burger
