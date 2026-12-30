@@ -236,7 +236,7 @@ export const link = (u, t, c = 'ext') => safeUrl(u) && h`<a class="${c}" href="$
 const ICOF = { shield: 'zona', bank: 'gastos', swap: 'ias', down: 'gastos', heart: 'dia', sun: 'dia', moon: 'whoop', box: 'pedidos', lock: 'proyectos', folder: 'proyectos', cal: 'agenda', plane: 'viaje', target: 'metas', gym: 'entrenos', run: 'entrenos', food: 'comida', money: 'gastos', loop: 'subs', work: 'carrera', gift: 'personas', mail: 'correo', star: 'planes', home: 'casa', bell: 'avisos', spark: 'ias' };
 /** Icono con el color de su sección, para listas que mezclan varias. */
 export const cico = i => h`<span class="ric cic" data-f="${ICOF[i] || 'tareas'}">${ico(i)}</span>`;
-export const row = ({ a, x, title, sub, right, icon, area, cls, col }) => h`<button class="row ${cls}" data-a="${a}" data-x="${x}">${icon && (col ? cico(icon) : h`<span class="ric">${ico(icon)}</span>`)}${area !== undefined && dot(area)}<span class="rt"><b>${title}</b>${sub && h`<small>${sub}</small>`}</span>${right != null && right !== false && h`<span class="rr">${right}</span>`}</button>`;
+export const row = ({ a, x, title, sub, right, icon, area, cls, col, pre }) => h`<button class="row ${cls}" data-a="${a}" data-x="${x}">${pre || icon && (col ? cico(icon) : h`<span class="ric">${ico(icon)}</span>`)}${area !== undefined && dot(area)}<span class="rt"><b>${title}</b>${sub && h`<small>${sub}</small>`}</span>${right != null && right !== false && h`<span class="rr">${right}</span>`}</button>`;
 export { relDate, cap, plain };
 
 /* ---------- Columnas que se leen con el dedo: <div class="cols" data-rd> con botones data-l, data-v y data-u ----------

@@ -250,6 +250,7 @@ Norte también funciona fuera de Claude como app instalable. `python construir.p
 
 ## Copia automática
 
+- `brand.js` y `logos.js`: logotipo de una marca por el nombre (suscripciones, gastos, pedidos, viajes, conexiones) o por el dominio (correo). Sin marca, un icono de lo que es; nunca una letra. `logos.js` lo genera `herramientas/logos.mjs`; licencias en `LICENCIAS.md`.
 - `copy.js`: comprime y cifra `S.dump()` en el móvil (gzip, AES-GCM). La llave sale de un código de 25 caracteres con HKDF y una sal que viaja con cada copia. El código se enseña una vez y no se guarda; en `norte-llave` queda la llave, que no se puede exportar. Se activa solo si la primera copia llega, se vuelve a leer y se abre.
 - Sale al abrir Norte cada día y, si hay cambios, cada seis horas como mucho. Con tres días sin salir, avisa en Hoy. No lleva fotos, y la zona privada va además con su propio cifrado.
 - `worker.js`, `/copia`: guarda el bloque tal como llega, uno por día y llave. Quedan los siete últimos días con copia y la última de cada uno de los seis últimos meses. No depende de `NORTE_CLAVE`, así que cambiarla no inutiliza las copias.

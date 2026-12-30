@@ -1,4 +1,5 @@
 // Arranque, rutas, navegación y Ajustes.
+import { tile } from './brand.js';
 import { land } from './land.js';
 import { skyTop } from './scene.js';
 import { h, ico, today, addDays, stamp, relDate, longDate, plural, eur, sum, readNum, cap, uid, shortDate } from './util.js';
@@ -44,14 +45,15 @@ const sw = (a, x, on, t) => h`<label class="switch"><input type="checkbox" data-
 const seg = (k, cur, o) => h`<div class="seg" role="radiogroup">${Object.entries(o).map(([v, n]) => h`<button role="radio" aria-checked="${String(cur) === v}" data-a="setv" data-x="${k}|${v}">${n}</button>`)}</div>`;
 const file = (id, label, acc, i, f) => h`<label class="${!i && 'btn sm soft'}" data-f="${f}">${i && h`<i>${ico(i)}</i>`}${label}<input type="file" id="${id}" accept="${acc}" style="display:none"></label>`;
 /* ---------- Conexiones ---------- */
-const conn = (icon, t, sub, b) => h`<div class="row">${cico(icon)}<span class="rt"><b>${t}</b>${sub && h`<small role="status">${sub}</small>`}</span>${b}</div>`;
+const LOGO = { gmail: 'gmail', gcal: 'gcal', google: 'google', whoop: 'whoop', chatgpt: 'chatgpt' };
+const conn = (icon, t, sub, b) => h`<div class="row">${LOGO[icon] ? tile(LOGO[icon], 'sm') : cico(icon)}<span class="rt"><b>${t}</b>${sub && h`<small role="status">${sub}</small>`}</span>${b}</div>`;
 const links = s => {
   const g = G.conf(), m = M.conf(), n = g.cals.filter(x => x.on);
-  return sec('Conexiones', h`<div class="rows">${S.own ? conn('mail', 'Gmail y Google Calendar', g.on || m.on ? window.claude.google.on() ? joinS([m.on && 'Gmail', g.on && plural(n.length, 'calendario', 'calendarios')]) : 'Por actualizar' : '', btn(g.on || m.on ? 'Gestionar' : 'Conectar', g.on || m.on ? 'gown' : 'gauth', '', 'sm soft')) : conn('cal', 'Google Calendar', g.on ? G.warning() || n.map(x => x.name).join(', ') : 'Solo lectura', btn(g.on ? 'Gestionar' : 'Conectar', g.on ? 'gman' : 'gcon', '', 'sm soft'))}
-    ${!S.own && conn('mail', 'Gmail', m.on ? M.warning() || (M.state.at ? `Leído a las ${stamp(M.state.at).time}` : 'Conectado') : 'Solo lectura', btn(m.on ? 'Desconectar' : 'Conectar', m.on ? 'moff' : 'mcon', '', 'sm soft'))}
-    ${conn('heart', 'WHOOP', WL.on() ? WL.line() : s.whoopAt ? `Al día hasta el ${shortDate(s.whoopTo || s.whoopAt)}` : '', btn(WL.on() ? 'Gestionar' : s.whoopAt ? 'Actualizar' : 'Conectar', 'whoop', '', 'sm soft'))}
+  return sec('Conexiones', h`<div class="rows">${S.own ? conn('google', 'Gmail y Google Calendar', g.on || m.on ? window.claude.google.on() ? joinS([m.on && 'Gmail', g.on && plural(n.length, 'calendario', 'calendarios')]) : 'Por actualizar' : '', btn(g.on || m.on ? 'Gestionar' : 'Conectar', g.on || m.on ? 'gown' : 'gauth', '', 'sm soft')) : conn('gcal', 'Google Calendar', g.on ? G.warning() || n.map(x => x.name).join(', ') : 'Solo lectura', btn(g.on ? 'Gestionar' : 'Conectar', g.on ? 'gman' : 'gcon', '', 'sm soft'))}
+    ${!S.own && conn('gmail', 'Gmail', m.on ? M.warning() || (M.state.at ? `Leído a las ${stamp(M.state.at).time}` : 'Conectado') : 'Solo lectura', btn(m.on ? 'Desconectar' : 'Conectar', m.on ? 'moff' : 'mcon', '', 'sm soft'))}
+    ${conn('whoop', 'WHOOP', WL.on() ? WL.line() : s.whoopAt ? `Al día hasta el ${shortDate(s.whoopTo || s.whoopAt)}` : '', btn(WL.on() ? 'Gestionar' : s.whoopAt ? 'Actualizar' : 'Conectar', 'whoop', '', 'sm soft'))}
     ${conn('bank', 'Banco', 'CSV', file('i-bank', 'Importar', '.csv,text/csv,.txt'))}
-    ${!S.own && conn('swap', 'ChatGPT y Meta AI', '', btn('Abrir', 'go', 'ias', 'sm soft'))}</div>`);
+    ${!S.own && conn('chatgpt', 'ChatGPT y Meta AI', '', btn('Abrir', 'go', 'ias', 'sm soft'))}</div>`);
 };
 act.gman = () => sheet('Google Calendar', h`<div class="rows">${row({ a: 'gman1', x: 'gcon', icon: 'cal', title: 'Elegir calendarios' })}${row({ a: 'gman1', x: 'gref', icon: 'loop', title: 'Actualizar ahora' })}${row({ a: 'gman1', x: 'goff', icon: 'x', title: 'Desconectar' })}</div>`, { cls: 'small' });
 const joinS = a => a.filter(Boolean).join(' · ');
@@ -96,7 +98,7 @@ act.gcopy = async t => { try { await navigator.clipboard.writeText(t); toast('Co
 /* ---------- Permisos: todo lo que Norte hace o lee por su cuenta, en un sitio ---------- */
 V.permisos = () => {
   const s = st(), n = AI.used(s), o = (icon, t, on, sub, b) => conn(icon, t, on ? sub || 'Activado' : 'Apagado', b), b = (on, off, onA) => btn(on ? 'Quitar' : 'Conectar', on ? off : onA, '', 'sm soft');
-  return h`${head('Permisos')}${sec('Lee por ti', h`<div class="rows">${o('mail', 'Gmail', M.conf().on, 'Solo lectura', b(M.conf().on, 'moff', 'gauth'))}${o('cal', 'Google Calendar', G.conf().on, 'Solo lectura', b(G.conf().on, 'goff', 'gauth'))}${o('heart', 'WHOOP', WL.on(), 'Solo lectura', btn(WL.on() ? 'Gestionar' : 'Conectar', 'whoop', '', 'sm soft'))}</div>`)}
+  return h`${head('Permisos')}${sec('Lee por ti', h`<div class="rows">${o('gmail', 'Gmail', M.conf().on, 'Solo lectura', b(M.conf().on, 'moff', 'gauth'))}${o('gcal', 'Google Calendar', G.conf().on, 'Solo lectura', b(G.conf().on, 'goff', 'gauth'))}${o('whoop', 'WHOOP', WL.on(), 'Solo lectura', btn(WL.on() ? 'Gestionar' : 'Conectar', 'whoop', '', 'sm soft'))}</div>`)}
     ${bellAble() && sec('Te avisa', h`<div class="rows">${row({ a: 'bell', icon: 'bell', title: 'Avisos en el móvil', sub: bellLine() })}</div>`)}
     ${sec('Tu IA', h`${sw('flag', 'foodAi', !!s.foodAi, 'Calcular la comida')}${sw('flag', 'askAi', !!s.askAi, 'Responder preguntas')}<div class="field inline"><label for="ail">Tope al mes, ${n === 1 ? 'llevas 1' : `llevas ${n}`}</label><input id="ail" data-set="aiLimit" inputmode="numeric" value="${s.aiLimit}"></div>${!AI.ready() && h`<p class="mute" style="margin-top:12px">Falta conectar tu servidor en WHOOP.</p>`}<div class="rows" style="margin-top:14px">${row({ a: 'go', x: 'ias', icon: 'share', title: 'Qué se comparte' })}</div>`)}`;
 };

@@ -1,4 +1,5 @@
 // Vivienda: radar de oportunidades, ficha con histórico y comparables, alertas pegadas y calculadora.
+import { logo } from './brand.js';
 import { h, ico, today, diffDays, relDate, shortDate, eur, num, readNum, plural, cap, by } from './util.js';
 import { HSTATUS, LEGAL, HUSE } from './schema.js';
 import * as S from './store.js';
@@ -20,7 +21,7 @@ const fitBar = F => h`<span class="hft" role="img" aria-label="Cumple ${score(F)
 const card = ({ x, r, F }) => { const m = H.perM(x), t = r.k === 'no' ? r.no[0] : r.k === 'look' ? r.miss[0] : r.why.at(-1) === 'Dentro de tu presupuesto' ? r.why.at(-2) : r.why.at(-1), cut = x.prices?.length ? x.price - x.prices.at(-1).v : 0; return h`<button class="hcard k-${r.k}" data-a="go" data-x="casa-${x.id}"><header><b>${x.title}</b><strong>${x.price ? eur(x.price, false) : '—'}</strong></header><small>${joinS([H.zoneOf(x, crit()) || x.zone || x.city, x.m2 && `${num(x.m2, 0)} m²`, x.rooms && `${num(x.rooms, 0)} dorm.`, m && `${eur(m, false)}/m²`])}${cut < 0 && h` <em>−${eur(-cut, false)}</em>`}</small>${fitBar(F)}<span class="hnx">${ico(KIND[r.k][1])}${t}</span></button>`; };
 /* ---------- Dónde buscar ---------- */
 const ago = d => !d ? 'Sin mirar' : d === today() ? 'Hoy' : `Hace ${plural(diffDays(d, today()), 'día', 'días')}`;
-const search = c => { const V1 = st().hVis || {}, P = H.portals(c, st().hLinks || []); return sec('Buscar anuncios', h`<div class="hsr">${P.map(p => h`<a href="${p.u}" target="_blank" rel="noopener noreferrer" data-hv="${p.k}" class="${V1[p.k] === today() && 'on'}"><i>${V1[p.k] === today() ? ico('check') : p.n[0].toUpperCase()}</i><b>${p.n}</b><small>${ago(V1[p.k])}</small></a>`)}</div>`, more('Mis enlaces', 'hlinks')); };
+const search = c => { const V1 = st().hVis || {}, P = H.portals(c, st().hLinks || []); return sec('Buscar anuncios', h`<div class="hsr">${P.map(p => h`<a href="${p.u}" target="_blank" rel="noopener noreferrer" data-hv="${p.k}" class="${V1[p.k] === today() && 'on'}">${logo(p.n)}<b>${p.n}</b><small>${ago(V1[p.k])}</small></a>`)}</div>`, more('Mis enlaces', 'hlinks')); };
 document.addEventListener('click', e => { const k = e.target.closest('[data-hv]')?.dataset.hv; if (k) S.setSettings({ hVis: { ...(st().hVis || {}), [k]: today() } }); });
 act.hlinks = () => {
   const el = sheet('Mis enlaces', h`<div class="field"><label for="hlu">Tu búsqueda en el portal</label><input id="hlu" type="url" inputmode="url" autocomplete="off" placeholder="https://"></div><div id="hll"></div>`, { foot: btn('Guardar', 'hladd', '', 'hot wide', 'plus') });

@@ -1,4 +1,5 @@
 // Viajes, competiciones y eventos: plan por días, listas, gastos y modo viaje.
+import { orIco } from './brand.js';
 import { h, ico, today, addDays, diffDays, stamp, longDate, shortDate, relDate, eur, readNum, safeUrl, plural, cap, by, sum } from './util.js';
 import * as S from './store.js';
 import * as P from './path.js';
@@ -19,7 +20,7 @@ V.viajes = () => {
 /* ---------- Ficha ---------- */
 let vt = 'plan'; act.vtab = k => { vt = k; rerender(); };
 const maps = p => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(p)}`;
-const stop = (b, id, t) => { const gap = b.time && t.tz ? P.zoneGap(t.tz, home(), b.date) : 0; return h`<li class="${b.idea && 'maybe'}"><time>${b.time || ''}</time><span class="tn">${ico((KI[b.k] || KI.actividad)[1])}</span><div><button data-a="${b.k === 'evento' ? 'edit' : 'book'}" data-x="${b.k === 'evento' ? 'event|' + b.id : `${id}|${b.i}`}"><b>${b.t}</b><small>${joinS([b.idea && 'Idea sin reservar', b.end && `hasta ${b.end}`, gap && `en casa ${P.homeTime(b.time, gap)}`, b.place, b.v && eur(b.v)])}</small></button>${(b.ref || b.place || b.u) && h`<div class="chips">${b.ref && h`<button data-a="bcopy" data-x="${b.ref}">${ico('copy')}${b.ref}</button>`}${b.place && link(maps(b.place), 'Mapa', 'chip')}${b.u && link(b.u, 'Abrir reserva', 'chip')}</div>`}</div></li>`; };
+const stop = (b, id, t) => { const gap = b.time && t.tz ? P.zoneGap(t.tz, home(), b.date) : 0; return h`<li class="${b.idea && 'maybe'}"><time>${b.time || ''}</time>${orIco(b.t, h`<span class="tn">${ico((KI[b.k] || KI.actividad)[1])}</span>`)}<div><button data-a="${b.k === 'evento' ? 'edit' : 'book'}" data-x="${b.k === 'evento' ? 'event|' + b.id : `${id}|${b.i}`}"><b>${b.t}</b><small>${joinS([b.idea && 'Idea sin reservar', b.end && `hasta ${b.end}`, gap && `en casa ${P.homeTime(b.time, gap)}`, b.place, b.v && eur(b.v)])}</small></button>${(b.ref || b.place || b.u) && h`<div class="chips">${b.ref && h`<button data-a="bcopy" data-x="${b.ref}">${ico('copy')}${b.ref}</button>`}${b.place && link(maps(b.place), 'Mapa', 'chip')}${b.u && link(b.u, 'Abrir reserva', 'chip')}</div>`}</div></li>`; };
 V.viaje = id => {
   const t = S.get('trips', id), D = db(), ref = today(); if (!t) return h`${head('Viajes')}${empty('Este viaje ya no existe', '', btn('Ver viajes', 'go', 'viajes'))}`;
   const T = D.tasks.filter(x => x.trip === id), tx = D.tx.filter(x => x.trip === id && x.type === 'gasto'), ev = D.events.filter(e => e.trip === id), DS = P.days(t, ev), on = P.travel(D, st(), ref)?.id === id, over = P.last(t) && P.last(t) < ref, pk = t.packing || [], dc = t.docs || [], od = D.orders.filter(o => o.trip === id);
