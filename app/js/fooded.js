@@ -10,7 +10,7 @@ export const edit = ctx => { E = ctx; };
 const step = g => g < 50 ? 5 : g < 200 ? 10 : 25;
 const kc = (i, j) => { const b = $(`#fk-${i}-${j}`); if (b) b.textContent = val(E.list[i].items[j]); };
 /** «≈» en lo que ha calculado la IA sin una tabla detrás. */
-const val = x => (x.fix || F.known(x.n) ? '' : '≈ ') + num(x.kcal, 0);
+const val = x => (x.fix || x.parts || F.known(x.n) ? '' : '≈ ') + num(x.kcal, 0);
 const udOf = x => Number.isInteger(x.ud) ? num(x.ud, 0) : x.ud === .5 ? '½' : num(x.ud, 1);
 
 export const rows = (m, i) => h`<div class="fis">${m.items.map((x, j) => { const last = x.ud != null ? x.ud <= .5 : x.g <= step(x.g); return h`<div class="fi">${foodPic(x.n, '', 1)}<button class="fin" data-a="fipick" data-x="${i}|${j}" aria-label="Cambiar ${x.n}"><b>${cap(x.n)}</b></button><strong id="fk-${i}-${j}">${val(x)}</strong>

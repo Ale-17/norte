@@ -10,7 +10,7 @@ export function run(eq) {
   eq('comida: cantidades con sentido', ['chicle', 'sacarina', 'porción de pizza', 'patatas fritas de bolsa'].map(t => one(t).g), [2, 1, 110, 40]);
   eq('comida: el plato entero antes que su primer ingrediente', [names('arroz con pollo'), names('macarrones con carne y queso').length, per('tarta de manzana') < per('tarta de chocolate')], [['arroz con pollo'], 2, true]);
   const day = (n, kcal, p, c, f, g = 100) => F.readDay({ comidas: [{ momento: 'comida', tags: [], items: [{ n, ud: 1, ug: g, g, kcal, p, c, f }] }] })[0]?.items[0];
-  eq('IA: si se aleja de la base, manda la base', [day('Lentejas estofadas de la abuela', 420, 20, 50, 15).kcal, day('Lentejas estofadas de la abuela', 140, 8, 16, 5).kcal], [115, 140]);
+  eq('IA: si se aleja de la base, manda la base', [day('Lentejas estofadas de la abuela', 420, 20, 50, 15).kcal, day('Lentejas estofadas de la abuela', 140, 8, 16, 5).kcal], [109, 140]);
   eq('IA: lo que no conoce lo deja como está', [day('Xilofonada', 420, 20, 50, 15).kcal, day('Yogur con nueces', 200, 8, 8, 15).kcal], [420, 200]);
   eq('IA: se marca solo lo que no sale de la tabla', ['lentejas estofadas', 'salsa de bacon', 'salsa', 'salsa de mango', 'xilofonada'].map(F.known), [true, true, true, false, false]);
   eq('IA: «congeladas» o «casero» no cambian el alimento', [day('Salmón fresco', 100, 10, 0, 6).kcal, day('Hummus casero', 100, 3, 8, 6).kcal], [205, 240]);

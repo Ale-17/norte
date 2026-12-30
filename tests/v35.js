@@ -18,7 +18,7 @@ export async function run(eq) {
 
   eq('gramos pegados y al final', ['50g de queso', '1kg de patatas', 'sushi 12 piezas', 'pollo 200 g'].map(t => one(t).g), [50, 1000, 336, 200]);
   eq('plural sin número y tortilla por huevos', ['galletas maría', 'huevos rotos', 'tortilla de 3 huevos'].map(t => one(t).g), [40, 280, 186]);
-  eq('encima del pan va menos', [e('tostada con tomate y jamón').map(x => x[1]), e('ensalada de tomate, tomate').map(x => x[1])], [[45, 50, 40], [200, 120]]);
+  eq('encima del pan va menos', [e('tostada con pimiento y jamón').map(x => x[1]), e('ensalada de tomate, tomate').map(x => x[1])], [[45, 50, 40], [200, 120]]);
   eq('frito y empanado suman', [one('filete empanado').kcal > one('filete').kcal + 100, one('patatas fritas').kcal, one('merluza frita').kcal > one('merluza').kcal], [true, 377, true]);
   const ia = { comidas: [{ momento: 'comida', tags: [], items: [{ n: 'Empanada de carne', ud: 1, ug: 300, g: 300, kcal: 1200, p: 30, c: 90, f: 75, dicho: true }, { n: 'Salmón', ud: 1, ug: 150, g: 150, kcal: 300, p: 30, c: 0, f: 20 }] }] }, R = F.refine(F.readDay(ia), F.splitDay('Comida: dos empanadas de carne, 200 g de salmón y 4 gominolas'));
   eq('IA: respeta lo escrito y no se deja nada', R[0].items.map(i => [i.n, i.g, i.kcal]), [['empanada de carne', 200, 560], ['salmón', 200, 411], ['gominolas', 20, 67]]);

@@ -38,7 +38,90 @@ export const DRAW = {
   remolacha: () => p('M0-6c9-3 13 3 10 9C7 9 3 10 0 14-3 10-7 9-10 3-13-3-9-9 0-6z', '#8c2350') + l('M-6-1C-4-3-2-3 0-2', '#c75a88', 2) + l('M-1-7l-4-7M1-7l4-7', '#5aa544', 3), cebolla: () => p('M0-13c1 4 13 6 13 14S7 13 0 13-13 9-13 1-1-9 0-13z', '#d9a35e') + l('M-5-3C-8 2-7 7-4 10M5-3c3 5 2 10-1 13M0-6v17', '#a86f2c', 1.4), nachos: () => [[-6, 3, -20], [6, 1, 25], [0, -6, 0]].map(([x, y, t]) => `<path transform="translate(${x} ${y}) rotate(${t})" d="M0-8L8 6Q0 9-8 6z" fill="#efab35"/>`).join('') + p('M-7 3C-3-1 4-1 8 3c1 4-3 3-4 6-2 1-3-2-5 0-3 1-5-5-6-6z', '#ffd75a') + dots([[0, 3], [4, 2]], 1.2, '#c63a2c'), albondigas: () => p('M-14 4C-14-6 14-6 14 4S-14 14-14 4z', '#cf3d28') + dots([[-6, 0], [5, -1], [0, 6]], 5.3, '#7a3a22') + dots([[-7.5, -1.5], [3.5, -2.5], [-1.5, 4.5]], 1.4, '#b76a48'), pure: () => pile('#f4d98f', l('M-8 3C-4-4 4-4 8 3M-4 6c2-4 6-4 8 0', '#e0b95a', 1.8)), 'pan de molde': () => toast(), nata: () => p('M-12 8C-13 2-9 1-8 0-8-5-3-5-2-7c1-3 1-4 0-6 6 1 6 6 5 8 4 0 5 4 4 6 3 1 4 7 2 8-2 2-20 2-21-1z', '#e4ddd0') + p('M-10 7C-11 3-7 2-6 1-6-3-2-4 0-6c3 4 0 5 2 7 4 0 3 3 3 4 3 0 3 3 2 4z', '#fffdf8')
 };
 /** Dibujo | palabras. Gana la más larga; así «leche de almendras» no pinta almendras. */
-const WORDS = `hamburguesa|big mac,whopper,mcpollo,smash burger
+const WORDS = `salsa verde|mojo verde
+salsa roja|mojo,mojo picon,sweet chili,pico de gallo,consome rojo,romesco,bolonesa
+salsa marron|teriyaki,hoisin
+salsa burger|barbacoa coreana
+salsa bacon|carbonara
+salsa|crema agria,raita,tahini,tahin
+carne|ribeye,chuletillon,costilla asada,costilla,brocheta,pincho moruno,pinchos morunos,contramuslo,guiso,ropa vieja,redondo,lengua,higado,rinones,mollejas,criadillas,sesos,gallinejas,zarajos,morro,oreja,churrasco,parrillada,asado,vacio,matambre,t bone,txuleton,strogonoff,caza,ciervo,jabali,venado,caldereta,kofta,kefta,rendang,rogan josh,bulgogi,sancocho,bandeja paisa,goulash,gulash,tataki,carne en su jugo,mole
+embutido|longaniza,butifarra,morcillas,morcon,salame,salamis,mortadelas,pepperoni,tabla de embutidos,tabla de ibericos,surtido de ibericos,tabla mixta,tabla de quesos y embutidos,foie
+salchicha|chistorra,txistorra,perrito,hot dog,corn dog,choripan,perrito completo
+bacon|chicharrones,cortezas,manteca,manteca colora,lardo
+pollo|pechugas,mediopollo,cuartopollo,butter chicken,tikka masala,tandoori,magret,confit,codorniz,codornices,perdiz,pavita,yakitori,pollo peruano,aji de gallina
+alitas|contramuslo asado,karaage,kfc,cubo de pollo,korean fried chicken,crispy chicken,fingers
+croquetas|nugget,cordon bleu,schnitzel,tempura,adobo,cazon en adobo,pescadito frito,samosa,samosas,pakora,pakoras,tonkatsu,takoyaki,rebozado,bunuelos de queso
+marisco|rabas,almeja,langosta,bogavante,cangrejo,chopito,calamar,gambon,gambones,carabineros,cigalas,centollo,buey de mar,necoras,ostras,ostra,vieiras,zamburinas,volandeiras,percebes,tigres,salpicon,zarzuela
+pescado|bonito,truchas,gallo a la plancha,lenguados,anchoa,sardina,sardinillas,arenque,arenques,salazones,mojama,suquet,caldereta de pescado,tiradito,gulas,angulas,caviar,moqueca,encocado,causa
+hamburguesa|cheeseburger,burger,smash,mcfish,mcmenu,happy meal,cuarto de libra,quarter pounder,mcroyal,cbo,mcextreme,big king,big tasty,long chicken,mccrispy,menu de mcdonalds,menu mcdonalds,menu burger
+legumbre|judiones,caparrones,michirones,potaje,puchero,olla podrida,olla gitana,escudella,berza,pote gallego,pote asturiano,caldo gallego,dal,dhal,chana masala,rajma,frijoles,frijoles refritos,feijoada,haba,natto
+hummus|baba ganoush,babaganoush,mutabal
+tofu|quorn,proteina vegetal,tiras vegetales,not chicken
+arroz|gallo pinto,moros y cristianos,biryani,nasi goreng,gyudon,oyakodon,katsudon,onigiri,mijo,cebada,amaranto,espelta,sarraceno,trigo sarraceno,polenta,caldereta de arroz
+pasta|macarrones,fettuccine,fideos,espaguetis aglio,cacio e pepe,mac and cheese
+ramen|chow mein,japchae,mie goreng,fideos chinos,fideos instantaneos,yatekomo,pho,bun bo,bun cha,tteokbokki
+sushi|california roll,rollo california
+wrap|gyros,gyro,souvlaki,twister,summer rolls,lumpia,dolmas,hojas de parra
+empanada|dumpling,wantan,wantanes,wonton,dim sum,siu mai,har gow,xiaolongbao,pierogi,pelmeni,varenyky,cachapa,pupusa,pupusas,tamal,tamales,hallaca,reina pepiada,pastela,bastela,spanakopita,panini,piadina,baos
+pizza|coca de verduras,coca de recapte,coca de trampo,coca
+taco|chilaquiles
+nachos|totopos,doritos
+maiz|esquites,elote
+curry|massaman,palak paneer,paneer
+poke|buddha bowl,bowl vegano,bowl de quinoa,bowl
+batidofruta|acai bowl,bowl de acai
+patata|trinxat,papas,yuca
+fritas|yuca frita,salchipapas,poutine,tostones,patacones,tajadas
+platano|maduros,platano macho
+sopa|porra antequerana,ajiaco,pozole,porrusalda,purrusalda,bisque,vichyssoise,minestrone,consome,borsch,galianos
+crema|vichyssoise de puerro,compota,potito
+verduras|calabacines,berenjenas a la parmesana,parmigiana,escalivada,samfaina,ratatouille,fritada,titaina,alboronia,zarangollo,tumbet,tajine,tajin,piquillos,okra,quimbombo
+hojas|endivia,endivias,escarola,cogollo,cogollos,lombarda,repollo,coles de bruselas,apio,hinojo,algas,wakame,brotes de soja,germinados,soja verde,pencas,kimchi,chucrut,perejil,oregano,albahaca,cilantro,hierbas,cebolleta,esparrago
+remolacha|remolachas,rabanos,rabano,nabo,chirivia
+cebolla|chalota
+ensalada|moje,remojon,caprese
+huevo|revuelto,shakshuka
+tortilla|frittata,okonomiyaki
+bocadillo|pulguita,pincho,pintxo,montado,montaditos,catalana,bikini,croque monsieur,croque madame
+tostada|avocado toast,waffle
+pan|baguette,brioche,pita,panes de pita,centeno,chapata,medianoche,grisines,tostas,wasa,krisprolls,pa amb tomaquet
+tortitas|creps,galette
+naranja|nectarina,paraguaya,lima
+manzana|coco
+frutos rojos|cereza,picotas,mora
+uvas|higo,brevas
+dulcefruta|orejon,higos secos
+frutos secos|pistacho,almendra,anacardo,avellana,cacahuete,macadamia,pecanas,pinones,castanas,linaza,sesamo,lino,crema de pistacho
+azucar|sal,especias,canela,comino,pimenton,eritritol,bcaa,aminoacidos,glutamina,preentreno,electrolitos
+miel|sirope,sirope de agave
+batido|proteina,scoop de proteina,scoop,cazo de proteina,merienda proteica,mousse proteica,pudding de proteinas,pudin de proteinas,yopro,milkshake,gainer,ganador de peso,colageno,proteina vegana
+cafe|descafeinado,americano
+cafe con leche|moka,mocaccino,mochaccino,caramel macchiato,chai
+cacao|nesquik
+leche|chorro de condensada
+refresco|cocacola zero,pepsi max,pepsi zero,pepsi,sprite,powerade,gaseosa,casera,bitter kas,mosto,tonicas,isotonica
+agua|hielo
+zumo|limonada
+energetica|gel,gel energetico
+cerveza|brandy sidra
+vino|tintos de verano,kalimotxo
+copa|spritz,brandy,conac,pacharan,prosecco,ghee copa
+aceite|ghee
+croissant|bollo,caracola,palmera,berlina,palmerita,palmeritas,xuxo,milhojas,bollo relleno,bollycao,cinnamon roll,rollo de canela
+donut|donette,donettes,bomba,rosquillas,rosquilla
+churros|pestinos,pestino,bunuelos
+magdalena|sobao,sobaos,mantecado,mantecados
+bizcocho|plum cake,plumcake,phoskitos,tigreton,pantera rosa,crumble,apple crumble
+galletas|barquillo,barquillos,neula,crackers,tuc,ritz,reganas,filipinos
+chocolate|huesitos,m y ms,mars,kitkat,toblerone,milka,lindt,lindor,after eight,bounty,milky way,smarties,crunch
+cereales|fibra,salvado,germen de trigo,trigo inflado,espelta inflada,choco krispies,chocapic,cheerios,all bran
+tarta|cheesecake,san marcos,lemon pie,tres leches,red velvet,carrot cake,sacher,banoffee,profiteroles,petit choux,eclair
+flan|crema catalana,creme brulee,panna cotta,pannacotta
+helado|mcflurry,sundae,blizzard,frozen yogurt,sorbete,ben & jerrys,haagen dazs,flash
+gominolas|nube
+queso|gouda,grana padano,feta,roquefort,gorgonzola,cabrales,torta del casar,halloumi,provoleta,tabla de quesos
+queso fresco|mascarpone,ricotta
+hamburguesa|big mac,whopper,mcpollo,smash burger
 croquetas|cachopo,cachopos,san jacobo,san jacobos,flamenquin,flamenquines,escalope,milanesa,mcnuggets,falafel,tequeno
 sopa|gazpachuelo,marmitako,ajoblanco,sopa castellana,sopa de pescado
 carne|rabo de toro,rabo de ternera,carrilleras,carrillada,carrillera,lechazo,cochinillo,cabrito,ragut,ossobuco,steak tartar,carpaccio,roast beef,rosbif,chanfaina,presa,pluma,pulled pork,codillo,pastel de carne,chuleta,torreznos,torrezno,chili con carne
@@ -203,7 +286,9 @@ pure|pure de patatas,pure de patata,pure`.split('\n').flatMap(x => { const [k, n
 const SAUCES = ['salsa', 'salsa roja', 'salsa verde', 'salsa queso', 'salsa bacon', 'salsa burger', 'salsa marron', 'salsa azul'];
 const SIDE = new Set([...SAUCES, 'aceite', 'azucar', 'salsa', 'salsa roja', 'salsa verde', 'miel', 'mantequilla', 'cebolla', 'agua', 'nata']);
 /** Hasta `max` alimentos en el orden en que se escriben; aliños y agua solo si queda sitio. */
-export function foods(text, max = 3) {
+const seen = new Map();
+export function foods(text, max = 3) { const k = max + '|' + text; if (!seen.has(k)) { if (seen.size > 500) seen.clear(); seen.set(k, find(text, max)); } return seen.get(k); }
+function find(text, max) {
   let s = plain(text || ''); const L = []; for (const [re, k] of WORDS) s = s.replace(re, (m, a, i) => { L.push([i, k]); return ' '.repeat(m.length); });
   const K = [...new Set(L.sort((a, b) => a[0] - b[0]).map(x => x[1]))]; return [...K.filter(k => !SIDE.has(k)), ...K.filter(k => SIDE.has(k))].slice(0, max);
 }
