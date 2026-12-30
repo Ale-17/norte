@@ -9,6 +9,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
 export const rows = new Map();
 const DB = { prepare: sql => { let a = []; const run = async () => {
   await wait(1); const cur = rows.get(a[0]);
+  if (/LIKE 'copia:%'/.test(sql)) { const L = [...rows].filter(([k]) => k.startsWith('copia:')); if (/^DELETE/.test(sql)) { L.forEach(([k]) => rows.delete(k)); return null; } return { results: L.sort((x, y) => x[0] < y[0] ? 1 : -1).map(([k, r]) => ({ k, t: r.t, n: r.v.length })) }; }
   if (/^CREATE/.test(sql)) return null; if (/^SELECT/.test(sql)) return cur ? { ...cur } : null;
   if (/'lock'/.test(sql) && /^INSERT/.test(sql)) { const l = rows.get('lock'); if (l && !(l.t < a[2])) return null; rows.set('lock', { v: a[0], t: a[1] }); return { v: a[0] }; }
   if (/'lock'/.test(sql)) { if (rows.get('lock')?.v === a[0]) rows.delete('lock'); return null; }
@@ -16,7 +17,7 @@ const DB = { prepare: sql => { let a = []; const run = async () => {
   if (/DO NOTHING/.test(sql)) { if (!cur) rows.set(a[0], { v: a[1], t: a[2] }); return null; } if (/^UPDATE/.test(sql)) { if (cur?.v !== a[3]) return null; rows.set(a[0], { v: a[1], t: a[2] }); return { k: a[0] }; } if (/AND v = \?2/.test(sql)) { if (cur?.v === a[1]) rows.delete(a[0]); return null; }
   if (/^INSERT/.test(sql)) { rows.set(a[0], { v: a[1], t: a[2] }); return null; }
   if (/^DELETE/.test(sql)) { rows.delete(a[0]); return cur || null; } throw new Error('SQL no previsto: ' + sql);
-}; const s = { bind: (...x) => { a = x; return s; }, first: run, run }; return s; } };
+}; const s = { bind: (...x) => { a = x; return s; }, first: run, run, all: run }; return s; } };
 export const env = { DB, NORTE_CLAVE: KEY, WHOOP_ID: 'id-ficticio', WHOOP_SECRETO: 'secreto-ficticio', ESPERA: 2 };
 
 /* ---------- WHOOP ---------- */

@@ -879,3 +879,5 @@ textarea{resize:none}#mk{display:grid;grid-template-columns:repeat(4,auto);gap:6
 .rdo{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:16px 16px 0;background:var(--card);border-radius:var(--r) var(--r) 0 0;font-size:15px;color:var(--mute)}.rdo b{font:800 24px/1.1 var(--disp);letter-spacing:-.02em;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
 .rdo+.cols.ink.dly{height:96px;border-radius:0}
 .rdo+.cols.ink.dly{margin-top:0}.cols.dly:not(.rd) [aria-pressed=true],.cols.dly.rd .at{background:linear-gradient(var(--act),var(--act)) center/2px 100% no-repeat!important}
+/* Copia automática */
+.cph{display:flex;align-items:center;gap:14px;padding:18px 16px;margin-bottom:10px;border-radius:24px;color:var(--on);background:linear-gradient(135deg,var(--s1),var(--s2))}.cph span{display:grid;place-items:center;width:52px;height:52px;flex:none;border-radius:18px;background:#ffffff2b}.cph .i{width:26px;height:26px}.cph b{display:block;font:800 21px/1.15 var(--disp)}.cph small{display:block;font-size:14.5px;margin-top:3px;color:inherit}

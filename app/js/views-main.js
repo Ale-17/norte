@@ -1,6 +1,7 @@
 // Agenda, captura, tareas, objetivos, proyectos y el menú Más.
 import { h, ico, today, addDays, addMonths, diffDays, dow, weekStart, monthEnd, ym, stamp, longDate, shortDate, relDate, inDays, monthName, DAY1, toMin, toTime, eur, num, plural, cap, by, plain, esc, uid } from './util.js';
 import { ENT, AREAS, LEVELS, PSTATUS, AUTO, EVTYPE } from './schema.js';
+import * as CP from './copy.js';
 import * as S from './store.js';
 import * as L from './logic.js';
 import { QUICK, quickOf } from './views-week.js';
@@ -23,8 +24,8 @@ act.lens = () => { const k = Object.keys(LENS), n = k[(k.indexOf(lens()) + 1) % 
 const syncIco = () => { const m = S.sync.mode, p = S.pending(); return !(S.own && m === 'cloud') && (m === 'lost' || S.sync.late || (m === 'cloud' && p > 0)) && ibtn(m === 'lost' || S.sync.late ? 'off' : 'cloud', 'go', 'ajustes', p ? `${p} cambios por sincronizar` : 'Sin conexión con la nube'); };
 export const tools = () => h`${syncIco()}${lensBtn()}${ibtn('spark', 'go', S.own ? 'ias' : 'asistente', S.own ? 'IA' : 'Asistente')}${ibtn('grid', 'go', 'vida', 'Más')}`;
 /** En la app propia no hay nube: si pasa un mes sin copia, se recuerda. */
-const copyDue = () => { const D = S.all('tx').concat(S.all('meals'), S.all('tasks'), S.all('workouts')), first = Math.min(...D.map(d => d.createdAt || Infinity)), last = S.settings().bakAt ? Date.parse(S.settings().bakAt) : first; return D.length > 5 && Date.now() - last > 30 * 864e5; };
-export const copyBar = () => S.own && S.sync.mode === 'cloud' && !S.sync.error && copyDue() && h`<button class="syncbar go" data-a="backup">${ico('down')}Guardar copia de seguridad</button>`;
+const copyDue = () => { if (CP.on()) return false; const D = S.all('tx').concat(S.all('meals'), S.all('tasks'), S.all('workouts')), first = Math.min(...D.map(d => d.createdAt || Infinity)), last = S.settings().bakAt ? Date.parse(S.settings().bakAt) : first; return D.length > 5 && Date.now() - last > 30 * 864e5; };
+export const copyBar = () => S.own && S.sync.mode === 'cloud' && !S.sync.error && (CP.late() ? h`<button class="syncbar go" data-a="copia">${ico('shield')}La copia automática no sale</button>` : copyDue() && h`<button class="syncbar go" data-a="${CP.ready() ? 'copia' : 'backup'}">${ico('down')}Guardar copia de seguridad</button>`);
 export const syncBar = quiet => S.sync.error ? h`<p class="syncbar" role="alert">${S.sync.error}</p>` : S.own && S.sync.mode === 'cloud' ? !quiet && copyBar() : S.sync.mode === 'local' ? h`<p class="syncbar">Los datos se guardan solo en este navegador.</p>` : S.sync.mode === 'lost' ? h`<p class="syncbar" role="alert">${S.own ? 'No puedo guardar bien en este móvil. Exporta una copia y vuelve a abrir Norte.' : 'Sin conexión. Los cambios se enviarán después.'}</p>` : S.sync.late && !S.ready() ? h`<p class="syncbar">Conectando. Puede que no esté al día.</p>` : '';
 
 /** Aviso de Google. En la app propia, si solo falta renovar el permiso, es un botón. */

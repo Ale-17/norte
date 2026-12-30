@@ -248,6 +248,13 @@ Norte también funciona fuera de Claude como app instalable. `python construir.p
 - **Dudoso** (sin estado, sin fecha o sin confirmar) no se puede añadir de un toque: hay que revisarlo en el formulario.
 - Un pedido que ya existe se actualiza por número o por correo. El estado nunca retrocede y lo cerrado no se reabre. Si se parece a uno sin número, se pregunta.
 
+## Copia automática
+
+- `copy.js`: comprime y cifra `S.dump()` en el móvil (gzip, AES-GCM). La llave sale de un código de 25 caracteres con HKDF y una sal que viaja con cada copia. El código se enseña una vez y no se guarda; en `norte-llave` queda la llave, que no se puede exportar. Se activa solo si la primera copia llega, se vuelve a leer y se abre.
+- Sale al abrir Norte cada día y, si hay cambios, cada seis horas como mucho. Con tres días sin salir, avisa en Hoy. No lleva fotos, y la zona privada va además con su propio cifrado.
+- `worker.js`, `/copia`: guarda el bloque tal como llega, uno por día y llave. Quedan los siete últimos días con copia y la última de cada uno de los seis últimos meses. No depende de `NORTE_CLAVE`, así que cambiarla no inutiliza las copias.
+- Recuperar pasa por la misma vista previa que un archivo. Un móvil nuevo estrena llave, para no pisar las copias del anterior.
+
 ## Avisos del móvil
 
 - `bell.js`: reglas puras. Lista de 14 días con el resumen de la mañana, lo que tiene hora y, si se activa, el cierre del día. No entran dinero, WHOOP, correo ni Google Calendar; lo confidencial sale sin nombre. Un día sin nada nuevo no avisa. Las horas son de Madrid, y las de una reserva, las de la zona del viaje.

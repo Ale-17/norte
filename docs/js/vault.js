@@ -5,7 +5,8 @@
 import * as S from './store.js';
 
 const C = crypto.subtle, te = new TextEncoder(), td = new TextDecoder(), rnd = n => crypto.getRandomValues(new Uint8Array(n));
-const b64 = b => btoa(String.fromCharCode(...new Uint8Array(b))), un = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+export const b64 = b => btoa(String.fromCharCode(...new Uint8Array(b)));
+export const un = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 export const b64long = b => { const u = new Uint8Array(b); let o = ''; for (let i = 0; i < u.length; i += 8192) o += String.fromCharCode(...u.subarray(i, i + 8192)); return btoa(o); };
 
 /* ---------- Cifrado ---------- */

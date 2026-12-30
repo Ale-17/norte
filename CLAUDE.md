@@ -25,7 +25,7 @@ App personal instalable (PWA) para Android, en español. Se publica sola en http
 - Nada inventado: lo desconocido se muestra como desconocido y lo calculado lleva la marca «Estimado».
 - Los objetivos se proponen; se aceptan, cambian o descartan.
 - Borrar, mover fechas o tocar algo externo pide confirmación.
-- Los datos se quedan en el móvil. Gmail y Calendar son de solo lectura y no se guardan. La IA no ve dinero, salud, correo ni agenda salvo que se active.
+- Los datos se quedan en el móvil. La única copia fuera va cifrada al servidor propio, y solo si la persona la activa. Gmail y Calendar son de solo lectura y no se guardan. La IA no ve dinero, salud, correo ni agenda salvo que se active.
 
 ## Mapa
 `ARQUITECTURA.md` explica cada módulo. Sin dependencias ni compilación: módulos ES y Python estándar.
