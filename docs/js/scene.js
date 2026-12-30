@@ -51,7 +51,7 @@ void main(){
  }
  float cl=fb(vec2(x*1.5+T*.006+P*.05,y*6.5+T*.003));cl=smoothstep(.5,.86,cl)*smoothstep(.3,.5,y)*(1.-smoothstep(.78,1.,y));
  c=mix(c,mix(C,Q,.5),cl*.62*(1.-N*.85));
- if(W.x>.05){float q=fb(vec2(x*2.1+T*.012+P*.05,y*4.2-T*.002)),o=smoothstep(.62-.5*W.x,.95-.38*W.x,q+.12);vec3 u=mix(mix(A,B,.45),C,q*.9);u=mix(vec3(dot(u,vec3(.33))),u,.45)*mix(.52,.86,q);c=mix(c,u,o*min(1.,W.x*1.1)*smoothstep(.12,.42,y));}
+ if(W.x>.05){float q=fb(vec2(x*2.1+T*.012+P*.05,y*4.2-T*.002)),o=smoothstep(.62-.5*W.x,.95-.38*W.x,q+.12);vec3 u=mix(mix(A,B,.45),C,q*.9);u=mix(vec3(dot(u,vec3(.33))),u,.45)*mix(.5,.84,q)*vec3(.93,1.,1.1);c=mix(c,u,o*min(1.,W.x*1.1)*smoothstep(.12,.42,y));}
  float d=length(p-S.xy)/S.z,vs=1.-.9*smoothstep(.35,.9,W.x);c+=Q*(.42*exp(-d*.42)+.1*exp(-d*.13))*(1.-N*.55)*vs;c=mix(c,Q,smoothstep(1.04,.94,d)*vs);
  if(N>.5&&d<1.&&W.x<.5){c-=.09*smoothstep(.45,.7,n2((p-S.xy)/S.z*2.6+4.));}
  float sx=(S.x-.5*R.x)/R.y;
@@ -73,8 +73,8 @@ void main(){
  float fog=smoothstep(.2,.0,y+.05*(fb(vec2(x*3.+T*.02+P*.3,y*9.))-.5));c=mix(c,mix(C,B,.35),fog*.42);
  if(W.w>.05){float g=fb(vec2(x*2.2+T*.02,y*5.-T*.004));vec3 u=mix(vec3(dot(mix(C,B,.4),vec3(.33))),mix(C,B,.4),.4)*.9;c=mix(c,u,W.w*smoothstep(.72,.1,y)*(.55+.5*g));}
  float gx=x+P*.55,gr=.05+.034*sin(gx*3.1+1.)+.012*sin(gx*8.3)+.006*n1(gx*30.);c=mix(c,G,smoothstep(gr+px,gr-px,y));
- if(W.y>.05){for(int i=0;i<3;i++){float f=float(i),k=26.+f*17.;vec2 q=vec2(x*k+y*k*.16,y*(3.2-f*.5)+T*(3.4-f*.6));float n=floor(q.x),r=h1(n+f*31.);q.y+=r*9.;float s=smoothstep(.42,.5,fract(q.x))*smoothstep(.58,.5,fract(q.x)),v=fract(q.y);c+=s*smoothstep(.0,.3,v)*smoothstep(.42,.3,v)*step(1.-W.y*.75,h2(vec2(n,floor(q.y)+f)))*(.34-f*.08)*mix(vec3(.8,.9,1.),C,.3);}}
- if(W.z>.05){for(int i=0;i<4;i++){float f=float(i),k=9.+f*7.;vec2 q=vec2(x*k+sin(T*.5+f*2.+y*4.)*.5,y*k+T*(1.5-f*.12)*k*.06);vec2 n=floor(q);float r=h2(n+f*17.);if(r>.6){vec2 o=vec2(h2(n+3.),h2(n+8.))*.6+.2;c=mix(c,vec3(1.),smoothstep(.13,.05,length(fract(q)-o))*(.9-f*.16));}}}
+ if(W.y>.05){for(int i=0;i<3;i++){float f=float(i),k=26.+f*17.;vec2 q=vec2(x*k+y*k*.16,y*(3.2-f*.5)+T*(3.4-f*.6));float n=floor(q.x),r=h1(n+f*31.);q.y+=r*9.;float s=smoothstep(.42,.5,fract(q.x))*smoothstep(.58,.5,fract(q.x)),v=fract(q.y);c+=s*smoothstep(.0,.3,v)*smoothstep(.42,.3,v)*step(1.-W.y*.75,h2(vec2(n,floor(q.y)+f)))*(.34-f*.08)*(1.-.5*smoothstep(.55,.75,y))*mix(vec3(.8,.9,1.),C,.3);}}
+ if(W.z>.05){for(int i=0;i<4;i++){float f=float(i),k=9.+f*7.;vec2 q=vec2(x*k+sin(T*.5+f*2.+y*4.)*.5,y*k+T*(1.5-f*.12)*k*.06);vec2 n=floor(q);float r=h2(n+f*17.);if(r>.6){vec2 o=vec2(h2(n+3.),h2(n+8.))*.6+.2;c=mix(c,vec3(1.),smoothstep(.13,.05,length(fract(q)-o))*(.9-f*.16)*(1.-.62*smoothstep(.55,.75,y)));}}}
  c+=(h2(p+fract(T))-.5)*.012;gl_FragColor=vec4(c,1.);}`;
 
 let mini = false; const TALL = () => mini ? 250 : FULL();

@@ -64,6 +64,6 @@ const cost = x => { const f = x.f ?? x.c; return Math.max(0, f - 16) * 2.2 + Mat
 /** La mejor hora para correr entre las 7 y las 21 de hoy, o de mañana si hoy ya no queda. `busy(fecha, hora)` descarta las ocupadas. */
 export function runAt(d, now, busy = () => false) {
   const t = hourOf(d, now), today = t.slice(0, 10), days = [...new Set(d.h.map(x => x.t.slice(0, 10)))].filter(x => x >= today).slice(0, 2);
-  for (const day of days) { const L = d.h.filter(x => x.t.startsWith(day) && x.t > t && hh(x.t) >= 7 && hh(x.t) <= 21 && !busy(day, hh(x.t))); if (!L.length) continue; const b = L.reduce((p, q) => cost(q) < cost(p) - .5 ? q : p), c = cost(b); if (day === today && c > 30 && days.length > 1) continue; return { ...b, day, today: day === today, h: hh(b.t), ok: c <= 30 }; }
+  for (const day of days) { const L = d.h.filter(x => x.t.startsWith(day) && x.t > t && hh(x.t) >= 7 && hh(x.t) <= 21 && !busy(day, hh(x.t))); if (!L.length) continue; const b = L.reduce((p, q) => cost(q) < cost(p) - .5 ? q : p), c = cost(b); if (day === today && c > 30 && days.length > 1) continue; return { ...b, date: day, today: day === today, h: hh(b.t), ok: c <= 30 }; }
   return null;
 }
