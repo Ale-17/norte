@@ -11,7 +11,7 @@ import * as P from './path.js';
 import { act, $, $$, sheet, closeSheet, toast, openForm, empty, btn, row, meter, lineChart, bars, link, tag, ask, hydrate } from './ui.js';
 import { db, st, lens, go, save, head, fhero, ibtn, sec, more, base, taskRow } from './core.js';
 import { land } from './land.js';
-import { dayStrip, face, MOOD } from './views-balance.js';
+import { dayStrip, daysCard, face, MOOD } from './views-balance.js';
 import { week } from './views-week.js';
 import { V, rerender, noticeRow, list, goalRow, agRow } from './views-main.js';
 
@@ -69,7 +69,7 @@ V.revisiones = () => {
   const ref = today(), R = S.all('reviews').sort(by(r => r.updatedAt, -1)), ws = weekStart(ref), pm = ym(addDays(ym(ref) + '-01', -1)), did = k => !!S.get('reviews', k), dw = Array.from({ length: 7 }, (_, i) => addDays(ws, i)), n = dw.filter(d => did('noche-' + d)).length;
   const Y = R0.years(db(), ref).filter(k => R0.worth(R0.recap(db(), k, ref, lens()))).slice(0, 3);
   const C = [['dia-' + ref, 'dia', 'Inicio del día', cap(longDate(ref).split(' ')[0])], ['noche-' + ref, 'whoop', 'Final del día', cap(longDate(ref).split(' ')[0])], ['semana-' + ws, 'agenda', 'Semana', 'Hasta hoy'], ['mes-' + ym(ref), 'metas', cap(monthName(ref).split(' ')[0]), 'Hasta hoy'], ['mes-' + pm, 'subs', cap(monthName(pm + '-01').split(' ')[0]), 'Mes completo']];
-  return h`${fhero('Revisiones', '', h`<div class="huge">${n}</div><p class="under">${n === 1 ? 'día cerrado' : 'días cerrados'} esta semana</p>`, 'semana')}${Y.length > 0 && h`<div class="stcs">${Y.map(k => storyCard(k, 'Tu año'))}</div>`}<div class="pst">${C.map(([k, f, t, x]) => h`<button data-a="go" data-x="revision-${k}" data-f="${f}">${land(f)}<small>${x}</small><b>${t}</b>${did(k) && h`<i class="ok">${ico('check')}</i>`}</button>`)}</div>
+  return h`${fhero('Revisiones', '', h`<div class="huge">${n}</div><p class="under">${n === 1 ? 'final' : 'finales'} del día esta semana</p>`, 'semana')}${lens() !== 'trabajo' && daysCard(db(), st())}${Y.length > 0 && h`<div class="stcs">${Y.map(k => storyCard(k, 'Tu año'))}</div>`}<div class="pst">${C.map(([k, f, t, x]) => h`<button data-a="go" data-x="revision-${k}" data-f="${f}">${land(f)}<small>${x}</small><b>${t}</b>${did(k) && h`<i class="ok">${ico('check')}</i>`}</button>`)}</div>
     ${R.length > 0 && sec('Historial', h`<div class="rows">${R.slice(0, 40).map(r => row({ a: 'go', x: 'revision-' + r.id, title: RN[r.type], sub: r.learn || r.next || '', right: r.type === 'mes' ? monthName(r.key + '-01') : shortDate(r.key) }))}</div>`)}`;
 };
 V.revision = arg => {

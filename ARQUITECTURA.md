@@ -56,7 +56,9 @@ Alternativa descartada por ahora: app nativa (APK) con servidor propio. Daría p
 - La calidad es una suma fija de señales editables. Las medias usan solo días con dos comidas o más con calorías.
 - La referencia de calorías es opcional: fórmula de Mifflin-St Jeor, recorte del 10 % como máximo y nunca bajo el gasto en reposo.
 
-### Mi día
+### Mis días
+
+- La nota se dibuja en un solo anillo con tres tramos (40, 40 y 20). `coins()` pinta los días en pequeño en Hoy, en la semana y en el mes; `mosaic()` resume lo que hubo ese día con los registros de cada sección. `places()` (`find.js`) lleva a una pantalla por las palabras con las que se pide.
 
 - Gasto estimado = reposo (Mifflin-St Jeor) × 1,4 + ejercicio. El 1,4 es el límite bajo de la banda sedentaria de FAO/OMS/ONU; el ejercicio se suma aparte para no contarlo dos veces.
 - Ejercicio: si WHOOP da calorías se usan, restando el reposo de ese rato. Si no, se estiman con el peso y valores MET medios; en carrera, 1 kcal por kilo y kilómetro. Sin peso, duración o tipo conocido, no hay cifra.

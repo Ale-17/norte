@@ -324,7 +324,7 @@ act.subdel = x => { const [c, id, k, i] = x.split('|'), a = S.get(c, id)[k]; S.p
 /* ================= Más ================= */
 export const props = () => S.all('proposals').filter(p => p.kind !== 'memory');
 export const MODS = {
-  dia: ['Mi día', 'heart'], agenda: ['Agenda', 'cal'], tareas: ['Tareas', 'list'], objetivos: ['Metas', 'target'], proyectos: ['Proyectos', 'folder'], suscripciones: ['Suscripciones', 'loop', 'Cuotas'], correo: ['Correo', 'mail'], asistente: ['Asistente', 'spark'], viajes: ['Viajes', 'plane'], vivienda: ['Vivienda', 'home'], pedidos: ['Pedidos', 'box'], personas: ['Cumpleaños y regalos', 'gift'], planes: ['Planes', 'star'], carrera: ['Carrera', 'work'], revisiones: ['Revisiones', 'sun'], avisos: ['Avisos', 'bell'], ias: ['ChatGPT y Meta AI', 'swap']
+  dia: ['Mis días', 'heart'], agenda: ['Agenda', 'cal'], tareas: ['Tareas', 'list'], objetivos: ['Metas', 'target'], proyectos: ['Proyectos', 'folder'], suscripciones: ['Suscripciones', 'loop', 'Cuotas'], correo: ['Correo', 'mail'], asistente: ['Asistente', 'spark'], viajes: ['Viajes', 'plane'], vivienda: ['Vivienda', 'home'], pedidos: ['Pedidos', 'box'], personas: ['Cumpleaños y regalos', 'gift'], planes: ['Planes', 'star'], carrera: ['Carrera', 'work'], revisiones: ['Revisiones', 'sun'], avisos: ['Avisos', 'bell'], ias: ['ChatGPT y Meta AI', 'swap']
 };
 const TINT = { objetivos: 'metas', suscripciones: 'subs', viajes: 'viaje', vivienda: 'casa', revisiones: 'semana', asistente: 'ias' };
 if (S.own) { delete MODS.asistente; MODS.ias = ['IA', 'spark']; }

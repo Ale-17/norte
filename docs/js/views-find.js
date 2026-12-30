@@ -8,7 +8,7 @@ import { db, lens, go } from './core.js';
 import { land } from './land.js';
 import { logo } from './brand.js';
 import { foodPic } from './dish.js';
-import { find, ideas, WHERE, dateOf } from './find.js';
+import { find, places, dayAsk, ideas, WHERE, dateOf } from './find.js';
 
 const F = { tasks: 'tareas', events: 'agenda', subs: 'subs', workouts: 'entrenos', routines: 'entrenos', goals: 'metas', projects: 'proyectos', trips: 'viaje', wishes: 'planes', gifts: 'personas', orders: 'pedidos', certs: 'carrera', wins: 'carrera', homes: 'casa', notes: 'semana' };
 const LOOK = { tx: ['gastos', 'money'], meals: ['comida', 'food'], gym: ['entrenos', 'gym'], ex: ['entrenos', 'gym'], sleep: ['dia', 'moon'], weight: ['dia', 'heart'] };
@@ -47,8 +47,8 @@ function draw() {
     const I = ideas(D, ref), Z = Object.keys(WHERE).flatMap(c => D[c].filter(d => c !== 'tx' || d.type === 'gasto').map(d => [c, d])).sort((a, b) => (b[1].updatedAt || b[1].createdAt || 0) - (a[1].updatedAt || a[1].createdAt || 0)).slice(0, 6);
     box.innerHTML = String(h`${I.length > 0 && h`<div class="qid">${I.map(([k, t, s, cat]) => h`<button data-a="qask" data-x="${t}">${k === 'tx' ? logo(s, 'sm', cat) : k === 'meals' ? h`<span class="fpc">${foodPic(s)}</span>` : h`<span class="ric cic" data-f="${LOOK[k][0]}">${ico(LOOK[k][1])}</span>`}<b>${t}</b>${ico('next')}</button>`)}</div>`}${Z.length > 0 && h`<h3>Lo último</h3><div class="rows">${Z.map(([c, d]) => line(c, d))}</div>`}`); return;
   }
-  const R = find(q, D, ref, per);
-  box.innerHTML = String(R.A.length || R.groups.length ? h`${R.A.some(a => a.months) && chips(R)}${R.A.length > 0 && h`<div class="ans2">${R.A.map((a, i) => answer(a, i, R))}</div>`}${R.groups.map(g => { const all = open.has(g.c), l = all ? g.l.slice(0, 60) : g.l.slice(0, 4); return h`<h3>${g.n}<small>${g.l.length}</small></h3><div class="rows">${l.map(d => line(g.c, d))}</div>${!all && g.l.length > 4 && h`<button class="btn soft wide qmo" data-a="qmore" data-x="${g.c}">Ver ${Math.min(60, g.l.length)}</button>`}`; })}` : h`${R.P && chips(R)}<div class="qno">${ico('search')}<b>Sin resultados</b></div>`);
+  const R = find(q, D, ref, per), dq = dayAsk(q, ref), Go = dq ? [['dia-' + dq, dq === ref ? 'Hoy' : cap(longDate(dq)), 'heart', 'dia']] : places(q);
+  box.innerHTML = String(R.A.length || R.groups.length || Go.length ? h`${Go.length > 0 && h`<div class="qgo">${Go.map(([r, n, ic, f]) => h`<button data-a="qgo" data-x="${r}" data-f="${f}">${land(f)}${ico(ic)}<b>${n}</b>${ico('next')}</button>`)}</div>`}${R.A.some(a => a.months) && chips(R)}${R.A.length > 0 && h`<div class="ans2">${R.A.map((a, i) => answer(a, i, R))}</div>`}${R.groups.map(g => { const all = open.has(g.c), l = all ? g.l.slice(0, 60) : g.l.slice(0, 4); return h`<h3>${g.n}<small>${g.l.length}</small></h3><div class="rows">${l.map(d => line(g.c, d))}</div>${!all && g.l.length > 4 && h`<button class="btn soft wide qmo" data-a="qmore" data-x="${g.c}">Ver ${Math.min(60, g.l.length)}</button>`}`; })}` : h`${R.P && chips(R)}<div class="qno">${ico('search')}<b>Sin resultados</b></div>`);
 }
 act.search = x => {
   q = typeof x === 'string' ? x : ''; per = undefined; open = new Set();
@@ -56,6 +56,7 @@ act.search = x => {
   i.value = q; i.oninput = () => { q = i.value; per = undefined; open.clear(); draw(); }; i.onkeydown = e => { if (e.key === 'Enter') i.blur(); }; draw();
 };
 act.qask = t => { q = t; per = undefined; const i = $('#q'); i.value = t; i.blur(); draw(); $('#qr').closest('.sbody')?.scrollTo(0, 0); };
+act.qgo = r => { closeAll(); r.startsWith('dia') ? act.diago(r.slice(4)) : go(r); };
 act.qper = k => { const ref = today(); per = { '': null, m: mark(ym(ref)), p: mark(ym(addMonths(ym(ref) + '-01', -1))), y: { a: ref.slice(0, 4) + '-01-01', b: ref.slice(0, 4) + '-12-31', n: 'Este año' } }[k]; draw(); };
 act.qmon = m => { const v = mark(m), cur = find(q, data(), today(), per).P; per = cur && cur.a === v.a && cur.b === v.b ? null : v; navigator.vibrate?.(8); draw(); };
 act.qmore = c => { open.add(c); draw(); };

@@ -1,12 +1,13 @@
-// Mi día: la nota 40/40/20, cómo se reparte, y la semana y el mes con los mismos datos.
+// Mis días: la nota 40/40/20, el resumen de cada día, y la semana y el mes con los mismos datos.
 import { foodPic } from './dish.js';
-import { h, Safe, ico, today, addDays, stamp, longDate, relDate, num, plural, cap, dow, DAY1, DAYS, sum, ym, monthEnd, monthName, addMonths, weekStart, readNum } from './util.js';
+import { h, Safe, ico, today, addDays, stamp, longDate, relDate, num, plural, cap, dow, DAY1, DAYS, sum, ym, monthEnd, monthName, addMonths, weekStart, readNum, eur } from './util.js';
 import * as S from './store.js';
 import * as F from './food.js';
 import * as B from './balance.js';
 import * as Q from './score.js';
 import * as OLD from './legacy.js';
-import { act, $, $$, sheet, closeSheet, btn, ask, tag, toast } from './ui.js';
+import { act, $, $$, sheet, closeSheet, btn, ask, tag, toast, onHydrate } from './ui.js';
+import { logo } from './brand.js';
 import { db, st, go, save, fhero, tabs, sec, more, ibtn } from './core.js';
 import { V, rerender } from './views-main.js';
 import { land } from './land.js';
@@ -20,13 +21,22 @@ act.diatab = k => { tab = k; wk = cm = 0; location.hash === '#dia' ? rerender() 
 act.diawk = n => { wk = Math.min(0, wk + +n); rerender(); };
 act.diamon = n => { cm = Math.min(0, cm + +n); rerender(); };
 
-/* ---------- La nota: tres anillos, uno por pilar ---------- */
-const RAD = [['c', 70], ['t', 53], ['s', 36]], dash = (r, v) => { const C = 2 * Math.PI * r; return `${(Math.max(0, Math.min(100, v || 0)) / 100 * C).toFixed(1)} ${C.toFixed(1)}`; };
+/* ---------- La nota: un anillo en tres tramos, tan largos como lo que pesa cada pilar ---------- */
+const CIR = 2 * Math.PI * 65, SEG = { c: [0, .4], t: [.4, .4], s: [.8, .2] }, LG = 17, MI = 21;
+const len = (k, w) => SEG[k][1] * CIR - w - 5, turn = (k, w) => ((SEG[k][0] * CIR + (w + 5) / 2) / CIR * 360 - 90).toFixed(1), dash = (k, v, w = LG) => `${(Math.max(0, Math.min(100, v || 0)) / 100 * len(k, w)).toFixed(1)} ${CIR.toFixed(1)}`;
 const mid = X => X.closed ? String(sh(X.total)) : X.ready != null ? String(sh(X.ready)) : `${3 - X.miss.length}/3`;
+const arcs = (X, w) => DIM.map(([k]) => { const v = X[k] ? X[k].v ?? X[k].part : 0, a = `cx="80" cy="80" r="65" stroke-width="${w}" transform="rotate(${turn(k, w)} 80 80)"`; return `<circle class="rt0 r-${k}" ${a} stroke-dasharray="${dash(k, 100, w)}"/><circle class="r-${k} ${v > 0 ? '' : 'nil'}" data-k="${k}" ${a} stroke-dasharray="${dash(k, v, w)}"/>`; }).join('');
 export function rings(X, size = '') {
   const m = mid(X), say = DIM.map(([k, n]) => `${n} ${X[k].v == null ? 'pendiente' : sh(X[k].v)}`).join(', ');
-  return new Safe(`<svg viewBox="0 0 160 160" class="rings ${size} ${X.closed ? '' : 'soft'}" role="img" aria-label="Nota ${X.closed ? m : 'pendiente'}. ${say}">${RAD.map(([k, r]) => { const v = X[k].v ?? X[k].part; return `<circle class="rt0 r-${k}" cx="80" cy="80" r="${r}"/><circle class="r-${k} ${v > 0 ? '' : 'nil'}" data-k="${k}" cx="80" cy="80" r="${r}" transform="rotate(-90 80 80)" stroke-dasharray="${dash(r, v)}"/>`; }).join('')}<text x="80" y="80" class="${m.length > 2 ? 'sm' : ''}">${m}</text></svg>`);
+  return new Safe(`<svg viewBox="0 0 160 160" class="rings ${size} ${X.closed ? '' : 'soft'}" role="img" aria-label="Nota ${X.closed ? m : 'pendiente'}. ${say}">${arcs(X, size === 'sm' ? MI : LG)}<text x="80" y="82" class="${m.length > 2 ? 'sm' : ''}">${m}</text></svg>`);
 }
+/** Un día en pequeño: su nota, lo que lleva hoy o un más si está por poner. */
+const X3 = x => x.ready != null ? sh(x.ready) : '+';
+function coin(x, first, now) {
+  const old = !x.fut && x.total == null && past(x, first, now) ? OLD.score(db(), st(), x.d, now).total : null, today1 = x.d === now.date, t = x.total != null ? sh(x.total) : x.fut ? '' : old != null ? old : today1 ? X3(x) : x.any ? '+' : '';
+  return { say: x.total != null ? `${sh(x.total)}, ${x.word}` : x.fut ? 'aún no' : old != null ? `${old}, nota anterior` : x.any || today1 ? 'pendiente' : 'sin datos', svg: new Safe(`<svg viewBox="0 0 160 160" class="rings mi ${x.fut ? 'fut' : x.total == null ? x.any || today1 ? 'soft' : 'none' : ''}" aria-hidden="true">${arcs(x, MI)}<text x="80" y="83" class="${String(t).length > 2 ? 'sm' : ''}">${t}</text></svg>`) };
+}
+const coins = (L, sel, first, now) => L.map(x => { const c = coin(x, first, now); return h`<button data-a="diago" data-x="${x.d}" class="${x.d === sel && 'sel'} ${x.d === now.date && 'now'}" ${x.fut && new Safe('disabled')} aria-current="${x.d === sel}" aria-label="${longDate(x.d)}: ${c.say}${x.t?.isRest ? ', descanso' : ''}"><em>${DAY1[dow(x.d)]}</em>${c.svg}<small>${+x.d.slice(8)}</small></button>`; });
 const lines = X => h`<span class="tri">${DIM.map(([k, n]) => h`<span class="d-${k}"><i></i><span>${k === 't' ? tName(X) : n}</span><b class="${X[k].v == null && 'no'}">${sh(X[k].v)}</b></span>`)}</span>`;
 /** Días apilados: cada tramo es lo que ese pilar aporta a la nota. */
 const stack = (D, first, now) => h`<div class="wks">${D.map(x => { const o = !x.fut && x.total == null && past(x, first, now); return h`<button data-a="diago" data-x="${x.d}" class="${x.d === now.date && 'now'}" ${x.fut && new Safe('disabled')} aria-label="${longDate(x.d)}: ${x.total != null ? sh(x.total) : x.fut ? 'aún no' : 'pendiente'}${x.t?.isRest ? ', descanso' : ''}"><small>${x.total != null ? sh(x.total) : ''}</small><span class="wbar ${x.total == null && (o ? 'pre' : 'nil')}">${x.total != null && DIM.map(([k]) => h`<i class="d-${k}" style="height:${(x[k].v * Q.PART[k] / 100).toFixed(1)}%"></i>`)}</span><em>${DAY1[dow(x.d)]}${x.t?.isRest && h`<u></u>`}</em></button>`; })}</div>`;
@@ -37,8 +47,33 @@ const past = (x, first, now) => x.d < first && x.d < now.date;
 /* ================= Pantalla ================= */
 V.dia = () => {
   const D = db(), now = stamp(), s = st(), X = { dia: day, semana: week, mes: month }[tab](D, s, now);
-  return h`${fhero('Mi día', ibtn('target', 'foodgoal', '', 'Mis datos'), h`${tabs(tab, 'diatab', [['dia', 'Día'], ['semana', 'Semana'], ['mes', 'Mes']])}${X.hero}`, 'dia')}${X.body}`;
+  return h`${fhero('Mis días', ibtn('target', 'foodgoal', '', 'Mis datos'), h`${tabs(tab, 'diatab', [['dia', 'Día'], ['semana', 'Semana'], ['mes', 'Mes']])}${X.hero}`, 'dia')}${X.body}`;
 };
+/** Semanas seguidas que se pasan con el dedo. La elegida queda a la vista. */
+function reel(D, s, d, now) {
+  const cur = weekStart(now.date), w = weekStart(d), a = w < addDays(cur, -28) ? w : addDays(cur, -28), first = firstDay(D);
+  return h`<div class="dwk" aria-label="Días">${Array.from({ length: 5 }, (_, i) => { const o = addDays(a, i * 7); return o <= cur && h`<div class="${o === w && 'on'}">${coins(Array.from({ length: 7 }, (_, j) => { const x = addDays(o, j); return x > now.date ? { d: x, fut: true } : Q.score(D, s, x, now); }), d, first, now)}</div>`; })}</div>`;
+}
+onHydrate(r => { const o = $('.dwk>.on', r) || $('.dwk>.on'); if (o) o.parentNode.scrollLeft = o.offsetLeft - o.parentNode.offsetLeft; });
+/* Con el dedo sobre la nota se pasa de día. */
+let sx = null; document.addEventListener('touchstart', e => { const t = e.touches[0]; sx = e.touches.length === 1 && e.target.closest?.('.fh[data-f=dia] .scoreh') ? [t.clientX, t.clientY] : null; }, { passive: true });
+document.addEventListener('touchend', e => { if (!sx) return; const t = e.changedTouches[0], dx = t.clientX - sx[0], dy = t.clientY - sx[1]; sx = null; if (Math.abs(dx) < 48 || Math.abs(dx) < Math.abs(dy) * 1.6) return; if (dx < 0 && !bd) return; navigator.vibrate?.(8); act.dianav(dx > 0 ? -1 : 1); }, { passive: true });
+
+/* ---------- El resumen: lo que hubo ese día, cada cosa en su cuadro ---------- */
+const hm = v => { const m = Math.round(v * 60); return h`${Math.floor(m / 60)}<em> h</em>${m % 60 > 0 && h` ${m % 60}<em> min</em>`}`; };
+function mosaic(D, X, A, T, d) {
+  const y = D.daily.find(x => x.id === d) || {}, G = D.tx.filter(t => t.type === 'gasto' && t.date === d), K = D.tasks.filter(t => t.status === 'done' && t.doneAt === d), E = D.events.filter(e => e.date === d), w = A.works.map(o => o.w), C = [];
+  const box = (f, icon, name, big, sub, a, x, art = '', wide) => C.push({ wide, el: (last) => h`<button class="${(wide || last) && 'wide'}" data-f="${f}" data-a="${a}" data-x="${x}">${land(f)}<small>${ico(icon)}${name}</small><strong>${big}</strong>${sub && h`<span>${sub}</span>`}${art}</button>` });
+  if (T.list.length) box('comida', 'food', plural(T.list.length, 'comida', 'comidas'), T.kcal != null ? h`${num(T.kcal, 0)}<em> kcal</em>` : 'Anotada', T.kcal != null && tag('est'), 'diadet', '', h`<div class="plt">${T.list.slice(0, 4).map(m => foodPic(m.title))}</div>`, true);
+  if (w.length) { const min = sum(w, x => x.min), km = sum(w, x => x.km); box('entrenos', 'gym', w.length > 1 ? `${w.length} entrenos` : 'Entreno', km > 0 ? h`${num(km)}<em> km</em>` : min ? h`${min}<em> min</em>` : 'Hecho', w.map(x => x.title).join(', '), 'go', 'entreno-' + w[0].id); } else if (X.t.isRest) box('entrenos', 'moon', 'Entreno', 'Descanso', '', 'diaset', d + '|t');
+  if (y.sleep > 0) box('whoop', 'moon', 'Sueño', hm(y.sleep), y.recovery != null && `Recuperación ${num(y.recovery, 0)}\u00a0%`, 'diabody', d);
+  if (G.length) box('gastos', 'money', plural(G.length, 'gasto', 'gastos'), eur(sum(G, x => x.amount)), '', 'gomes', '', h`<div class="lgs">${G.slice(0, 4).map(t => logo(t.title || t.cat, 'sm', t.cat))}</div>`);
+  if (K.length) box('tareas', 'check', K.length > 1 ? 'Tareas hechas' : 'Tarea hecha', K.length, K.slice(0, 2).map(t => t.title).join(', '), 'go', 'tareas');
+  if (E.length) box('agenda', 'cal', 'Agenda', E.length > 1 ? E.length : E[0].time || 'Todo el día', E.slice(0, 2).map(e => e.title).join(', '), 'go', 'agenda');
+  if (y.mood || y.energy) box('dia', 'heart', 'Estado', y.mood ? MOOD[y.mood - 1] : `Energía ${ENER[y.energy - 1].toLowerCase()}`, y.mood && y.energy && `Energía ${ENER[y.energy - 1].toLowerCase()}`, 'diabody', d, y.mood && h`<i class="fc">${face(y.mood)}</i>`);
+  const N = C.filter(c => !c.wide).length; return C.length > 0 && h`<div class="dmo">${C.map((c, i) => c.el(i === C.length - 1 && N % 2 === 1))}</div>`;
+}
+act.diadet = () => $('#ddet')?.closest('.s').scrollIntoView({ behavior: 'smooth', block: 'start' });
 const nav = (title, a, back, fwd, wb, wf) => h`<div class="mnav">${ibtn('back', a, '-1', wb)}<b>${title}</b>${fwd ? ibtn('next', a, '1', wf) : h`<span class="ib"></span>`}</div>`;
 
 function card(X, [k, n, icon]) {
@@ -50,13 +85,14 @@ function card(X, [k, n, icon]) {
 function day(D, s, now) {
   const d = bd || now.date, X = Q.score(D, s, d, now), A = B.analyse(D, s, d, now), T = A.food, old = !X.closed && past(X, firstDay(D), now) ? OLD.score(D, s, d, now).total : null;
   const items = [...T.list.map(m => ({ t: m.time, title: m.title, v: m.kcal != null ? `${num(m.kcal, 0)} kcal` : 'sin kcal', a: 'mealopen', x: m.id })), ...A.works.map(({ w, kcal }) => ({ t: w.startedAt, title: w.title, v: w.min ? `${w.min} min` : kcal != null ? `${num(kcal, 0)} kcal` : '', a: 'go', x: 'entreno-' + w.id, ex: true }))].sort((a, b) => (a.t || '99') < (b.t || '99') ? -1 : 1);
-  const hero = h`${nav(cap(d === now.date ? 'hoy' : relDate(d)), 'dianav', 1, d < now.date, 'Día anterior', 'Día siguiente')}<div class="scoreh">${rings(X, 'lg')}<h2>${X.closed ? X.word : X.ready != null ? 'Lista para guardar' : 'Pendiente'}</h2>${X.closed ? h`<p class="eqn">${DIM.map(([k], i) => h`${i > 0 && ' + '}<b class="d-${k}">${dec(X[k].v * Q.PART[k] / 100)}</b>`)} = ${dec(X.total)}</p>` : h`<p class="eqn">${X.miss.length > 0 ? `Falta ${X.miss.join(', ').replace(/, ([^,]*)$/, ' y $1')}` : ''}${old != null ? h`<br>Nota anterior: ${old}` : ''}</p>`}</div>`;
+  const hero = h`${nav(d === now.date ? `Hoy, ${longDate(d).split(' de ')[0]}` : cap(longDate(d)), 'dianav', 1, d < now.date, 'Día anterior', 'Día siguiente')}${reel(D, s, d, now)}<div class="scoreh"><button class="rgb" data-a="diaset" data-x="${d}" aria-label="${X.closed ? 'Cambiar la nota' : 'Poner nota'}">${X.closed || X.ready != null ? rings(X, 'lg') : new Safe(String(rings(X, 'lg')).replace(/<text.*<\/text>/, '<path class="rpl" d="M80 58v44M58 80h44"/>'))}</button><h2>${X.closed ? X.word : X.ready != null ? 'Lista para guardar' : d === now.date ? 'Día en marcha' : 'Sin nota'}</h2>${X.closed ? h`<p class="eqn">${DIM.map(([k], i) => h`${i > 0 && ' + '}<b class="d-${k}">${dec(X[k].v * Q.PART[k] / 100)}</b>`)} = ${dec(X.total)}</p>` : h`<p class="eqn">${X.miss.length > 0 ? `Falta ${X.miss.join(', ').replace(/, ([^,]*)$/, ' y $1')}` : ''}${old != null ? h`<br>Nota anterior: ${old}` : ''}</p>`}</div>`;
   const body = h`<div class="btns lead-btns">${btn(X.closed ? X.newer ? 'Revisar la nota' : 'Cambiar la nota' : 'Poner nota', 'diaset', d, X.closed && !X.newer ? 'soft' : 'hot', X.closed ? 'edit' : 'check')}</div>
-    <div class="dims">${DIM.map(k => card(X, k))}</div>
+    ${mosaic(D, X, A, T, d)}
     <div class="btns addrow3">${btn('Comida', 'diameal', d, 'soft', 'food')}${btn('Entreno', 'diawork', d, 'soft', 'gym')}${btn('Estado', 'diabody', d, 'soft', 'heart')}</div>
+    ${sec('La nota', h`<div class="dims">${DIM.map(k => card(X, k))}</div>`)}
     ${B.week(D, s, now.date, now).low && h`<div class="note">${ico('heart')}<div><b>Varios días comiendo muy poco</b><p>Si te notas sin fuerza, consúltalo.</p></div></div>`}
     ${T.kcal != null && A.need && sec('Comido y gastado', h`<div class="pts eb">${[['Comido', T.kcal, 'c'], ['Gastado', A.need, 'g']].map(([n, v, k]) => h`<div class="pt ${k}"><span>${n}</span><small>${num(v, 0)} kcal</small><i><u style="width:${(v / Math.max(T.kcal, A.need) * 100).toFixed(0)}%"></u></i></div>`)}</div>`, more('Detalle', 'diahow', d))}
-    ${items.length > 0 && sec(d === now.date ? 'Hoy' : cap(longDate(d)), h`<div class="meals">${items.map(x => h`<button data-a="${x.a}" data-x="${x.x}">${x.ex ? h`<span class="ric" data-f="entrenos">${ico('gym')}</span>` : foodPic(x.title)}<span><b>${x.title}</b>${x.t && h`<small>${x.t}</small>`}</span><span class="kc ${x.ex && 'ex'}">${x.v}</span></button>`)}</div>`)}
+    ${items.length > 0 && sec('Lo anotado', h`<div class="meals" id="ddet">${items.map(x => h`<button data-a="${x.a}" data-x="${x.x}">${x.ex ? h`<span class="ric" data-f="entrenos">${ico('gym')}</span>` : foodPic(x.title)}<span><b>${x.title}</b>${x.t && h`<small>${x.t}</small>`}</span><span class="kc ${x.ex && 'ex'}">${x.v}</span></button>`)}</div>`)}
     ${items.length > 0 && h`<div class="btns" style="margin-top:22px">${btn(S.own ? 'Preguntar a una IA' : 'Preguntar a Claude', 'diaai', d, 'soft wide', 'spark')}</div>`}`;
   return { hero, body };
 }
@@ -69,10 +105,10 @@ function week(D, s, now) {
   return { hero, body: h`${dims(P, dif)}${facts(P)}${todo.length > 0 && sec('Sin nota', h`<div class="chips">${todo.map(x => h`<button data-a="diaset" data-x="${x.d}">${cap(DAYS[dow(x.d)])}</button>`)}</div>`)}` };
 }
 function month(D, s, now) {
-  const m = ym(addMonths(ym(now.date) + '-01', cm)), a = m + '-01', P = Q.period(D, s, a, monthEnd(a), now), first = firstDay(D), cell = P.days.map(x => ({ x, old: !x.fut && x.total == null && past(x, first, now) ? OLD.score(D, s, x.d, now).total : null })), prev = Q.period(D, s, addMonths(a, -1), cm ? addDays(a, -1) : addDays(addMonths(a, -1), Math.max(1, P.of) - 1), now), dif = Q.versus(P, prev);
+  const m = ym(addMonths(ym(now.date) + '-01', cm)), a = m + '-01', P = Q.period(D, s, a, monthEnd(a), now), first = firstDay(D), prev = Q.period(D, s, addMonths(a, -1), cm ? addDays(a, -1) : addDays(addMonths(a, -1), Math.max(1, P.of) - 1), now), dif = Q.versus(P, prev);
   const hero = h`${nav(cap(monthName(a)), 'diamon', 1, cm < 0, 'Mes anterior', 'Mes siguiente')}${bigN(P)}`;
-  const body = h`<div class="heat m2">${DAY1.map(x => h`<span>${x}</span>`)}${Array.from({ length: dow(a) }, () => h`<i></i>`)}${cell.map(({ x, old }) => x.fut ? h`<button class="fut" disabled><small>${+x.d.slice(8)}</small></button>` : h`<button class="${x.total != null ? 'b-' + x.band : old != null ? 'was' : 'b-no'} ${x.d === now.date && 'sel'}" data-a="diago" data-x="${x.d}" aria-label="${longDate(x.d)}: ${x.total != null ? sh(x.total) + ', ' + x.word : old != null ? `${old}, nota anterior` : 'pendiente'}${x.t.isRest ? ', descanso' : ''}"><small>${+x.d.slice(8)}</small><b>${x.total != null ? sh(x.total) : old ?? '–'}</b>${x.t.isRest && h`<u></u>`}</button>`)}</div>
-    <div class="key hk">${[['top', '90 o más'], ['alto', '75'], ['medio', '60'], ['bajo', 'Menos']].map(([k, n]) => h`<span class="b-${k}">${n}</span>`)}<span class="kr">Descanso</span>${cell.some(c => c.old != null) && h`<span class="was">Nota anterior</span>`}</div>${dims(P, dif)}${facts(P)}`;
+  const best = P.days.filter(x => x.total != null).sort((p, q) => q.total - p.total)[0];
+  const body = h`<div class="dcal"><header>${DAY1.map(x => h`<span>${x}</span>`)}</header><div>${Array.from({ length: dow(a) }, () => h`<i></i>`)}${coins(P.days, '', first, now)}</div></div>${best && P.ok > 1 && h`<button class="strip dbest" data-a="diago" data-x="${best.d}">${rings(best, 'sm')}<span class="dstx"><small>El mejor día</small><b>${cap(longDate(best.d))}</b></span>${ico('next')}</button>`}${dims(P, dif)}${facts(P)}`;
   return { hero, body };
 }
 
@@ -91,7 +127,7 @@ function czdraw() {
   const train = h`${T.list.map(x => h`${(T.list.length > 1 || x.extra) && h`<h4>${x.w.title}${x.extra ? ', extra' : ''}</h4>`}${Q.FACT.t.map(f => pick('t', f, x.v[f[0]], x.mine[f[0]], x.text[f[0]], x.w.id))}`)}${(!T.n || T.skip.length > 0) && h`<div class="fq ${!T.rest && !rec.rest && 'no'}"><div><b>${T.n ? `${T.skip.map(p => p.title).join(', ')}, sin hacer` : T.planned.length ? T.planned.map(p => p.title).join(', ') : 'Sin entrenos anotados'}</b></div><div class="lv two" role="radiogroup" aria-label="Entreno">${[[T.rest === 'plan' ? 'plan' : 'adapt', 'Tocaba descansar'], ['no', 'No entrené']].map(([v, n]) => h`<button data-a="czrest" data-x="${v}" role="radio" aria-checked="${(rec.rest || T.rest) === v}">${n}</button>`)}</div></div>${T.planned.length > 0 && rec.rest && h`<div class="chips" role="radiogroup" aria-label="Motivo" style="margin-top:10px">${WHY.map(y => h`<button data-a="czwhy" data-x="${y}" role="radio" aria-checked="${rec.why === y}">${y}</button>`)}</div>`}`}`;
   $('#cz', el).innerHTML = String(h`${box('c', 'Comida', Q.FACT.c.map(f => pick('c', f, X.c.f[f[0]], rec.f[f[0]], X.c.text[f[0]])))}${box('t', tName(X), train)}${box('s', 'Sueño y descanso', Q.FACT.s.map(f => pick('s', f, X.s.f[f[0]], rec.f[f[0]], X.s.text[f[0]])))}`);
   $('#czl', el).innerHTML = String(lines(X)); const svg = $('.rings', el), m = mid(X); svg.classList.toggle('soft', X.ready == null);
-  for (const [k, r] of RAD) { const c = $(`[data-k=${k}]`, svg), v = X[k].v ?? X[k].part; c.setAttribute('stroke-dasharray', dash(r, v)); c.classList.toggle('nil', !(v > 0)); } const t = $('text', svg); t.textContent = m; t.setAttribute('class', m.length > 2 ? 'sm' : '');
+  for (const [k] of DIM) { const c = $(`[data-k=${k}]`, svg), v = X[k].v ?? X[k].part; c.setAttribute('stroke-dasharray', dash(k, v)); c.classList.toggle('nil', !(v > 0)); } const t = $('text', svg); t.textContent = m; t.setAttribute('class', m.length > 2 ? 'sm' : '');
   const no = $$('.fq.no', el).length; $('#czs', el).textContent = X.ready != null ? `Guardar un ${sh(X.ready)}` : no ? `Guardar, ${no === 1 ? 'falta 1' : `faltan ${no}`}` : 'Guardar'; $('#czs', el).classList.toggle('soft', X.ready == null);
 }
 act.czset = x => { const [id, l, w] = x.split('|'), o = w ? Z.rec.w[w] ||= {} : Z.rec.f; o[id] = o[id] === +l ? undefined : +l; if (o[id] === undefined) delete o[id]; navigator.vibrate?.(8); czdraw(); };
@@ -130,16 +166,11 @@ if (!S.own) act.diaai = d => {
 };
 
 /* ---------- Versiones pequeñas para otras pantallas ---------- */
-export function scoreCard(D, s) {
-  const now = stamp(), X = Q.score(D, s, now.date, now), a = addDays(now.date, -6), W = Array.from({ length: 7 }, (_, i) => i === 6 ? X : Q.score(D, s, addDays(a, i), now)), Y = W[5], late = now.min < 840 && !Y.closed && Y.any && firstDay(D) <= Y.d, on = !X.closed && (now.min >= 1200 || X.ready != null);
-  return h`<section class="scard" data-f="dia" aria-label="Mi día">${land('dia')}<button class="stop" data-a="diago" data-x="${now.date}">${rings(X)}<span class="sside"><strong>${X.closed ? X.word : 'Hoy'}</strong>${lines(X)}</span></button>${stack(W, firstDay(D), now)}${(late || on || X.newer) && h`<div class="btns">${btn(late ? 'Poner nota a ayer' : X.newer ? 'Revisar la nota' : 'Poner nota', 'diaset', late ? Y.d : now.date, 'inv wide', 'check')}</div>`}</section>`;
-}
-/** La nota en media tarjeta, para ponerla al lado del dinero. */
-export function scoreTile(D, s) {
-  const now = stamp(), W = Array.from({ length: 7 }, (_, i) => Q.score(D, s, addDays(now.date, i - 6), now)), X = W[6], Y = W[5], late = now.min < 840 && !Y.closed && Y.any && firstDay(D) <= Y.d, on = !X.closed && (now.min >= 1200 || X.ready != null), say = late ? 'Poner nota a ayer' : X.newer ? 'Revisar la nota' : 'Poner nota';
-  return h`<section class="tl2" data-f="dia" aria-label="Mi día">${land('dia')}<button class="tlm" data-a="diago" data-x="${now.date}">${rings(X)}<strong>${X.closed ? X.word : 'Mi día'}</strong><span class="t7" aria-hidden="true">${W.map(x => h`<i class="${x.d === now.date && 'now'}"><u style="height:${x.total != null ? Math.max(8, x.total).toFixed(0) : 0}%"></u></i>`)}</span></button>${(late || on || X.newer) && h`<button class="plus" data-a="diaset" data-x="${late ? Y.d : now.date}" aria-label="${say}">${ico('check')}</button>`}</section>`;
+export function daysCard(D, s) {
+  const now = stamp(), W = Array.from({ length: 7 }, (_, i) => Q.score(D, s, addDays(now.date, i - 6), now)), X = W[6], Y = W[5], first = firstDay(D), late = now.min < 840 && !Y.closed && Y.any && first <= Y.d, on = !X.closed && (now.min >= 1200 || X.ready != null);
+  return h`<section class="scard dcard" data-f="dia" aria-label="Mis días">${land('dia')}<button class="dch" data-a="diago" data-x="${now.date}"><strong>Mis días</strong><span>Resumen y nota</span>${ico('next')}</button><div class="dw7">${coins(W, now.date, first, now)}</div>${(late || on || X.newer) && h`<div class="btns">${btn(late ? 'Poner nota a ayer' : X.newer ? 'Revisar la nota' : 'Poner nota a hoy', 'diaset', late ? Y.d : now.date, 'inv wide', 'check')}</div>`}</section>`;
 }
 export function dayStrip(D, s, d, always) {
   const X = Q.score(D, s, d, stamp()); if (!X.any && !always) return '';
-  return h`<button class="strip" data-a="diago" data-x="${d}">${rings(X, 'sm')}<span class="stx"><b>${X.closed ? X.word : 'Nota pendiente'}</b><small>${joinS(DIM.filter(([k]) => X[k].v != null).map(([k, n]) => `${k === 't' ? tName(X) : n} ${sh(X[k].v)}`)) || (d === today() ? 'Se cierra al final del día' : 'Sin cerrar')}</small></span>${ico('next')}</button>`;
+  return h`<button class="strip" data-a="diago" data-x="${d}">${rings(X, 'sm')}<span class="dstx"><b>${X.closed ? X.word : 'Nota pendiente'}</b><small>${joinS(DIM.filter(([k]) => X[k].v != null).map(([k, n]) => `${k === 't' ? tName(X) : n} ${sh(X[k].v)}`)) || (d === today() ? 'Se cierra al final del día' : 'Sin cerrar')}</small></span>${ico('next')}</button>`;
 }

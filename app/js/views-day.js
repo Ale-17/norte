@@ -10,7 +10,7 @@ import * as M from './mail.js';
 import * as G from './gcal.js';
 import { act, frow, $, $$, sheet, closeSheet, toast, btn, row, onHydrate } from './ui.js';
 import { db, st, lens, go, sec, more, ibtn } from './core.js';
-import { scoreCard, scoreTile, dayStrip } from './views-balance.js';
+import { daysCard, dayStrip } from './views-balance.js';
 import { budget } from './money.js';
 import { land } from './land.js';
 import { tripCard } from './views-trip.js';
@@ -26,8 +26,7 @@ let skip = 0, arc = null, old = false;
 V.hoy = () => {
   const D0 = db(), now = stamp(), ref = now.date, s0 = st(), ln = lens(), mode = modeOf(D0, s0, ref), { D, s, blocks } = shape(D0, s0, mode, ref), H = L.headline(D, now, ln), sun = sunTimes(ref), P = D2.plan(D, now, s, ln), N = D2.next(D, now, s, ln);
   arc = { now: now.min, sun, items: P.items.filter(x => x.k === 'event' && x.m != null), a: Math.min(toMin(s.dayStart), sun.rise - 20), b: Math.max(toMin(s.dayEnd), sun.set + 90) };
-  const at = blocks.indexOf('pulso'), pair = !s.compact && at >= 0 && Math.abs(at - blocks.indexOf('dinero')) === 1 && blocks.includes('dinero'), first2 = k => blocks.find(b => b === 'pulso' || b === 'dinero') === k, duet = k => first2(k) && h`<div class="duet">${k === 'pulso' ? [scoreTile(D0, s), money(D, ref, s, true)] : [money(D, ref, s, true), scoreTile(D0, s)]}</div>`;
-  const parts = { plan: () => thread(P, now, D, ref, ln), correo: () => mail(D, ref), atencion: () => attention(D, ref, s, ln), accesos: () => hub(D, ref, s, ln), proximo: () => soon(D, ref, ln), avance: () => push(D, ref, ln), ahora: () => h`${!first && nowCard(N)}${checks(s, mode, now)}${ideas(D, now, s, ln, N[skip % N.length].id)}`, pulso: () => me && (pair ? duet('pulso') : s.compact ? dayStrip(D0, s, ref, true) : scoreCard(D0, s)), dinero: () => me && (pair ? duet('dinero') : s.compact ? purse(D, ref, s) : money(D, ref, s)), atajos: () => me && quick(s, D) };
+  const parts = { plan: () => thread(P, now, D, ref, ln), correo: () => mail(D, ref), atencion: () => attention(D, ref, s, ln), accesos: () => hub(D, ref, s, ln), proximo: () => soon(D, ref, ln), avance: () => push(D, ref, ln), ahora: () => h`${!first && nowCard(N)}${checks(s, mode, now)}${ideas(D, now, s, ln, N[skip % N.length].id)}`, pulso: () => me && (s.compact ? dayStrip(D0, s, ref, true) : daysCard(D0, s)), dinero: () => me && (s.compact ? purse(D, ref, s) : money(D, ref, s)), atajos: () => me && quick(s, D) };
   const me = ln !== 'trabajo', first = N[0].id === 'live';                          // un entreno en curso va siempre arriba
   return h`<header class="hero ${s.compact && 'cmp'}" data-scene="hoy"><div class="top">${ibtn('incog', 'zona', '', 'Zona privada')}<span class="date">${cap(longDate(ref).split(' ')[0])} ${shortDate(ref)}</span><span class="sp"></span>${tools()}</div>
     <h1>${['ev', 'cur'].includes(N[0].id) ? rest(P, now) : H.head}</h1>${H.sub && h`<p class="sub">${H.sub}</p>`}${pills(mode)}<div id="arc" role="img" aria-label="Línea del día: ${arc.items.length ? arc.items.map(x => `${toTime(x.m)} ${x.title}`).join(', ') : 'sin horas ocupadas'}"></div></header>
@@ -73,9 +72,9 @@ function thread(P, now, D, ref, ln) {
 }
 
 /* ---------- Dinero de hoy y registro con un toque ---------- */
-function money(D, ref, s, half) {
+function money(D, ref, s) {
   const G = budget(D, s, ym(ref), ref), exp = G.f.exp, day = G.total && G.left >= 0;
-  return h`<section class="${half ? 'mcard half' : 'mcard'}" data-f="gastos">${land('gastos')}<button data-a="gomes"><small>${day ? G.hoy < 0 ? 'Hoy te has pasado' : 'Hoy puedes gastar' : G.total ? 'Te has pasado este mes' : 'Este mes'}</small><b>${eur(Math.abs(day ? G.hoy : G.total ? G.left : exp), false)}</b>${G.total ? h`<i class="track1" aria-hidden="true"><u style="width:${Math.min(100, G.p * 100).toFixed(0)}%"></u></i><span>${day ? `Quedan ${eur(G.left, false)}${half ? '' : ` en ${plural(G.days, 'día', 'días')}`}` : `${eur(exp, false)} de ${eur(G.total, false)}`}</span>` : half ? h`<span>Sin presupuesto</span>` : ''}</button>${!G.total && !half && btn('Crear presupuesto', 'budgets', '', 'inv sm')}<button class="plus" data-a="gasto" aria-label="Añadir gasto">${ico('plus')}</button></section>`;
+  return h`<section class="mcard" data-f="gastos">${land('gastos')}<button data-a="gomes"><small>${day ? G.hoy < 0 ? 'Hoy te has pasado' : 'Hoy puedes gastar' : G.total ? 'Te has pasado este mes' : 'Este mes'}</small><b>${eur(Math.abs(day ? G.hoy : G.total ? G.left : exp), false)}</b>${G.total ? h`<i class="track1" aria-hidden="true"><u style="width:${Math.min(100, G.p * 100).toFixed(0)}%"></u></i><span>${day ? `Quedan ${eur(G.left, false)} en ${plural(G.days, 'día', 'días')}` : `${eur(exp, false)} de ${eur(G.total, false)}`}</span>` : ''}</button>${!G.total && btn('Crear presupuesto', 'budgets', '', 'inv sm')}<button class="plus" data-a="gasto" aria-label="Añadir gasto">${ico('plus')}</button></section>`;
 }
 /** Lo mismo en una línea, para la vista compacta. */
 function purse(D, ref, s) {
