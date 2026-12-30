@@ -21,6 +21,7 @@ import { offer as moveOffer, start as moveStart } from './views-move.js';
 import './views-work.js';
 import './views-trip.js';
 import './views-week.js';
+import './views-recap.js';
 import './views-mode.js';
 import { BLOCKS as HOY } from './modes.js';
 import './ai.js';

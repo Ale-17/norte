@@ -1,4 +1,5 @@
 // Pantalla Hoy: qué toca ahora, el hilo del día, el cuerpo, las recomendaciones y el correo que pide algo.
+import { storyDue } from './views-recap.js';
 import { h, ico, today, addDays, stamp, longDate, shortDate, relDate, weekStart, ym, toMin, toTime, num, eur, plural, cap, esc, DAY1 } from './util.js';
 import * as S from './store.js';
 import * as L from './logic.js';
@@ -29,7 +30,7 @@ V.hoy = () => {
   const me = ln !== 'trabajo', first = N[0].id === 'live';                          // un entreno en curso va siempre arriba
   return h`<header class="hero ${s.compact && 'cmp'}" data-scene="hoy"><div class="top">${ibtn('incog', 'zona', '', 'Zona privada')}<span class="date">${cap(longDate(ref).split(' ')[0])} ${shortDate(ref)}</span><span class="sp"></span>${tools()}</div>
     <h1>${['ev', 'cur'].includes(N[0].id) ? rest(P, now) : H.head}</h1>${H.sub && h`<p class="sub">${H.sub}</p>`}${pills(mode)}<div id="arc" role="img" aria-label="Línea del día: ${arc.items.length ? arc.items.map(x => `${toTime(x.m)} ${x.title}`).join(', ') : 'sin horas ocupadas'}"></div></header>
-    ${syncBar(true)}${first && nowCard(N)}${me && tripCard(D, s, now)}${!S.own && brief(ref)}${blocks.map(k => parts[k]?.())}
+    ${syncBar(true)}${first && nowCard(N)}${storyDue(D0, ref)}${me && tripCard(D, s, now)}${!S.own && brief(ref)}${blocks.map(k => parts[k]?.())}
     ${props().length > 0 && h`<div class="rows" style="margin-top:28px">${row({ a: 'go', x: 'propuestas', icon: 'spark', title: `${plural(props().length, 'propuesta', 'propuestas')} para ti` })}</div>`}${copyBar()}`;
 };
 act.dayold = () => { old = !old; rerender(); };
