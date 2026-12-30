@@ -5,6 +5,7 @@ import { HSTATUS, LEGAL, HUSE } from './schema.js';
 import * as S from './store.js';
 import * as L from './logic.js';
 import * as H from './homes.js';
+import { facade } from './facade.js';
 import * as M from './mail.js';
 import { act, frow, openForm, $, $$, sheet, closeSheet, toast, empty, btn, row, lineChart, link, tag } from './ui.js';
 import { st, steps, base, fold, go, fhero, tabs, ibtn, sec, more, head } from './core.js';
@@ -17,8 +18,35 @@ const KIND = { top: ['Destacada', 'star'], look: ['Por comprobar', 'search'], no
 const load = () => { const ref = today(), A = S.all('homes'), c = crit(); return A.filter(H.OPEN).map(x => { const r = H.verdict(x, A, c, ref); return { x, r, F: H.fit(x, A, c, ref, r) }; }); };
 /** Cuota y dinero inicial con los datos de la calculadora. */
 const loan = x => { const s = st(); if (!x.price || s.cRate == null || !s.cYears || s.cDown == null) return null; return L.mortgage({ price: x.price, down: Math.min(s.cDown, x.price), rate: s.cRate, years: s.cYears, tax: s.hTax || 0, costs: s.hCosts || 0, reform: x.reform || 0 }); };
-const fitBar = F => h`<span class="hft" role="img" aria-label="Cumple ${score(F)} de ${F.length}">${F.map(f => h`<i class="${mark(f.ok)}"></i>`)}<b>${score(F)}/${F.length}</b></span>`;
-const card = ({ x, r, F }) => { const m = H.perM(x), t = r.k === 'no' ? r.no[0] : r.k === 'look' ? r.miss[0] : r.why.at(-1) === 'Dentro de tu presupuesto' ? r.why.at(-2) : r.why.at(-1), cut = x.prices?.length ? x.price - x.prices.at(-1).v : 0; return h`<button class="hcard k-${r.k}" data-a="go" data-x="casa-${x.id}"><header><b>${x.title}</b><strong>${x.price ? eur(x.price, false) : '—'}</strong></header><small>${joinS([H.zoneOf(x, crit()) || x.zone || x.city, x.m2 && `${num(x.m2, 0)} m²`, x.rooms && `${num(x.rooms, 0)} dorm.`, m && `${eur(m, false)}/m²`])}${cut < 0 && h` <em>−${eur(-cut, false)}</em>`}</small>${fitBar(F)}<span class="hnx">${ico(KIND[r.k][1])}${t}</span></button>`; };
+/** Qué cumple y, por su nombre, qué falla o falta por saber. Estar en la media no es un pendiente. */
+const checks = o => {
+  const mid = f => f.ok == null && (f.k === 'valor' && o.r.S.diff != null ? f.v === 'En la media' ? 'Precio en la media' : `${f.v} por m²` : f.k === 'precio' && o.x.price ? f.v : ''), L1 = [...o.F.filter(f => f.ok === false).map(f => ['no', 'x', f.n]), ...o.F.filter(f => f.ok == null && !mid(f)).map(f => ['na', 'search', f.n]), ...o.F.filter(mid).map(f => ['na', 'down', mid(f)])], n = L1.length > 4 ? 3 : 4;
+  return h`<span class="hck"><i class="ok">${ico('check')}${score(o.F)} de ${o.F.length}</i>${L1.slice(0, n).map(([c, i, s]) => h`<i class="${c}">${i !== 'down' && ico(i)}${s}</i>`)}${L1.length > n && h`<i class="na">+${L1.length - n}</i>`}</span>`;
+};
+/** Cada dato entero en su línea: solo se parte por los puntos. */
+const facts = a => a.filter(Boolean).map(s => String(s).replace(/ /g, '\u00a0')).join('\u00a0· ');
+const cutOf = x => x.prices?.length ? x.price - x.prices.at(-1).v : 0;
+const card = o => { const { x, r } = o, m = H.perM(x), t = r.k === 'no' ? r.no[0] : r.k === 'look' ? '' : r.why.at(-1) === 'Dentro de tu presupuesto' ? r.why.at(-2) : r.why.at(-1), cut = cutOf(x); return h`<button class="hcard k-${r.k}" data-a="go" data-x="casa-${x.id}">${facade(x)}<span class="hct"><b>${x.title}</b><strong>${x.price ? eur(x.price, false) : 'Sin precio'}${cut < 0 && h`<em>${ico('down')}${eur(-cut, false)}</em>`}</strong><small>${facts([H.zoneOf(x, crit()) || x.zone || x.city, x.m2 && `${num(x.m2, 0)} m²`, x.rooms && `${num(x.rooms, 0)} dorm.`, m && `${eur(m, false)}/m²`])}</small></span>${checks(o)}${t && h`<span class="hnx">${ico(KIND[r.k][1])}${t}</span>`}</button>`; };
+/* ---------- Precio y metros: cada vivienda, un punto ---------- */
+let dot = '';
+act.hdot = id => { if (dot === id) return go('casa-' + id); dot = id; navigator.vibrate?.(8); rerender(); };
+document.addEventListener('keydown', e => { const g = ['Enter', ' '].includes(e.key) && e.target.closest?.('g[data-a=hdot]'); if (g) { e.preventDefault(); act.hdot(g.dataset.x); } });
+const nice = v => { const p = 10 ** Math.floor(Math.log10(v)), n = v / p; return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 5 ? 5 : 10) * p; };
+function plot(R) {
+  const P = R.filter(o => H.perM(o.x)); if (P.length < 3) return ''; const c = crit(), top = H.topOf(c), W = 340, HH = 236, l = 42, rr = 12, tp = 14, bt = 28;
+  const span = (v, k) => { const lo = Math.min(...v), hi = Math.max(...v), d = Math.max(hi - lo, hi * k); return [Math.max(0, lo - d * .22), hi + d * .2]; }, [x0, x1] = span([...P.map(o => o.x.m2), ...(c.m2 ? [c.m2] : [])], .12), [y0, y1] = span([...P.map(o => o.x.price), ...(top ? [top] : [])], .12), X = v => l + (v - x0) / (x1 - x0) * (W - l - rr), Y = v => HH - bt - (v - y0) / (y1 - y0) * (HH - tp - bt), tk = (a, b, n) => { const s = nice((b - a) / n), o = []; for (let v = Math.ceil(a / s) * s; v <= b; v += s) o.push(v); return o; };
+  const M = P.filter(o => o.x.use !== 'local').map(o => H.perM(o.x)).sort((a, b) => a - b), med = M.length >= 3 ? M.length % 2 ? M[M.length >> 1] : (M[M.length / 2 - 1] + M[M.length / 2]) / 2 : null, me = P.find(o => o.x.id === dot) || P.find(o => o.r.k === 'top') || P[0], ord = { no: 0, look: 1, top: 2 }, L1 = [...P].sort((a, b) => (a === me) - (b === me) || ord[a.r.k] - ord[b.r.k]);
+  const mark1 = (k, x, y) => k === 'top' ? h`<path d="M${x} ${y - 11}l3.200 6.700 7.400 1-5.400 5.100 1.300 7.300-6.500-3.500-6.500 3.500 1.300-7.300-5.400-5.100 7.400-1z"/>` : k === 'no' ? h`<path class="cx" d="M${x - 5} ${y - 5}l10 10M${x + 5} ${y - 5}l-10 10"/>` : h`<circle cx="${x}" cy="${y}" r="7"/>`;
+  const has = k => P.some(o => o.r.k === k);
+  return sec('Precio y metros', h`<div class="hpl"><svg viewBox="0 0 ${W} ${HH}" role="group" aria-label="Precio y metros de ${P.length} viviendas">
+    <defs><clipPath id="hpc"><rect x="${l}" y="${tp - 8}" width="${W - l - rr + 8}" height="${HH - tp - bt + 8}"/></clipPath></defs>
+    ${top && h`<rect class="in" x="${l}" y="${Y(top).toFixed(1)}" width="${W - l - rr + 8}" height="${(HH - bt - Y(top)).toFixed(1)}"/>`}
+    ${tk(y0, y1, 4).map(v => h`<path class="gr0" d="M${l} ${Y(v).toFixed(1)}H${W - 4}"/><text x="${l - 7}" y="${(Y(v) + 4).toFixed(1)}" text-anchor="end">${num(v / 1000, 0)}k</text>`)}${tk(x0, x1, 4).map(v => h`<text x="${X(v).toFixed(1)}" y="${HH - 8}" text-anchor="middle">${num(v, 0)}${' m²'}</text>`)}
+    ${med && h`<path class="md" clip-path="url(#hpc)" d="M${X(x0).toFixed(1)} ${Y(x0 * med).toFixed(1)}L${X(x1).toFixed(1)} ${Y(x1 * med).toFixed(1)}"/>`}${top && h`<path class="tpl" d="M${l} ${Y(top).toFixed(1)}H${W - 4}"/>`}
+    ${L1.map(o => { const x = +X(o.x.m2).toFixed(1), y = +Y(o.x.price).toFixed(1); return h`<g data-a="hdot" data-x="${o.x.id}" role="button" tabindex="0" aria-label="${o.x.title}, ${eur(o.x.price, false)}, ${num(o.x.m2, 0)} m²" class="k-${o.r.k} ${o === me && 'on'}"><circle class="hit" cx="${x}" cy="${y}" r="21"/>${o === me && h`<circle class="rg" cx="${x}" cy="${y}" r="16"/>`}${mark1(o.r.k, x, y)}</g>`; })}</svg>
+    <div class="hpk2">${has('top') && h`<span class="k-top"><svg viewBox="0 0 24 24">${mark1('top', 12, 12)}</svg>Destacada</span>`}${has('look') && h`<span class="k-look"><svg viewBox="0 0 24 24">${mark1('look', 12, 12)}</svg>Por comprobar</span>`}${has('no') && h`<span class="k-no"><svg viewBox="0 0 24 24">${mark1('no', 12, 12)}</svg>No encaja</span>`}${med && h`<span class="k-md"><i></i>Media, ${eur(med, false)}/m²</span>`}${top && h`<span class="k-tp"><i></i>Tu tope</span>`}</div>
+    <button class="hpi" data-a="go" data-x="casa-${me.x.id}">${facade(me.x)}<span><b>${me.x.title}</b><small>${facts([eur(me.x.price, false), `${num(me.x.m2, 0)} m²`, `${eur(H.perM(me.x), false)}/m²`])}</small></span>${ico('next')}</button></div>`);
+}
 /* ---------- Dónde buscar ---------- */
 const ago = d => !d ? 'Sin mirar' : d === today() ? 'Hoy' : `Hace ${plural(diffDays(d, today()), 'día', 'días')}`;
 const search = c => { const V1 = st().hVis || {}, P = H.portals(c, st().hLinks || []); return sec('Buscar anuncios', h`<div class="hsr">${P.map(p => h`<a href="${p.u}" target="_blank" rel="noopener noreferrer" data-hv="${p.k}" class="${V1[p.k] === today() && 'on'}">${logo(p.n)}<b>${p.n}</b><small>${ago(V1[p.k])}</small></a>`)}</div>`, more('Mis enlaces', 'hlinks')); };
@@ -36,7 +64,7 @@ const SORT = { fit: ['Encaje', (a, b) => score(b.F) - score(a.F) || (a.r.S.diff 
 const radar = R0 => {
   const c = crit(), old = S.all('homes').filter(x => !H.OPEN(x)), zs = H.zones(c), on = zs.includes(zone) ? zone : '', R = R0.filter(o => !on || H.zoneOf(o.x, c) === on).sort(SORT[by1][1]), G = k => R.filter(o => o.r.k === k);
   return h`<div class="btns lead-btns">${btn('Pegar anuncios', 'hpaste', '', 'hot', 'copy')}${btn('Añadir', 'add', 'home', 'soft', 'plus')}</div>
-    ${search(c)}${market(c)}
+    ${search(c)}${plot(R)}${market(c)}
     ${R0.length > 1 && h`<section class="s hso"><div class="seg" role="radiogroup" aria-label="Orden">${Object.entries(SORT).map(([k, [n]]) => h`<button data-a="hsort" data-x="${k}" role="radio" aria-checked="${by1 === k}">${n}</button>`)}</div>${on && h`<div class="chips" style="margin-top:10px"><button data-a="hzone" data-x="${on}" aria-checked="true" aria-label="Quitar filtro ${on}">${on} ${ico('x')}</button></div>`}</section>`}
     ${['top', 'look'].map(k => G(k).length > 0 && sec({ top: 'Destacadas', look: 'Por comprobar' }[k], h`<div class="hcards">${G(k).map(card)}</div>`))}${on && !R.length && h`<p class="mute" style="margin-top:16px">Nada guardado en ${on}</p>`}
     ${G('no').length > 0 && fold(`No encajan, ${G('no').length}`, h`<div class="hcards">${G('no').map(card)}</div>`)}${old.length > 0 && fold(`Cerradas, ${old.length}`, h`<div class="rows">${old.map(x => row({ a: 'go', x: 'casa-' + x.id, title: x.title, sub: HSTATUS[x.status], right: x.price && eur(x.price, false) }))}</div>`)}`;
@@ -48,7 +76,7 @@ const compare = R0 => {
   pick = (pick || R.slice(0, 3).map(o => o.x.id)).filter(id => R.some(o => o.x.id === id)); const P = pick.map(id => R.find(o => o.x.id === id)), q = P.map(o => loan(o.x)), s = st();
   const T = [['Encaja', P.map(o => score(o.F)), 1, (v, i) => `${v} de ${P[i].F.length}`], ['Precio', P.map(o => o.x.price), -1, v => eur(v, false)], ['Por m²', P.map(o => H.perM(o.x)), -1, v => eur(v, false)], ['Metros', P.map(o => o.x.m2 || null), 1, v => `${num(v, 0)} m²`], ['Dormitorios', P.map(o => o.x.rooms ?? null), 1, v => num(v, 0)], ['Cuota al mes', q.map(m => m?.pay ?? null), -1, v => eur(v, false), 1], ['Dinero inicial', q.map(m => m?.cash ?? null), -1, v => eur(v, false), 1], ['Rentabilidad bruta', P.map(o => L.homeYield(o.x, s.hTax || 0, s.hCosts || 0)?.gross ?? null), 1, pct, 1]].filter(l => l[1].some(v => v != null));
   return h`<div class="chips hpk" role="group" aria-label="Viviendas">${R.map(o => h`<button data-a="hpick" data-x="${o.x.id}" role="checkbox" aria-checked="${pick.includes(o.x.id)}">${o.x.title}</button>`)}</div>
-    ${P.length > 0 && h`<div class="hvs" style="--n:${P.length}"><header>${P.map(o => h`<button data-a="go" data-x="casa-${o.x.id}"><b>${o.x.title}</b><small>${H.zoneOf(o.x, crit()) || o.x.zone || o.x.city || ''}</small></button>`)}</header>
+    ${P.length > 0 && h`<div class="hvs" style="--n:${P.length}"><header>${P.map(o => h`<button data-a="go" data-x="casa-${o.x.id}">${facade(o.x)}<b>${o.x.title}</b><small>${H.zoneOf(o.x, crit()) || o.x.zone || o.x.city || ''}</small></button>`)}</header>
     ${T.map(([n, v, dir, f, e]) => { const K = v.filter(x => x != null), best = K.length > 1 && new Set(K).size > 1 ? dir > 0 ? Math.max(...K) : Math.min(...K) : null; return h`<div><h3>${n}${e && h` ${tag('est')}`}</h3>${v.map((x, i) => h`<b class="${x != null && x === best && 'on'}">${x == null ? '—' : f(x, i)}</b>`)}</div>`; })}
     <div><h3>Uso residencial</h3>${P.map(o => { const f = o.F.find(y => y.k === 'uso'); return h`<b class="t ${mark(f.ok)}">${f.v}</b>`; })}</div></div>`}`;
 };
