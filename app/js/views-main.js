@@ -15,6 +15,8 @@ import { parse, guessArea } from './parse.js';
 import { estimate, total, tagsOf, typeAt, moments, day as foodDay } from './food.js';
 import { land } from './land.js';
 import { tell } from './tell.js';
+import { isAsk } from './find.js';
+import './views-find.js';
 import { foodPic } from './dish.js';
 import * as G from './gcal.js';
 import * as M from './mail.js';
@@ -82,7 +84,7 @@ let cap0 = { text: '', kind: null, ks: {}, off: new Set(), P: [] };
 export const captureState = () => cap0.open ? { text: cap0.text, kind: cap0.kind } : null;
 act.capture = x => {
   cap0 = { text: typeof x === 'string' ? x : '', kind: null, open: true, ks: {}, off: new Set(), sel: -1, P: [], old: new Set() };
-  const el = sheet('Apuntar', h`<div class="capt"><textarea id="cap" rows="3" placeholder="30 en gasolina, corrí 5 km y mañana llamar al fisio" aria-label="Qué tienes en mente"></textarea><div class="tl" id="capl"></div><div class="hint" id="caph"></div></div>
+  const el = sheet('Apuntar', h`<div class="capt"><textarea id="cap" rows="3" placeholder="30 en gasolina, corrí 5 km y mañana llamar al fisio" aria-label="Qué tienes en mente"></textarea><div class="capl" id="capl"></div><div class="hint" id="caph"></div></div>
     <div class="quick">${[...new Set([...quickOf(st()), 'cuaderno', 'nota', 'tarea', 'evento', 'pedido', 'gasto', 'comida', 'entreno'])].slice(0, 9).map(k => QUICK[k]).map(([a, k, i, t, f]) => h`<button data-a="capgo" data-x="${a}:${k}" data-f="${f}"><i>${ico(i)}</i>${t}</button>`)}<button class="ed" data-a="capgo" data-x="accesos:">${ico('edit')}Cambiar accesos</button></div>`,
     { sec: false, focus: '#cap', foot: h`<button class="ib" id="mic" data-a="mic" aria-label="Dictar" hidden>${ico('mic')}</button>${btn('Guardar', 'capsave', '', 'hot wide')}`, onClose: () => { cap0.open = false; stopMic(); if (cap0.text.trim()) { const t = cap0.text; toast('Texto sin guardar', 'Recuperar', () => act.capture(t)); } } });
   $('#cap', el).value = cap0.text; $('#cap', el).oninput = e => { cap0.text = e.target.value; capDraw(); };
@@ -103,11 +105,12 @@ function capDraw() {
   const P = cap0.P = tell(cap0.text, today()), one = P.length === 1, n = P.filter(isOn).length, seen = new Set(); if (cap0.sel >= P.length) cap0.sel = -1;
   $('#capl').innerHTML = String(h`${P.map((p, i) => { const k = kindOf(p), s = capSay(p.r, k), on = isOn(p), id = i + k, open = one || cap0.sel === i; seen.add(id); return h`<div class="tli ${!on && 'off'} ${!cap0.old.has(id) && 'nw'}"><button class="tlc" data-a="capsel" data-x="${i}" aria-expanded="${open}" ${one ? 'tabindex=-1' : ''}>${capPic(p.r, k)}<span><b>${k === 'inbox' ? cap(p.t) : p.r.title}</b><small>${s.sub}${s.est && h` ${tag('est')}`}</small></span>${s.v && h`<strong>${s.v}</strong>`}</button>${!one && h`<button class="tick ${on && 'on'}" data-a="capoff" data-x="${i}" aria-pressed="${on}" aria-label="Guardar ${p.r.title}">${ico('check')}</button>`}</div>${open && h`<div class="chips tlk" role="radiogroup" aria-label="Guardar como">${Object.entries(KIND).map(([a, b]) => h`<button role="radio" aria-checked="${a === k}" data-a="capkind" data-x="${i}|${a}">${b}</button>`)}</div>`}`; })}`);
   cap0.old = seen; $('.quick').hidden = P.length > 0;
-  $('#caph').innerHTML = String(moments(cap0.text) > 1 && P.some(p => kindOf(p) === 'comida') ? h`<button data-a="capday">${ico('spark')}Calcular como comida del día</button>` : '');
+  $('#caph').innerHTML = String(moments(cap0.text) > 1 && P.some(p => kindOf(p) === 'comida') ? h`<button data-a="capday">${ico('spark')}Calcular como comida del día</button>` : isAsk(cap0.text) ? h`<button data-a="capask">${ico('search')}Buscar la respuesta</button>` : '');
   const g = $('.sheet [data-a=capsave]'); if (g) { g.textContent = P.length > 1 ? n ? `Guardar ${n}` : 'Nada marcado' : 'Guardar'; g.disabled = P.length > 1 && !n; }
 }
 act.capsel = i => { if (cap0.P.length < 2) return; cap0.sel = cap0.sel === +i ? -1 : +i; capDraw(); };
 act.capoff = i => { const k = keyOf(cap0.P[i]); cap0.off.has(k) ? cap0.off.delete(k) : cap0.off.add(k); navigator.vibrate?.(8); capDraw(); };
+act.capask = () => { const t = cap0.text; cap0.text = ''; cap0.open = false; stopMic(); closeAll(); act.search(t); };
 act.capday = () => { const t = cap0.text; cap0.text = ''; cap0.open = false; stopMic(); closeAll(); act.fullday('', t); };
 act.capkind = x => { const [i, k] = x.split('|'), p = cap0.P[i]; if (cap0.P.length === 1) cap0.kind = k; else { cap0.ks[keyOf(p)] = k; cap0.off.delete(keyOf(p)); cap0.sel = -1; } capDraw(); };
 act.capgo = x => { const [a, k] = x.split(':'); cap0.text = ''; closeAll(); cap0.open = false; stopMic(); act[a](k); };
@@ -332,19 +335,3 @@ V.vida = () => {
   const nota = { agenda: ev && relDate(ev.date, ref), suscripciones: A.length && `${eur(A.reduce((a, x) => a + L.subMonthly(x), 0), false)}/mes`, viajes: nt && inDays(Math.max(0, diffDays(ref, nt.from))), personas: nx && relDate(nx.date, ref), carrera: n(D.certs.filter(c => c.status !== 'obtenida').length, 'en curso', 'en curso') };
   return h`<header class="hero mini" data-scene="vida">${head('Más', h`${syncIco()}${lensBtn()}${ibtn('search', 'search', '', 'Buscar')}${ibtn('gear', 'go', 'ajustes', 'Ajustes')}`)}</header><div class="mods">${show.map((k, i) => h`<button data-a="go" data-x="${k}" data-f="${TINT[k] || k}" class="${i >= big && 'mini'}">${land(TINT[k] || k)}${ico(MODS[k][1])}<b>${k === 'personas' && i >= big ? 'Cumpleaños' : MODS[k][0]}</b>${live[k] && h`<small>${i >= big && nota[k] || live[k]}</small>`}</button>`)}</div>`;
 };
-
-/* ---------- Búsqueda global ---------- */
-act.search = () => {
-  const T = { tasks: 'task', events: 'event', goals: 'goal', projects: 'project', trips: 'trip', wishes: 'wish', gifts: 'gift', certs: 'cert', wins: 'win', homes: 'home', orders: 'order', tx: 'tx', subs: 'sub', routines: 'routine', meals: 'meal', notes: 'note' }, N = { tasks: 'Tareas', events: 'Agenda', goals: 'Metas', projects: 'Proyectos', trips: 'Viajes', wishes: 'Planes', gifts: 'Regalos', certs: 'Carrera', wins: 'Logros', homes: 'Vivienda', orders: 'Pedidos', tx: 'Gastos', subs: 'Suscripciones', routines: 'Rutinas', meals: 'Comida', notes: 'Cuaderno' };
-  const el = sheet('Buscar', h`<input id="q" type="search" placeholder="Tareas, viajes, gastos…" aria-label="Buscar" autocomplete="off" enterkeyhint="search"><div id="qr"></div>`, { sec: false, focus: '#q', cls: 'srch' });
-  const pool = Object.keys(T).flatMap(c => S.all(c).filter(d => c !== 'tx' || d.type === 'gasto').filter(L.inLens(lens())).map(d => [c, d]));
-  const line = ([c, d]) => row({ a: 'found', x: T[c] + '|' + d.id, icon: c === 'notes' ? 'edit' : ENT[T[c]].icon, title: d.title || d.text?.split('\n')[0].slice(0, 80) || d.cat || 'Sin nombre', sub: [d.date || d.due || d.from ? shortDate(d.date || d.due || d.from) : '', d.amount > 0 && ['tx', 'subs', 'orders'].includes(c) ? eur(d.amount) : ''].filter(Boolean).join(' · ') });
-  const show = () => {
-    const q = plain($('#q', el).value.trim()), box = $('#qr', el);
-    if (q.length < 2) { const R = [...pool].sort((a, b) => (b[1].updatedAt || b[1].createdAt || 0) - (a[1].updatedAt || a[1].createdAt || 0)).slice(0, 6); box.innerHTML = String(R.length ? h`<h3>Lo último</h3><div class="rows">${R.map(line)}</div>` : ''); return; }
-    const R = pool.filter(([, d]) => plain([d.title, d.text, d.notes, d.desc, d.place, d.dest, d.who, d.cat, d.shop, d.num, d.wait].filter(Boolean).join(' ')).includes(q)), G = Object.keys(T).map(c => [c, R.filter(x => x[0] === c).sort((a, b) => (b[1].date || b[1].due || '') < (a[1].date || a[1].due || '') ? -1 : 1).slice(0, 12)]).filter(g => g[1].length);
-    box.innerHTML = String(G.length ? G.map(([c, l]) => h`<h3>${N[c]}</h3><div class="rows">${l.map(line)}</div>`).join('') : h`<p class="lead" style="padding:14px 0">Sin resultados.</p>`);
-  };
-  $('#q', el).oninput = show; show();
-};
-act.found = x => { closeAll(); const [k, id] = x.split('|'); k === 'note' ? go('nota-' + id) : act.open(x); };

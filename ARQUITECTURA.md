@@ -26,6 +26,7 @@ Alternativa descartada por ahora: app nativa (APK) con servidor propio. Daría p
 | `js/store.js` | Memoria, copia local, cola de salida, adaptador remoto, copias de seguridad |
 | `js/schema.js` | Entidades y campos; genera formularios y valida datos externos |
 | `js/parse.js` | Captura en lenguaje natural, sin red ni IA |
+| `js/find.js` | Entiende una pregunta y la responde con los datos del móvil; `views-find.js` la pinta |
 | `js/tell.js` | Parte una frase con varias cosas (comida, gasto, entreno, sueño, tareas) y dice qué es cada una |
 | `js/logic.js` | Reglas puras: prioridades, objetivos, finanzas, deporte, avisos, revisiones |
 | `js/ui.js` | Hojas, formularios, gráficos |
