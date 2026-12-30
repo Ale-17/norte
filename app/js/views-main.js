@@ -14,6 +14,8 @@ import { db, st, lens, go, save, taskRow, head, fhero, ibtn, sec, more, setTop, 
 import { parse, guessArea } from './parse.js';
 import { estimate, total, tagsOf, typeAt, moments, day as foodDay } from './food.js';
 import { land } from './land.js';
+import { tell } from './tell.js';
+import { foodPic } from './dish.js';
 import * as G from './gcal.js';
 import * as M from './mail.js';
 
@@ -76,34 +78,44 @@ export function push(D, ref, ln) {
 }
 /* ================= Captura rápida ================= */
 const KIND = { inbox: 'Bandeja', task: 'Tarea', event: 'Evento', comida: 'Comida', entreno: 'Entreno', gasto: 'Gasto', sub: 'Suscripción', cuerpo: 'Cuerpo', idea: 'Idea' };
-let cap0 = { text: '', kind: null };
+let cap0 = { text: '', kind: null, ks: {}, off: new Set(), P: [] };
 export const captureState = () => cap0.open ? { text: cap0.text, kind: cap0.kind } : null;
 act.capture = x => {
-  cap0 = { text: typeof x === 'string' ? x : '', kind: null, open: true };
-  const el = sheet('Apuntar', h`<div class="capt"><textarea id="cap" rows="3" placeholder="Llamar al fisio mañana a las 10" aria-label="Qué tienes en mente"></textarea><div class="hint" id="caph" aria-live="polite"></div><div class="chips" id="capk" role="radiogroup" aria-label="Guardar como"></div></div>
+  cap0 = { text: typeof x === 'string' ? x : '', kind: null, open: true, ks: {}, off: new Set(), sel: -1, P: [], old: new Set() };
+  const el = sheet('Apuntar', h`<div class="capt"><textarea id="cap" rows="3" placeholder="30 en gasolina, corrí 5 km y mañana llamar al fisio" aria-label="Qué tienes en mente"></textarea><div class="tl" id="capl"></div><div class="hint" id="caph"></div></div>
     <div class="quick">${[...new Set([...quickOf(st()), 'cuaderno', 'nota', 'tarea', 'evento', 'pedido', 'gasto', 'comida', 'entreno'])].slice(0, 9).map(k => QUICK[k]).map(([a, k, i, t, f]) => h`<button data-a="capgo" data-x="${a}:${k}" data-f="${f}"><i>${ico(i)}</i>${t}</button>`)}<button class="ed" data-a="capgo" data-x="accesos:">${ico('edit')}Cambiar accesos</button></div>`,
     { sec: false, focus: '#cap', foot: h`<button class="ib" id="mic" data-a="mic" aria-label="Dictar" hidden>${ico('mic')}</button>${btn('Guardar', 'capsave', '', 'hot wide')}`, onClose: () => { cap0.open = false; stopMic(); if (cap0.text.trim()) { const t = cap0.text; toast('Texto sin guardar', 'Recuperar', () => act.capture(t)); } } });
   $('#cap', el).value = cap0.text; $('#cap', el).oninput = e => { cap0.text = e.target.value; capDraw(); };
   $('#cap', el).onkeydown = e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) act.capsave(); };
   capDraw(); initMic();
 };
-const lines = () => cap0.text.split('\n').map(x => x.trim()).filter(Boolean);
-const auto = r => !r.sure ? 'inbox' : ['ingreso', 'aporte'].includes(r.kind) ? 'inbox' : r.kind;
-function capDraw() {
-  const Ls = lines(), one = Ls.length === 1 ? parse(Ls[0], today()) : null, k = cap0.kind || (one ? auto(one) : Ls.length ? 'cada' : 'inbox');
-  const c = one ? [one.due && cap(relDate(one.due)), one.time && (one.endTime ? `${one.time} a ${one.endTime}` : one.time), one.amount != null && eur(one.amount), one.dur && `${one.dur} min`, one.prio && (one.prio === 3 ? 'Crítica' : 'Alta'), one.repeat && 'Se repite', one.log?.weight && `${num(one.log.weight)} kg`, one.log?.sleep && `${num(one.log.sleep)} h de sueño`, one.area && AREAS[one.area]].filter(Boolean) : Ls.length > 1 ? [`${Ls.length} elementos, uno por línea`] : [];
-  $('#caph').innerHTML = String(h`${c.map(x => h`<span>${x}</span>`)}`);
-  const whole = moments(cap0.text) > 1 && [null, 'comida'].includes(cap0.kind); $('#caph').insertAdjacentHTML('beforeend', String(whole ? h`<button data-a="capday">${ico('spark')}Calcular como comida del día</button>` : ''));
-  $('.quick').hidden = Ls.length > 0; $('#capk').innerHTML = !Ls.length ? '' : String(h`${Object.entries(KIND).map(([a, b]) => h`<button role="radio" aria-checked="${a === k}" data-a="capkind" data-x="${a}">${b}</button>`)}`);
+const auto = r => !r.sure || ['ingreso', 'aporte'].includes(r.kind) ? 'inbox' : r.kind, keyOf = p => `${p.t}|${p.r.kind}|${p.r.title}`;
+const kindOf = p => cap0.P.length === 1 && cap0.kind || cap0.ks[keyOf(p)] || auto(p.r), isOn = p => cap0.P.length === 1 || !cap0.off.has(keyOf(p));
+const CICO = { inbox: 'inbox', task: 'check', event: 'cal', entreno: 'gym', cuerpo: 'moon', idea: 'star' };
+const capPic = (r, k) => k === 'comida' ? foodPic(r.title) : k === 'gasto' || k === 'sub' ? logo(r.title, 'lg', r.cat) : h`<span class="ric cic" data-f="${{ inbox: 'ajustes', task: 'tareas', event: 'agenda', entreno: 'entrenos', cuerpo: 'dia', idea: 'proyectos' }[k]}">${ico(k === 'cuerpo' && r.log?.weight ? 'gauge' : CICO[k])}</span>`;
+/** Lo importante a la derecha y el resto debajo del nombre. */
+function capSay(r, k) {
+  const day1 = r.due && (r.due !== today() || k === 'event' || k === 'task') && cap(relDate(r.due)), e = k === 'comida' && estimate(r.title), kc = e && e.items.length && !e.unknown.length && total(e.items).kcal;
+  const v = k === 'gasto' || k === 'sub' ? r.amount != null ? eur(r.amount) : '' : k === 'comida' ? kc ? `${num(kc, 0)} kcal` : '' : k === 'entreno' ? r.km ? `${num(r.km)} km` : r.min ? `${r.min} min` : '' : k === 'cuerpo' ? r.log?.weight ? `${num(r.log.weight)} kg` : r.log?.sleep ? `${Math.floor(r.log.sleep)} h${r.log.sleep % 1 ? ` ${Math.round(r.log.sleep % 1 * 60)} min` : ''}` : '' : k === 'event' || k === 'task' ? r.time : '';
+  return { v, est: !!kc, sub: joinS([k === 'comida' ? { desayuno: 'Desayuno', comida: 'Comida', cena: 'Cena', snack: 'Snack' }[r.meal || typeAt(stamp().min)] : KIND[k], day1, k === 'gasto' && r.cat, k === 'entreno' && r.km && r.min && `${r.min}\u00a0min`, k === 'sub' && r.every && (r.every === 'yearly' ? 'Al año' : 'Al mes'), k === 'task' && r.dur && `${r.dur} min`, k === 'task' && r.prio && (r.prio === 3 ? 'Crítica' : 'Alta'), ['task', 'event'].includes(k) && r.repeat && 'Se repite']) };
 }
+function capDraw() {
+  const P = cap0.P = tell(cap0.text, today()), one = P.length === 1, n = P.filter(isOn).length, seen = new Set(); if (cap0.sel >= P.length) cap0.sel = -1;
+  $('#capl').innerHTML = String(h`${P.map((p, i) => { const k = kindOf(p), s = capSay(p.r, k), on = isOn(p), id = i + k, open = one || cap0.sel === i; seen.add(id); return h`<div class="tli ${!on && 'off'} ${!cap0.old.has(id) && 'nw'}"><button class="tlc" data-a="capsel" data-x="${i}" aria-expanded="${open}" ${one ? 'tabindex=-1' : ''}>${capPic(p.r, k)}<span><b>${k === 'inbox' ? cap(p.t) : p.r.title}</b><small>${s.sub}${s.est && h` ${tag('est')}`}</small></span>${s.v && h`<strong>${s.v}</strong>`}</button>${!one && h`<button class="tick ${on && 'on'}" data-a="capoff" data-x="${i}" aria-pressed="${on}" aria-label="Guardar ${p.r.title}">${ico('check')}</button>`}</div>${open && h`<div class="chips tlk" role="radiogroup" aria-label="Guardar como">${Object.entries(KIND).map(([a, b]) => h`<button role="radio" aria-checked="${a === k}" data-a="capkind" data-x="${i}|${a}">${b}</button>`)}</div>`}`; })}`);
+  cap0.old = seen; $('.quick').hidden = P.length > 0;
+  $('#caph').innerHTML = String(moments(cap0.text) > 1 && P.some(p => kindOf(p) === 'comida') ? h`<button data-a="capday">${ico('spark')}Calcular como comida del día</button>` : '');
+  const g = $('.sheet [data-a=capsave]'); if (g) { g.textContent = P.length > 1 ? n ? `Guardar ${n}` : 'Nada marcado' : 'Guardar'; g.disabled = P.length > 1 && !n; }
+}
+act.capsel = i => { if (cap0.P.length < 2) return; cap0.sel = cap0.sel === +i ? -1 : +i; capDraw(); };
+act.capoff = i => { const k = keyOf(cap0.P[i]); cap0.off.has(k) ? cap0.off.delete(k) : cap0.off.add(k); navigator.vibrate?.(8); capDraw(); };
 act.capday = () => { const t = cap0.text; cap0.text = ''; cap0.open = false; stopMic(); closeAll(); act.fullday('', t); };
-act.capkind = k => { cap0.kind = k; capDraw(); };
+act.capkind = x => { const [i, k] = x.split('|'), p = cap0.P[i]; if (cap0.P.length === 1) cap0.kind = k; else { cap0.ks[keyOf(p)] = k; cap0.off.delete(keyOf(p)); cap0.sel = -1; } capDraw(); };
 act.capgo = x => { const [a, k] = x.split(':'); cap0.text = ''; closeAll(); cap0.open = false; stopMic(); act[a](k); };
 const past = r => r.due && r.due < today() ? r.due : today();
-export function capture(text, kind) {
-  const r = parse(text, today()); let k = kind || auto(r);
+export function capture(text, kind, r = parse(text, today())) {
+  let k = kind || auto(r);
   if (k === 'gasto' && r.amount == null) return { need: 'tx', gasto: { title: r.title, cat: r.cat || '' } };
-  if (k === 'cuerpo') { if (!r.log) return { need: 'daily', v: base('daily') }; const d = today(), old = S.get('daily', d); S.patch('daily', d, { date: d, ...r.log }); return { undo: () => old ? S.put('daily', d, { ...old }) : S.del('daily', d), msg: r.log.weight ? `Peso de hoy: ${num(r.log.weight)} kg` : `Sueño de hoy: ${num(r.log.sleep)} h` }; }
+  if (k === 'cuerpo') { if (!r.log) return { need: 'daily', v: base('daily') }; const d = past(r), old = S.get('daily', d); S.patch('daily', d, { date: d, ...r.log }); return { undo: () => old ? S.put('daily', d, { ...old }) : S.del('daily', d), msg: d !== today() ? `Anotado en ${shortDate(d)}` : r.log.weight ? `Peso de hoy: ${num(r.log.weight)} kg` : `Sueño de hoy: ${num(r.log.sleep)} h` }; }
   if (k === 'sub') return { need: 'sub', v: { ...base('sub'), title: r.title, ...(r.amount != null ? { amount: r.amount } : {}), ...(r.every ? { every: r.every } : {}), ...(r.cat ? { cat: r.cat } : {}) } };
   if (k === 'event' && !r.due) return { need: 'event', v: { ...base('event'), title: r.title, date: '', time: r.time } };
   if (k === 'inbox') return { col: 'inbox', doc: S.put('inbox', null, { text: text.trim() }), msg: 'Guardado en la bandeja' };
@@ -115,12 +127,14 @@ export function capture(text, kind) {
   return { col: 'tasks', kind: 'task', doc: save('task', null, { title: r.title, due: r.due || (r.time ? today() : ''), time: r.time, dur: r.dur, prio: r.prio, repeat: r.repeat, area: lens() === 'trabajo' ? 'trabajo' : r.area, notes: r.amount != null ? `Importe mencionado: ${eur(r.amount)}` : '' }, true), msg: r.due ? `Tarea para ${relDate(r.due)}` : 'Tarea guardada' };
 }
 act.capsave = () => {
-  const Ls = lines(); if (!Ls.length) return $('#cap').focus();
-  const out = Ls.map(t => { const r = capture(t, Ls.length > 1 && cap0.kind === null ? null : cap0.kind); return r; }), need = out.find(r => r.need);
-  cap0.text = ''; cap0.open = false; stopMic(); closeSheet(true);
+  if (!cap0.P.length) return $('#cap').focus();
+  const L1 = cap0.P.filter(isOn).map(p => [p, kindOf(p)]), many = L1.length > 1; if (!L1.length) return;
+  let need = null; const out = [];
+  for (const [p, k] of L1) { const r = capture(p.t, k, p.r); if (!r.need) out.push(r); else if (!need) need = r; else out.push(capture(p.t, 'inbox', p.r)); }   // un solo formulario; el resto espera en la bandeja
+  cap0.text = ''; cap0.open = false; stopMic(); closeSheet(true); navigator.vibrate?.(12);
   if (need?.gasto) return act.gasto(JSON.stringify(need.gasto)); if (need) return openForm(need.need, null, need.v);
-  const undo = () => out.forEach(r => r.undo ? r.undo() : S.del(r.col, r.doc.id));
-  if (out.length === 1 && out[0].kind) toast(out[0].msg, 'Editar', () => openForm(out[0].kind, out[0].doc.id)); else toast(out.length === 1 ? out[0].msg : `${out.length} elementos guardados`, 'Deshacer', undo);
+  const undo = () => [...out].reverse().forEach(r => r.undo ? r.undo() : S.del(r.col, r.doc.id));
+  if (!many && out[0].kind) toast(out[0].msg, 'Editar', () => openForm(out[0].kind, out[0].doc.id)); else toast(many ? `${out.length} cosas apuntadas` : out[0].msg, 'Deshacer', undo);
 };
 /* Dictado: solo se muestra donde la plataforma lo ofrece. En Android siempre sirve el micrófono del teclado. */
 let mic = null, micOn = false, micBase = '';

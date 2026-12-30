@@ -76,6 +76,9 @@ function read(text, ref) {
     r.time = T(m[1], m[2] || (m[3] === 'media' ? 30 : m[3] ? 15 : 0), /tarde|noche|pm/.test(m[4] || '')); if (!r.time) return false; }) ||
   take(/\b([01]?\d|2[0-3]):([0-5]\d)\s*(?:h\b)?/, m => { r.time = T(m[1], m[2]); });
 
+  // Se cena a las 9 de la noche, y nadie come ni va al médico de madrugada.
+  const hr = +r.time.slice(0, 2); if (r.time && !r.endTime && hr && !/\b(am|madrugada|de la manana|por la manana)\b/.test(F) && (/\b(cena|cenar|copas)\b/.test(F) ? hr >= 7 && hr <= 11 : /\b(comida|comer|medico|dentista|fisio|reunion|cita|cafe|cine|quedada|quedar|merienda)\b/.test(F) || /\besta tarde\b/.test(F) ? hr <= 7 : false)) r.time = `${hr + 12}${r.time.slice(2)}`;
+
   // Duración
   take(/\b(?:durante\s+)?(\d+(?:[.,]5)?)\s*(horas?|h)\b/, m => { r.dur = readNum(m[1]) * 60; });
   take(/\b(?:durante\s+)?(\d+)\s*(minutos?|mins?)\b/, m => { r.dur = (r.dur || 0) + +m[1]; });
