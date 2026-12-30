@@ -32,7 +32,7 @@ const SLICE = { pizza: 110, 'tortilla de patatas': 110, melon: 200, sandia: 250 
 const GLUE = new Set(INDEX.map(x => x[0]).filter(n => / (con|y|e) /.test(n))), JOIN = new Map(), join = n => JOIN.get(n) || (JOIN.set(n, new RegExp(`(?<![a-z0-9]|\\d (?:g|gr|gramos|ml) (?:de )?)${flex(n)}(?![a-z0-9]| (?:frit|integral|bravas|al |a la |de ))`, 'g')), JOIN.get(n));
 
 // El buscador trabaja sin tildes; al mostrar se recuperan las que escribió la persona o las de esta lista.
-const ACC = Object.fromEntries('plátano plátanos brócoli jamón ibérico salmón atún salchichón calabacín espárragos champiñones piña dátil dátiles arándanos maíz sandía melón té café azúcar proteína proteínas turrón polvorón bollería caña cañas lasaña ñoquis cuscús sándwich kéfir española infusión puré energética judías menta búlgara hígado melocotón melocotones albóndiga albóndigas tónica tónicas bombón limón champiñón mejillón boquerón tiramisú rúcula pudín cafés padrón roscón mazapán chía flamenquín'.split(' ').map(w => [plain(w), w]));
+const ACC = Object.fromEntries('plátano plátanos brócoli jamón ibérico salmón atún salchichón calabacín espárragos champiñones piña dátil dátiles arándanos maíz sandía melón té café azúcar proteína proteínas turrón polvorón bollería caña cañas lasaña ñoquis cuscús sándwich kéfir española infusión puré energética judías menta búlgara hígado melocotón melocotones albóndiga albóndigas tónica tónicas bombón limón champiñón mejillón boquerón tiramisú rúcula pudín cafés vienés padrón roscón mazapán chía flamenquín'.split(' ').map(w => [plain(w), w]));
 export const accent = (s, own) => s.replace(/[a-z]+/g, w => w === 'mediopollo' ? 'medio pollo' : w === 'cuartopollo' ? 'cuarto de pollo' : own?.get(w) || (Object.hasOwn(ACC, w) ? ACC[w] : w));
 const written = text => new Map((String(text || '').normalize('NFC').toLowerCase().match(/\p{L}+/gu) || []).filter(w => plain(w) !== w).map(w => [plain(w), w]));
 const calc = (x, g) => { const k = g / 100; return { kcal: Math.round(x.kcal * k), p: +(x.p * k).toFixed(1), c: +(x.c * k).toFixed(1), f: +(x.f * k).toFixed(1) }; };
@@ -53,12 +53,12 @@ function cooked(h, full) {
 }
 
 /* ---------- Lo que la persona ya corrigió vale más que la tabla ---------- */
-let mine = new Map(), mark = '', mineWords = new Set();
+let mine = new Map(), eaten = new Map(), mark = '', mineWords = new Set();
 const keyOf = s => plain(s).split(/[^a-z0-9]+/).filter(w => w && !/^(?:de|del|la|el|los|las|con|y|a|al|en|un|una|unos|unas)$/.test(w)).map(w => w.length > 4 ? w.replace(/([^aeiou])es$/, '$1').replace(/s$/, '') : w).join(' ');
 /** Aprende de las comidas guardadas: peso por pieza y valores que se corrigieron a mano. Manda lo último. */
 export function remember(meals) {
-  const m = meals.length + '|' + Math.max(0, ...meals.map(x => x.updatedAt || 0)); if (m === mark) return; mark = m; mine = new Map();
-  for (const x of [...meals].sort((a, b) => (a.updatedAt || 0) - (b.updatedAt || 0))) for (const i of x.items || []) { const k = keyOf(i.n || ''); if (!i.fix || !k || !(i.kcal >= 0)) continue; const v = q => ({ kcal: i.kcal * q, p: (i.p || 0) * q, c: (i.c || 0) * q, f: (i.f || 0) * q }); mine.delete(k); if (i.g > 0) mine.set(k, { ...v(100 / i.g), g: true, ug: i.ug || i.g }); else if (i.ud > 0) mine.set(k, { ...v(1 / i.ud), g: false }); }
+  const m = meals.length + '|' + Math.max(0, ...meals.map(x => x.updatedAt || 0)); if (m === mark) return; mark = m; mine = new Map(); eaten = new Map();
+  for (const x of [...meals].sort((a, b) => (a.updatedAt || 0) - (b.updatedAt || 0))) for (const i of x.items || []) { const k = keyOf(i.n || ''); if (k) { const o = eaten.get(k); eaten.set(k, { n: i.n, c: (o?.c || 0) + 1 }); } if (!i.fix || !k || !(i.kcal >= 0)) continue; const v = q => ({ kcal: i.kcal * q, p: (i.p || 0) * q, c: (i.c || 0) * q, f: (i.f || 0) * q }); mine.delete(k); if (i.g > 0) mine.set(k, { ...v(100 / i.g), g: true, ug: i.ug || i.g }); else if (i.ud > 0) mine.set(k, { ...v(1 / i.ud), g: false }); }
   mineWords = new Set([...mine.keys()].flatMap(k => k.split(' ')).flatMap(w => [w, w + 's', w + 'es']));
 }
 /** Lee «2 huevos, 80 g de avena y un plátano». Lo que no reconoce se devuelve aparte, nunca se rellena. */
@@ -101,6 +101,26 @@ export function search(text, n = 6) {
   const s = spell(plain(text).trim(), mineWords); if (s.length < 2) return []; const seen = new Set(), out = [];
   for (const [k, x] of INDEX.map(([k, x]) => [k, x, k.startsWith(s) ? 0 : k.includes(' ' + s) ? 1 : k.includes(s) ? 2 : s.split(' ').some(w => w.length > 3 && k.split(' ').some(z => z.startsWith(w.replace(/e?s$/, '')))) ? 3 : 9]).filter(z => z[2] < 9).sort((a, b) => a[2] - b[2] || a[0].length - b[0].length)) { if (seen.has(x)) continue; seen.add(x); out.push({ n: accent(k), g: x.g, ud: 1, ug: x.g, guess: true, tags: x.t, ...calc(x, x.g) }); if (out.length === n) break; }
   return out;
+}
+// Lo más corriente, para que salga antes que lo raro al completar.
+const POP = new Map('huevo,huevos fritos,pan,pan integral,pan con tomate,tostada,tostada integral,tostada con tomate,cafe,cafe con leche,cafe solo,leche,yogur,yogur griego,avena,cereales,platano,manzana,naranja,mandarina,pera,fresas,kiwi,uvas,sandia,melon,melocoton,pina,aguacate,tomate,ensalada,ensalada mixta,ensalada cesar,ensaladilla,pollo,pollo asado,pechuga de pollo,pechuga,pavo,ternera,filete,filete de ternera,cerdo,lomo,solomillo,hamburguesa,hamburguesa con queso,albondigas,salchichas,chorizo,jamon serrano,jamon york,jamon,queso,queso fresco,queso curado,atun,salmon,merluza,bacalao,lubina,dorada,gambas,calamares,mejillones,arroz,arroz blanco,arroz integral,paella,pasta,pasta con tomate,macarrones,macarrones con tomate,espaguetis,espaguetis carbonara,lasana,pizza,pizza margarita,lentejas,lentejas con chorizo,garbanzos,alubias,cocido,fabada,tortilla,tortilla de patatas,tortilla francesa,patatas,patatas fritas,patatas bravas,croquetas,empanada,empanadilla,bocadillo,bocadillo de jamon,bocadillo de lomo,sandwich,sandwich mixto,wrap,wrap de pollo,kebab,tacos,burrito,sushi,ramen,poke,gazpacho,salmorejo,sopa,crema de verduras,crema de calabaza,verduras,brocoli,zanahoria,espinacas,esparragos,judias verdes,champinones,pimientos,calabacin,aceitunas,nueces,almendras,cacahuetes,aceite,mayonesa,ketchup,mermelada,mantequilla,miel,azucar,chocolate,galletas,croissant,donut,magdalena,tarta de queso,tarta,helado,flan,natillas,churros,cerveza,vino,vino tinto,vino blanco,copa,coca cola,coca cola zero,refresco,zumo,zumo de naranja,agua,te,batido de proteinas,batido,barrita,palomitas,cola cao'.split(',').map((w, i) => [w, i]));
+/** Completa lo último que se escribe: «2 huevos y lentejas con ch» → lentejas con chorizo. Lo que ya se ha comido va primero. */
+export function complete(text, n = 5) {
+  const m = /(?:^|[,;:.\n]|\sy\s)([^,;:.\n]*)$/.exec(text); if (!m || !m[1] || /\s$/.test(m[1])) return []; const raw = m[1].split(/\sy\s/).pop(), W = raw.trim().split(/\s+/);
+  for (let k = Math.max(0, W.length - 5); k < W.length; k++) {
+    const tail = W.slice(k).join(' '), q = plain(tail); if (q.length < 3 || /^\d/.test(q)) continue; const seen = new Set(), out = [], add = (name, x) => { if (out.length < n && plain(name) !== q && !seen.has(x) && !seen.has(plain(name))) { seen.add(x); seen.add(plain(name)); out.push({ n: name, text: text.slice(0, text.length - tail.length) + name }); } };
+    const hits = INDEX.filter(([z]) => z.startsWith(q)), own = hits.find(([z]) => z === q); if (own) seen.add(own[1]);
+    [...eaten.values()].filter(v => plain(v.n).startsWith(q)).sort((a, b) => b.c - a.c).slice(0, 3).forEach(v => add(v.n, find(plain(v.n))?.x || v.n));
+    const rank = z => POP.has(z) ? POP.get(z) - (z.startsWith(q + ' ') ? 500 : 0) : 1000 * z.split(' ').length + z.length - (z.startsWith(q + ' ') ? 2500 : 0); hits.sort((a, b) => rank(a[0]) - rank(b[0])).forEach(([z, x]) => add(accent(z), x)); if (out.length || own) return out;
+  }
+  return [];
+}
+/** «Lo mismo que ayer» en una comida del día: trae los alimentos de esa misma comida. */
+export function again(m, meals, date, type = m.type) {
+  const left = []; let hit = false; for (const u of m.unknown) {
+    const t = /\b(ayer|anteayer|antes de ayer)$/.exec(plain(u)), L = t && /^(?:lo|igual|repeti|repito|repetido|mismo)\b/.test(plain(u)) ? meals.filter(x => x.date === addDays(date, t[1] === 'ayer' && !/antes de/.test(plain(u)) ? -1 : -2) && x.type === type && x.items?.length) : [];
+    if (L.length) { hit = true; m.items.push(...L.flatMap(x => x.items.map(i => ({ ...i, tags: tagFor(i.n), said: true })))); } else left.push(u); }
+  if (hit) { m.unknown = left; m.tags = tagsOf(m.items); m.title = cap1(nameOf([...m.items, ...left.map(n => ({ n }))])); } return m;
 }
 /** Otra cantidad en piezas; vale también para lo que solo tiene calorías puestas a mano. */
 /** Cambiar los gramos dice lo que pesa cada pieza, no cuántas hay. */
@@ -212,14 +232,17 @@ export function macros(kcal, prot, kg, aim) {
 
 /* ---------- Ideas para lo que falta ---------- */
 export const MENU = {
-  desayuno: ['Yogur griego, 60 g de avena y un plátano', '3 huevos, tostada integral y aguacate', 'Tostada integral, pavo y una naranja', 'Skyr, frutos rojos y 30 g de nueces', 'Batido de proteínas, plátano y 50 g de avena', 'Pan con tomate, jamón serrano y un kiwi'],
-  comida: ['200 g de pechuga de pollo, arroz y brócoli', 'Lentejas, ensalada y un huevo duro', 'Salmón, patata cocida y ensalada', 'Pasta, atún y tomate', 'Ternera, quinoa y verduras', 'Garbanzos, espinacas y 2 huevos'],
-  cena: ['Merluza, patata cocida y ensalada', 'Tortilla francesa, ensalada y pan integral', '180 g de pavo, boniato y verduras', 'Salmón, espárragos y arroz', 'Tofu, arroz integral y verduras', '200 g de pechuga de pollo y crema de verduras'],
-  snack: ['Skyr y un plátano', 'Batido de proteínas', 'Yogur griego y 30 g de nueces', 'Queso fresco batido y frutos rojos', '30 g de almendras y una manzana', 'Tostada integral y pavo']
+  desayuno: ['Yogur griego, 60 g de avena y un plátano', '3 huevos, tostada integral y aguacate', 'Tostada integral, pavo y una naranja', 'Skyr, frutos rojos y 30 g de nueces', 'Batido de proteínas, plátano y 50 g de avena', 'Pan con tomate, jamón serrano y un kiwi', 'Gachas de avena, arándanos y 20 g de almendras', 'Tostada integral, queso fresco y tomate', 'Tortilla francesa, pan integral y una mandarina', 'Queso fresco batido, granola y fresas', 'Tostada integral, salmón ahumado y aguacate', 'Requesón, miel y nueces', 'Tostada integral, crema de cacahuete y plátano', 'Kéfir, muesli y una pera', 'Tostada integral, hummus y un huevo duro', 'Tortitas de avena, yogur y frutos rojos'],
+  comida: ['200 g de pechuga de pollo, arroz y brócoli', 'Lentejas, ensalada y un huevo duro', 'Salmón, patata cocida y ensalada', 'Pasta, atún y tomate', 'Ternera, quinoa y verduras', 'Garbanzos, espinacas y 2 huevos', 'Merluza, arroz integral y calabacín', 'Alubias, verduras y una naranja', 'Pavo, cuscús y pimientos', 'Solomillo de cerdo, boniato y ensalada', 'Poke de salmón', 'Pasta integral, pollo y champiñones', 'Bacalao, patata cocida y judías verdes', 'Fajitas de pollo y ensalada', 'Conejo, patata cocida y pimientos', 'Arroz integral, gambas y verduras', 'Ensalada de garbanzos y atún', 'Pisto, 2 huevos y pan integral'],
+  cena: ['Merluza, patata cocida y ensalada', 'Tortilla francesa, ensalada y pan integral', '180 g de pavo, boniato y verduras', 'Salmón, espárragos y arroz', 'Tofu, arroz integral y verduras', '200 g de pechuga de pollo y crema de verduras', 'Sepia, ensalada y pan integral', 'Lubina, calabacín y patata cocida', 'Revuelto de setas, pan integral y ensalada', 'Dorada, verduras y arroz integral', 'Wrap de pollo y gazpacho', 'Hamburguesa de pavo, ensalada y boniato', 'Gambas, espárragos y quinoa', 'Crema de calabaza, 2 huevos y pan integral', 'Ensalada de atún y pan integral', 'Sardinas, pan con tomate y ensalada', 'Mejillones, patata cocida y tomate', 'Berenjena rellena y ensalada'],
+  snack: ['Skyr y un plátano', 'Batido de proteínas y un plátano', 'Yogur griego y 30 g de nueces', 'Queso fresco batido y frutos rojos', '30 g de almendras y una manzana', 'Tostada integral y pavo', 'Hummus y zanahoria', 'Un huevo duro y una mandarina', 'Edamame', 'Tostada integral y crema de cacahuete', 'Kéfir y una pera', 'Requesón y fresas', '2 onzas de chocolate negro y 30 g de nueces', 'Tortitas de arroz, pavo y tomate', 'Una lata de atún, tomate y una rebanada de pan integral', 'Queso fresco y uvas']
 };
 /** Las ideas que mejor cubren lo que queda del día. `left` = {kcal, prot}. */
-export function ideas(type, left, aim, skip = [], n = 3) {
-  if (!(left?.kcal >= 150)) return []; const share = { desayuno: .25, comida: .45, snack: .3, cena: .85 }[type] || .4, wk = Math.max(150, Math.min(900, left.kcal * share)), wp = Math.max(0, Math.min(55, (left.prot || 0) * share)), no = new Set(skip.map(plain));
-  return (MENU[type] || []).filter(t => !no.has(plain(t))).map(t => { const e = estimate(t).items, T = total(e), tags = tagsOf(e); return { text: t, type, ...T, s: Math.abs(T.kcal - wk) / wk + (wp ? Math.max(0, wp - T.prot) / wp : 0) - (aim === 'rendir' ? T.carb / 400 : aim === 'definir' && tags.includes('verdura') ? .15 : 0) }; }).filter(x => x.kcal <= left.kcal * 1.15).sort((a, b) => a.s - b.s).slice(0, n);
+export function ideas(type, left, aim, skip = [], n = 3, page = 0) {
+  if (!(left?.kcal >= 150)) return []; const share = { desayuno: .25, comida: .45, snack: .3, cena: .85 }[type] || .4, wk = Math.max(150, Math.min(900, left.kcal * share)), wp = Math.max(0, Math.min(55, (left.prot || 0) * share)), no = new Set(skip.map(plain)), first = t => keyOf(t.replace(/^[\d\s]*(?:g de )?/, '')).split(' ')[0];
+  let L = (MENU[type] || []).filter(t => !no.has(plain(t))).map(t => { const e = estimate(t).items, T = total(e), tags = tagsOf(e); return { text: t, type, ...T, s: Math.abs(T.kcal - wk) / wk + (wp ? Math.max(0, wp - T.prot) / wp : 0) - (aim === 'rendir' ? T.carb / 400 : aim === 'definir' && tags.includes('verdura') ? .15 : 0) }; }).filter(x => x.kcal <= left.kcal * 1.15).sort((a, b) => a.s - b.s);
+  // Cada tanda mezcla platos distintos: no dos que empiecen por lo mismo.
+  const P = []; while (L.length) { const used = new Set(), now = [], rest = []; for (const x of L) (now.length < n && !used.has(first(x.text)) ? (used.add(first(x.text)), now) : rest).push(x); P.push(now); L = rest; }
+  return P.length ? P[page % P.length] : [];
 }
 export { readNum };

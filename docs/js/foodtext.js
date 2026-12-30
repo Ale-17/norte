@@ -5,6 +5,7 @@ const VES = new RegExp(`\\b(botella|botellin|jarra|litrona|tercio|quinto|pinta|l
 const FR = [[/\b(?:tres cuartos|3\/4)(?: de)? /g, '0·75 '], [/\b(?:dos tercios|2\/3)(?: de)? /g, '0·67 '], [/\b(?:un tercio|1\/3)(?: de)? /g, '0·33 '], [/\b(?:un cuarto|1\/4)(?: de)? /g, '0·25 ']];
 /** «200 g» puede ir en medio o al final, entre paréntesis o por pieza; «@125» es lo que pesa cada una. */
 export function tidy(s) {
+  s = s.replace(/\b(?:he )?(?:(?:repeti(?:do)?|repito|comi|cene|desayune|tome) )?(?:lo mismo (?:que|de)|igual que|lo de) (?:el |de )?(ayer|anteayer)(?: (?:por la noche|a mediodia))?\b/g, 'lo mismo que $1');
   const N = '(\\d+|un|una|dos|tres|cuatro|cinco|seis)';
   s = s.replace(/(^|[.\n;])\s*(?:barbacoa|parrillada|picoteo|tapas|tapeo|aperitivo|raciones|vermut|buffet)\s*:/g, '$1 ')
     .replace(new RegExp(`\\b${N} churros con chocolate\\b`, 'g'), '$1 churros, chocolate caliente').replace(new RegExp(`\\btortilla(?: francesa)? de ${N} claras(?: (?:y|con) ${N} (huevos?|yemas?))?`, 'g'), (_, a, b, c) => `${a} claras${b ? `, ${b} ${c}` : ''}`)

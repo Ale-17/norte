@@ -9,6 +9,7 @@ import { protRef } from './legacy.js';
 import { act, $, sheet, closeSheet, toast, btn, tag } from './ui.js';
 import { db, save, st } from './core.js';
 import { rows, edit } from './fooded.js';
+import { suggest, settled } from './foodsug.js';
 import { plate, dayQ, stars } from './views-food.js';
 
 const ICO = { desayuno: 'sun', comida: 'food', snack: 'heart', cena: 'moon' };
@@ -34,11 +35,11 @@ act.mealfix = id => { const m = S.get('meals', id); if (m) { closeSheet(true); e
 const paint = (x, f) => { const a = $('#fd'), b = $('#fdf'); if (a) a.innerHTML = String(x); if (b) b.innerHTML = String(f || ''); };
 /* ---------- Escribir: lo reconocido se dibuja según se escribe ---------- */
 function write() {
-  paint(h`<div class="capt fdw"><textarea id="fdt" rows="5" maxlength="2000" placeholder="Café con leche y tostada con tomate. Lentejas y una manzana a mediodía. Para cenar, tortilla y ensalada." aria-label="Todo lo que has comido"></textarea></div><div id="fdv" class="fdv"></div>`, h`${W.olds && btn('Volver', 'fdres', '', 'ghost')}${btn(W.olds ? 'Recalcular' : 'Calcular', 'fdgo', '', 'hot wide', 'spark')}`);
-  const t = $('#fdt'); let clock; t.value = W.text; t.oninput = () => { W.text = t.value; clearTimeout(clock); clock = setTimeout(live, 140); }; t.focus(); live();
+  paint(h`<div class="capt fdw"><textarea id="fdt" rows="5" maxlength="2000" placeholder="Café con leche y tostada con tomate. Lentejas y una manzana a mediodía. Para cenar, tortilla y ensalada." aria-label="Todo lo que has comido"></textarea></div><div id="fds" class="sugs"></div><div id="fdv" class="fdv"></div>`, h`${W.olds && btn('Volver', 'fdres', '', 'ghost')}${btn(W.olds ? 'Recalcular' : 'Calcular', 'fdgo', '', 'hot wide', 'spark')}`);
+  const t = $('#fdt'); let clock; t.value = W.text; t.oninput = () => { W.text = t.value; clearTimeout(clock); clock = setTimeout(() => { live(); if (W && t.isConnected) suggest(t, 'fds'); }, 140); }; t.focus(); live();
 }
-const split = () => (F.remember(S.all('meals')), F.splitDay(W.text, W.type || F.typeAt(stamp().min)));
-function live() { const v = $('#fdv'); if (!v || !W) return; v.innerHTML = String(h`${W.text.trim().length > 2 ? split().map(m => h`<section><small>${ico(ICO[m.type])}${F.MTYPE[m.type]}</small><div>${m.items.map(x => h`<span>${foodPic(x.n, '', 1)}${cap(x.n)}</span>`)}${m.unknown.map(u => h`<span class="q">${cap(u)}</span>`)}</div></section>`) : ''}`); }
+const split = () => (F.remember(S.all('meals')), F.splitDay(W.text, W.type || F.typeAt(stamp().min)).map(m => F.again(m, S.all('meals'), W.day)));
+function live() { const v = $('#fdv'); if (!v || !W) return; v.innerHTML = String(h`${W.text.trim().length > 2 ? split().map(m => h`<section><small>${ico(ICO[m.type])}${F.MTYPE[m.type]}</small><div>${m.items.map(x => h`<span>${foodPic(x.n, '', 1)}${cap(x.n)}</span>`)}${settled(W.text, m.unknown).map(u => h`<span class="q">${cap(u)}</span>`)}</div></section>`) : ''}`); }
 act.fdgo = () => {
   if (!W || W.text.trim().length < 3) return $('#fdt')?.focus(); const ai = st().foodAi;
   if (ready() && ai == null) return paint(h`<div class="askai"><span class="orbit">${ico('spark')}</span><h2>Calcular con IA</h2><p>Se envía a tu Cloudflare.</p></div>`, h`${btn('Solo en el móvil', 'fdai', '0', 'ghost')}${btn('Usar IA', 'fdai', '1', 'hot wide')}`);
