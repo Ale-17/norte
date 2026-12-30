@@ -293,6 +293,9 @@ Norte también funciona fuera de Claude como app instalable. `python construir.p
 
 - `views-fullday.js` recoge el mensaje y lo manda a `/comida`, en el servidor propio, que usa la IA de la misma cuenta de Cloudflare (`AI` en `wrangler.jsonc`). Pide permiso la primera vez y se cambia en Ajustes (`foodAi`). El texto no se guarda ni se registra en el servidor.
 - `fooded.js` es el editor de alimentos (piezas, gramos, cambiar, añadir, completar). Lo usan el registro de un plato, el del día y la edición de lo guardado (`dayedit`, `mealfix`): `edit({ list, draw })` dice qué se edita. Al recalcular, cada comida conserva su sitio y su hora. Lo que no se sabe calcular se guarda en `miss`.
+- `gifts.js`: dibujos de regalos y fechas (`DRAW`, `WORDS`: lo concreto antes que lo general), reparto por fecha (`occasions`) y por persona (`people`). `views-gifts.js`: la pantalla Cumpleaños y la ficha de un regalo.
+- `facade.js`: `facade` es la miniatura y `street` la misma casa en su calle, para tarjetas y cabecera.
+- Logotipos sin paquete npm: SVG en `herramientas/logos`, origen `l:`.
 - `views-mode.js`: cada tipo de día es una tarjeta con su paisaje (`LOOK`) y dibujos tachados de lo que aparta; las listas se escriben fila a fila (`listed`/`wrote`), con una vacía siempre al final.
 - `food.js` corrige en dos direcciones: `readDay` y `refine` repasan lo que dice la IA con la tabla y con las cantidades escritas, y `remember` aprende de los alimentos corregidos a mano (`fix`), que mandan sobre la tabla y sobre la IA. No hay almacén aparte: sale de las comidas guardadas.
 - El servidor pide a la IA piezas, gramos por pieza y valores por 100 g; las multiplicaciones las hace el código. Si falla el modo JSON, repite como texto y después con otro modelo.

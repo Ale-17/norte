@@ -5,6 +5,10 @@
 - **thesvg.org**, https://github.com/glincker/thesvg. MIT, Copyright (c) 2025 thesvg.org
 - **custom-brand-icons**, https://github.com/elax46/custom-brand-icons. MIT, Copyright (c) 2026 (Sky Showtime y Correos)
 - **Arcticons**, https://github.com/Arcticons-Team/Arcticons. [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) (Shein, Temu, Wallapop, Cabify, Renfe, Sabadell, Openbank e ING, con la misma licencia)
+- **Papirus**, https://github.com/PapirusDevelopmentTeam/papirus_icons. [Apache 2.0](https://www.apache.org/licenses/LICENSE-2.0) (Idealista y Fotocasa, simplificados)
+- **Lawnicons**, https://github.com/LawnchairLauncher/lawnicons. [Apache 2.0](https://www.apache.org/licenses/LICENSE-2.0) (Habitaclia y Milanuncios, con otro color y grosor)
+
+El distintivo de yaencontre es un dibujo propio.
 
 ## MIT
 

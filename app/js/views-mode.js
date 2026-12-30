@@ -24,7 +24,7 @@ const offs = (s, k) => { if (k === 'normal') return []; const c = MD.conf(s, k);
 const BICO = { ahora: 'timer', pulso: 'sun', dinero: 'money', atajos: 'plus', accesos: 'grid', atencion: 'bell', plan: 'list', correo: 'mail', proximo: 'cal', avance: 'target' };
 act.daymode = () => {
   const s = st(), cur = MD.modeOf(db(), s, today());
-  sheet('¿Cómo es hoy?', h`<div class="dmo" role="radiogroup" aria-label="Tipo de día">${Object.entries(MD.MODES).map(([k, m]) => { const O = offs(s, k); return h`<div class="dmc ${k === 'normal' && 'big'} ${k === cur && 'on'}" data-f="${LOOK[k]}"><button data-a="dayset" data-x="${k}" role="radio" aria-checked="${k === cur}" aria-label="${[m.name, ...O.map(x => x[1])].join(', ')}">${land(LOOK[k])}<i class="dmi">${ico(k === cur ? 'check' : m.icon)}</i><b>${m.name}</b>${O.length > 0 && h`<span class="dmx">${O.slice(0, 4).map(([i]) => h`<i>${ico(i)}</i>`)}${O.length > 4 && h`<em>+${O.length - 4}</em>`}</span>`}</button>${k !== 'normal' && ibtn('gear', 'modeedit', k, `Cambiar ${m.name}`)}</div>`; })}</div>
+  sheet('¿Cómo es hoy?', h`<div class="dmd" role="radiogroup" aria-label="Tipo de día">${Object.entries(MD.MODES).map(([k, m]) => { const O = offs(s, k); return h`<div class="dmc ${k === 'normal' && 'big'} ${k === cur && 'on'}" data-f="${LOOK[k]}"><button data-a="dayset" data-x="${k}" role="radio" aria-checked="${k === cur}" aria-label="${[m.name, ...O.map(x => x[1])].join(', ')}">${land(LOOK[k])}<i class="dmi">${ico(k === cur ? 'check' : m.icon)}</i><b>${m.name}</b>${O.length > 0 && h`<span class="dmx">${O.slice(0, 4).map(([i]) => h`<i>${ico(i)}</i>`)}${O.length > 4 && h`<em>+${O.length - 4}</em>`}</span>`}</button>${k !== 'normal' && ibtn('gear', 'modeedit', k, `Cambiar ${m.name}`)}</div>`; })}</div>
     <h3 class="dmh">Listas</h3><div class="dml">${Object.entries(MD.LISTS).map(([k, n]) => { const c = (s.rut?.[k] || []).length; return h`<button data-a="rutedit" data-x="${k}">${cico(k === 'dia' ? 'sun' : 'moon')}<span><b>${n}</b><small>${c ? plural(c, 'cosa', 'cosas') : 'Vacía'}</small></span></button>`; })}</div>`, { sec: 'dia' });
 };
 act.dayset = k => { const old = st().dayMode || null; S.setSettings({ dayMode: { d: today(), k } }); closeSheet(true); toast(k === 'normal' ? 'Día normal' : `${MD.MODES[k].name}, solo por hoy`, 'Deshacer', () => S.setSettings({ dayMode: old })); };
@@ -46,7 +46,7 @@ act.rutedit = k => {
   act.rutsave = () => { const old = st().rut || null; S.setSettings({ rut: { ...(old || {}), [k]: wrote(el) } }); closeSheet(true); back(); toast('Lista guardada', 'Deshacer', () => S.setSettings({ rut: old })); };
 };
 /** Al volver, la hoja de abajo enseña lo recién guardado. */
-const back = () => { if ($('.dmo')) { closeSheet(true); act.daymode(); } };
+const back = () => { if ($('.dmd')) { closeSheet(true); act.daymode(); } };
 
 /* ================= Puesta a punto ================= */
 act.vista = v => { S.setSettings({ compact: v === '1' }); $$('[data-a=vista]').forEach(b => b.setAttribute('aria-checked', b.dataset.x === v)); };

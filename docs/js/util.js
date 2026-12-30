@@ -159,8 +159,16 @@ const P = {
   bulb: '<path d="M9 17.500h6M10 20.500h4M8.500 14.500a6 6 0 1 1 7 0c-.7.6-1 1.200-1 3h-5c0-1.800-.3-2.400-1-3z"/>',
   dots: '<circle cx="6" cy="12" r="1.200" fill="currentColor"/><circle cx="12" cy="12" r="1.200" fill="currentColor"/><circle cx="18" cy="12" r="1.200" fill="currentColor"/>',
   del: '<path d="M9 6h9a1.500 1.500 0 011.500 1.500v9A1.500 1.500 0 0118 18H9l-5.500-6zM12 9.800l4.400 4.400M16.400 9.800L12 14.200"/>',
+  bed: '<path d="M4 18.500V7M4 15.500h16V18.500M20 15.500v-2.500a3 3 0 00-3-3h-6.500v5.500"/><circle cx="7.300" cy="11.800" r="1.700"/>',
+  ruler: '<rect x="2.800" y="8" width="18.400" height="8" rx="1.500" transform="rotate(-45 12 12)"/><path d="M8.200 11.200l1.700 1.700M11.200 8.200l1.700 1.700M14.200 5.200l1.700 1.700M5.700 13.700l1.700 1.700"/>',
+  stairs: '<path d="M4 19h4.500v-4.500H13V10h4.500V5.500H20.500"/>',
+  key: '<circle cx="8" cy="15.500" r="3.700"/><path d="M10.700 12.800L19 4.500M15.500 8l2.700 2.700"/>',
+  doc: '<path d="M6.500 4h7.500l3.500 3.500V20h-11zM13.500 4v4h4M9.300 12h5.500M9.300 15.500h5.500"/>',
+  coins: '<ellipse cx="12" cy="7" rx="6.500" ry="2.800"/><path d="M5.500 7v5c0 1.500 2.900 2.800 6.500 2.800s6.500-1.300 6.500-2.800V7M5.500 12v5c0 1.500 2.900 2.800 6.500 2.800s6.500-1.300 6.500-2.800v-5"/>',
+  tool: '<path d="M14.500 6.500a4 4 0 015-1.500l-2.500 2.500 1.500 1.500L21 6.500a4 4 0 01-5.500 4.800L8.500 18.300a2 2 0 01-2.800-2.800l7-7a4 4 0 011.800-2z"/>',
+  tag: '<path d="M4 4.500h7.500l8 8-7 7-8.500-8z"/><circle cx="8.300" cy="8.700" r="1.300"/>',
   cam: '<path d="M4.500 8.500h3.500L9.500 6h5L16 8.500h3.500V19h-15z"/><circle cx="12" cy="13.500" r="3"/>'
 };
 /** Dibujos cerrados: dentro de una baldosa se rellenan en dos tonos. */
-const DUO = new Set('sun cal target spark money home plane gift work folder heart search mic phone drop tv game music car paw news cloud pin box shield lock timer trash edit bell star cake food mail moon copy grid cart bus bolt ticket shirt laptop book bank bulb cam brain'.split(' '));
+const DUO = new Set('sun cal target spark money home plane gift work folder heart search mic phone drop tv game music car paw news cloud pin box shield lock timer trash edit bell star cake food mail moon copy grid cart bus bolt ticket shirt laptop book bank bulb cam brain bed key doc coins tool tag'.split(' '));
 export const ico = (n, c = '') => new Safe(`<svg class="i ${DUO.has(n) ? 'du ' : ''}${c}" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.700" stroke-linecap="round" stroke-linejoin="round">${P[n] || ''}</svg>`);

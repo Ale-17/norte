@@ -28,11 +28,11 @@ export function fit(x, all, c = {}, ref, r = verdict(x, all, c, ref)) {
   const out = [], put = (k, icon, n, ok, v) => out.push({ k, icon, n, ok, v }), S = r.S, max = topOf(c), z = zoneOf(x, c), y = x.price && x.rent ? x.rent * 1200 / (x.offer || x.price) : null;
   if (zones(c).length) put('zona', 'pin', 'Zona', x.city && c.city && plain(x.city) !== plain(c.city) ? false : z ? true : x.zone ? false : null, z || x.zone || 'Sin zona');
   const goal = c.max || max; if (max) put('precio', 'money', 'Precio', !x.price ? null : x.price <= goal ? true : x.price <= max ? null : false, !x.price ? 'Sin precio' : x.price <= goal ? `${eur(goal - x.price, false)} de margen` : x.price <= max ? `Estirando ${eur(x.price - goal, false)}` : `${eur(x.price - max, false)} de más`);
-  if (c.m2) put('metros', 'home', 'Metros', x.m2 ? x.m2 >= c.m2 : null, x.m2 ? `${num(x.m2, 0)} m²` : 'Sin metros');
-  if (c.rooms) put('dorm', 'moon', 'Dormitorios', x.rooms == null ? null : x.rooms >= c.rooms, x.rooms == null ? 'Sin dato' : num(x.rooms, 0));
-  put('valor', 'down', 'Precio por m²', S.diff == null || Math.abs(S.diff) < LOW ? null : S.diff < 0, S.diff == null ? perM(x) ? `${Math.min(3, S.list.length)} de 3 parecidas` : 'Sin dato' : Math.abs(S.diff) < .005 ? 'En la media' : `${num(Math.abs(S.diff) * 100, 0)} % ${S.diff < 0 ? 'menos' : 'más'}`);
+  if (c.m2) put('metros', 'ruler', 'Metros', x.m2 ? x.m2 >= c.m2 : null, x.m2 ? `${num(x.m2, 0)} m²` : 'Sin metros');
+  if (c.rooms) put('dorm', 'bed', 'Dormitorios', x.rooms == null ? null : x.rooms >= c.rooms, x.rooms == null ? 'Sin dato' : num(x.rooms, 0));
+  put('valor', 'tag', 'Precio por m²', S.diff == null || Math.abs(S.diff) < LOW ? null : S.diff < 0, S.diff == null ? perM(x) ? `${Math.min(3, S.list.length)} de 3 parecidas` : 'Sin dato' : Math.abs(S.diff) < .005 ? 'En la media' : `${num(Math.abs(S.diff) * 100, 0)} % ${S.diff < 0 ? 'menos' : 'más'}`);
   if (c.yield) put('renta', 'loop', 'Rentabilidad', y == null ? null : y >= c.yield, y == null ? 'Sin alquiler' : `${num(y, 1)} % bruta`);
-  put('uso', 'lock', 'Uso residencial', x.legal === 'problema' || x.use === 'local' ? false : x.legal === 'acreditada' && x.use === 'vivienda' ? true : null, x.use === 'local' ? 'Es un local' : { pedida: 'Nota pedida', acreditada: x.use === 'vivienda' ? 'Acreditado' : 'Falta confirmar', problema: 'Incompatible' }[x.legal] || 'Sin verificar');
+  put('uso', 'doc', 'Uso residencial', x.legal === 'problema' || x.use === 'local' ? false : x.legal === 'acreditada' && x.use === 'vivienda' ? true : null, x.use === 'local' ? 'Es un local' : { pedida: 'Nota pedida', acreditada: x.use === 'vivienda' ? 'Acreditado' : 'Falta confirmar', problema: 'Incompatible' }[x.legal] || 'Sin verificar');
   put('vigente', 'timer', 'Anuncio', x.avail === 'no' ? false : r.age != null && r.age <= FRESH ? true : null, x.avail === 'no' ? 'Retirado' : r.age == null ? 'Sin comprobar' : r.age === 0 ? 'Visto hoy' : r.age === 1 ? 'Visto ayer' : `Hace ${r.age} días`);
   return out;
 }

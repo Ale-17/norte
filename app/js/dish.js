@@ -1,9 +1,9 @@
 // El plato dibujado: reconoce los alimentos de un texto y los pinta. Puro, sin conexión. Lo que no reconoce no lo inventa.
 import { plain, Safe } from './util.js';
 
-const o = (x, y, r, f) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${f}"/>`, e = (x, y, a, b, f, t = 0) => `<ellipse cx="${x}" cy="${y}" rx="${a}" ry="${b}" fill="${f}"${t ? ` transform="rotate(${t} ${x} ${y})"` : ''}/>`;
-const p = (d, f) => `<path d="${d}" fill="${f}"/>`, l = (d, c, w = 2) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`, r = (x, y, w, h, q, f, t = 0) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${q}" fill="${f}"${t ? ` transform="rotate(${t})"` : ''}/>`;
-const dots = (P, k, f) => P.map(([x, y]) => o(x, y, k, f)).join('');
+export const o = (x, y, r, f) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${f}"/>`, e = (x, y, a, b, f, t = 0) => `<ellipse cx="${x}" cy="${y}" rx="${a}" ry="${b}" fill="${f}"${t ? ` transform="rotate(${t} ${x} ${y})"` : ''}/>`;
+export const p = (d, f) => `<path d="${d}" fill="${f}"/>`, l = (d, c, w = 2) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`, r = (x, y, w, h, q, f, t = 0) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${q}" fill="${f}"${t ? ` transform="rotate(${t})"` : ''}/>`;
+export const dots = (P, k, f) => P.map(([x, y]) => o(x, y, k, f)).join('');
 const bowl = (rim, fill, top = '') => o(0, 0, 15, rim) + o(0, 0, 12.2, fill) + top;
 const cup = (fill, top = '') => o(0, 1, 15, '#dfe5ea') + r(9, -2.5, 9, 6, 3, '#fff') + o(0, 0, 11.5, '#fff') + o(0, 0, 9, fill) + top;
 const glass = (fill, top = '') => p('M-8.5-14h17l-1.8 25.5a3 3 0 01-3 2.8h-7.4a3 3 0 01-3-2.8z', '#d5e6ef') + p('M-7.4-7.5H7.4L6 10.8a2 2 0 01-2 1.9h-8a2 2 0 01-2-1.9z', fill) + top;

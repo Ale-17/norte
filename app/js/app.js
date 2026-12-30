@@ -10,6 +10,7 @@ import { act, cico, $, $$, sheet, closeSheet, closeAll, sheetOpen, toast, openFo
 import { db, st, lens, go, head, fold, sec } from './core.js';
 import { V, MODS, syncBar, captureState, rerender } from './views-main.js';
 import './views-life.js';
+import './views-gifts.js';
 import { calcDraw } from './views-home.js';
 import './views-order.js';
 import './views-parcel.js';

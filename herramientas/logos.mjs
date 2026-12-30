@@ -4,7 +4,7 @@
 // Fuentes: thesvg.org (MIT), elax46/custom-brand-icons (MIT) y Arcticons (CC BY-SA 4.0). Los logotipos son marcas de sus dueños.
 import fs from 'fs'; import path from 'path'; import { createRequire } from 'module'; import { pathToFileURL, fileURLToPath } from 'url';
 const src = path.resolve(process.argv[2]), { optimize } = createRequire(src + '/')('svgo'), out = path.join(path.dirname(fileURLToPath(import.meta.url)), '../app/js/logos.js');
-// clave | origen (t: thesvg, c: cbi, a: arcticons; .variante) | fondo | color del símbolo, o nada para dejar los suyos | tamaño % | nombres. «=» exige que el nombre sea justo ese.
+// clave | origen (t: thesvg, c: cbi, a: arcticons, l: herramientas/logos; .variante) | fondo | color del símbolo, o nada para dejar los suyos | tamaño % | nombres. «=» exige que el nombre sea justo ese.
 const T = `
 netflix|t:netflix|#0b0b0b||58|netflix
 spotify|t:spotify|#121212||66|spotify
@@ -143,10 +143,15 @@ allianz|t:allianz|#003781|#fff|70|allianz
 axa|t:axa|#00008f|#fff|72|=axa,axa seguros,seguro axa
 toyota|t:toyota.mono|#eb0a1e|#fff|72|toyota
 google|t:google.default|#fff||60|google
+idealista|l:idealista|#dcf644||74|idealista
+fotocasa|l:fotocasa|#3d44ac||66|fotocasa
+yaencontre|l:yaencontre|#e6005c||72|yaencontre
+habitaclia|l:habitaclia|#f26a0f||68|habitaclia
+milanuncios|l:milanuncios|#1f8f55||72|milanuncios
 `.trim().split('\n').map(l => l.split('|'));
 const J = n => JSON.parse(fs.readFileSync(path.join(src, 'node_modules/@iconify-json', n, 'icons.json'))), set = { c: J('cbi'), a: J('arcticons') };
 const raw = async o => {
-  const [k, r] = [o[0], o.slice(2)]; if (k === 't') { const [n, v] = r.split('.'), m = await import(pathToFileURL(path.join(src, 'node_modules/@thesvg/icons/dist', n + '.js'))); const s = v ? m.variants[v] : m.svg; if (!s) throw new Error('Sin variante ' + o); return s; }
+  const [k, r] = [o[0], o.slice(2)]; if (k === 'l') return fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), 'logos', r + '.svg'), 'utf8'); if (k === 't') { const [n, v] = r.split('.'), m = await import(pathToFileURL(path.join(src, 'node_modules/@thesvg/icons/dist', n + '.js'))); const s = v ? m.variants[v] : m.svg; if (!s) throw new Error('Sin variante ' + o); return s; }
   const j = set[k], i = j.icons[r]; if (!i) throw new Error('Falta ' + o); return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${i.width || j.width || 16} ${i.height || j.height || 16}">${i.body}</svg>`;
 };
 /** Un solo color: se cambia todo relleno y trazo que no sea «none» o el blanco de fondo. */
@@ -158,5 +163,5 @@ for (const [k, o, bg, c, size, al] of T) {
   if (/<image|<script|href="http|<foreignObject/i.test(s)) throw new Error('No vale ' + k); if (s.length > 6000) console.log('grande', k, s.length); big += s.length;
   L.push(`  ${k}: ['${bg}', ${size}, '${al}', ${JSON.stringify(s).replace(/\\"/g, "'").replace(/^"|"$/g, '`')}]`);
 }
-fs.writeFileSync(out, `// Logotipos de marcas: fondo, tamaño, nombres y dibujo. Generado por herramientas/logos.mjs, no editar a mano.\n// Dibujos de thesvg.org (MIT), custom-brand-icons (MIT) y Arcticons (CC BY-SA 4.0). Textos de licencia: https://github.com/Ale-17/norte/blob/main/LICENCIAS.md\nexport const LOGOS = {\n${L.join(',\n')}\n};\n`);
+fs.writeFileSync(out, `// Logotipos de marcas: fondo, tamaño, nombres y dibujo. Generado por herramientas/logos.mjs, no editar a mano.\n// Dibujos de thesvg.org (MIT), custom-brand-icons (MIT) Arcticons (CC BY-SA 4.0), Papirus y Lawnicons (Apache 2.0). Textos de licencia: https://github.com/Ale-17/norte/blob/main/LICENCIAS.md\nexport const LOGOS = {\n${L.join(',\n')}\n};\n`);
 console.log(L.length, 'marcas', Math.round(big / 1000) + ' KB');
