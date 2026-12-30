@@ -121,7 +121,7 @@ export const ENT = {
     ['got', 'Obtenida el', 'date', { when: ['status', 'obtenida'] }], ['expires', 'Caduca el', 'date', { when: ['status', 'obtenida'] }], ['url', 'Enlace', 'url', adv], ['notes', 'Notas', 'area', adv]] },
   win: { col: 'wins', one: 'logro', art: 'el', icon: 'star', fields: [
     ['title', 'Qué has conseguido', 'text', { req: 1, big: 1 }], ['impact', 'Impacto o resultado', 'area', { ph: 'Qué cambió, con cifras si las tienes' }], ['date', 'Fecha', 'date', { req: 1 }],
-    ['field', 'Área', 'pick', { from: 'fields' }], ['skills', 'Competencias', 'text', { ph: 'Arquitectura, liderazgo…' }], ['conf', 'Contiene información de cliente: no exportar ni compartir con la IA', 'check']] },
+    ['field', 'Área', 'pick', { from: 'fields' }], ['skills', 'Competencias', 'text', { ph: 'Arquitectura, liderazgo…' }], ['conf', 'Confidencial: ni se exporta ni va a la IA', 'check']] },
   memory: { col: 'memory', one: 'recuerdo', art: 'el', icon: 'brain', fields: [
     ['text', 'Lo que debo recordar', 'area', { req: 1 }], ['kind', 'Tipo', 'chips', { opts: MEMK }], ['area', 'Área. Dinero y salud solo se comparten con la IA si lo activas', 'chips', { opts: AREAS, ...adv }]] }
 };

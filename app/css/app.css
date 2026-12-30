@@ -1019,3 +1019,6 @@ textarea{resize:none}#mk{display:grid;grid-template-columns:repeat(4,auto);gap:6
 .snx{list-style:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:10px 0 0;padding:0}.snx li{display:grid;justify-items:center;gap:1px;padding:12px 4px;border-radius:22px;background:light-dark(var(--bg),var(--card))}.snx b{font:850 24px/1 var(--disp);letter-spacing:-.03em}.snx span{font-size:15px;font-weight:650}.snx small{font-size:13px;color:var(--mute)}
 .spb{display:flex;align-items:flex-end;gap:8px;height:104px;margin:12px 0 6px}.spb span{flex:1;max-width:54px;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:5px;height:100%}.spb i{flex:none;width:100%;border-radius:9px;background:light-dark(var(--c),color-mix(in srgb,var(--c) 60%,#fff))}.spb small{font-size:12.500px;color:var(--mute)}
 @media(max-width:380px){.tmp>button:not(.sm) .mono:not(.xs):not(#x){width:34px;height:34px;border-radius:11px}.tmp button>span:not(#x){padding:11px 9px}}
+.empty p:empty~.btn{margin-top:14px}
+.mods button .land:not(#x){height:44%}.mods .mini .land:not(#x){height:42%}
+.sheet .switch:not(#x){padding-block:8px}
