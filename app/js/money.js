@@ -104,6 +104,20 @@ export function prevCharge(s, d) {
   if (s.every === 'weekly') return addDays(d, -7); const n = addMonths(ym(d) + '-01', -({ quarterly: 3, semiannual: 6, yearly: 12 }[s.every] || 1)), last = +monthEnd(n).slice(8);
   return `${ym(n)}-${String(Math.min(s.anchor || +d.slice(8), last)).padStart(2, '0')}`;
 }
+/** Parte recorrida entre el cobro anterior y el próximo, de 0 a 1. */
+export function cycle(s, ref) { if (!s.next) return null; if (s.next <= ref) return 1; const p = prevCharge(s, s.next), n = diffDays(p, s.next); return n > 0 ? Math.max(0, Math.min(1, diffDays(p, ref) / n)) : null; }
+/** El último cobro real no coincide con el importe guardado. Los que anota Norte no cuentan: copian ese importe. */
+export function shift(s, tx, ref) {
+  const l = tx.filter(t => t.sub === s.id && t.type === 'gasto' && !String(t.id).startsWith(`s${s.id}-`) && t.date <= ref && t.date > addDays(ref, -400)).sort(by(t => t.date)).at(-1); if (!l || s.off || s.seen === l.amount) return null;
+  const d = l.amount - s.amount; return Math.abs(d) >= .05 && Math.abs(d) >= s.amount * .01 ? { from: s.amount, to: l.amount, date: l.date } : null;
+}
+/** Reparte un rectángulo de 100 × 100 en piezas proporcionales a su valor, lo más cuadradas posible. `ratio` es ancho entre alto. */
+export function patch(values, ratio = 1) {
+  const T = sum(values, v => v), W = 100 * ratio, out = []; if (!(T > 0)) return out; const A = values.map(v => v / T * W * 100); let x = 0, y = 0, w = W, k = 100, i = 0;
+  const worst = (row, side) => { const s = sum(row, v => v), t = s / side; return Math.max(...row.map(v => Math.max(t / (v / t), v / t / t))); };
+  while (i < A.length) { const side = Math.min(w, k), row = [A[i]]; let j = i + 1; while (j < A.length && worst([...row, A[j]], side) <= worst(row, side)) row.push(A[j++]); const t = sum(row, v => v) / side; let o = 0; for (const v of row) { const l = v / t; out.push(w >= k ? { x, y: y + o, w: t, h: l } : { x: x + o, y, w: l, h: t }); o += l; } if (w >= k) { x += t; w -= t; } else { y += t; k -= t; } i = j; }
+  return out.map(r => ({ x: r.x / ratio, y: r.y, w: r.w / ratio, h: r.h }));
+}
 /** Cobro del calendario al que corresponde una fecha; vacío si no cae cerca de ninguno. */
 export function slotOf(s, date) {
   if (!s.next || !date) return ''; const w = s.every === 'weekly' ? 2 : 6; let d = s.next;

@@ -67,6 +67,10 @@ Alternativa descartada por ahora: app nativa (APK) con servidor propio. Daría p
 - Un día no se juzga hasta que está cerrado (cena anotada, tarde con tres comidas o día pasado). Si falta alguna comida por contar, se dice.
 - Como mucho tres acciones. Nunca propone ayunar, compensar ni entrenar más por haber comido más. Comer bastante menos de lo gastado tres días de siete genera un aviso de cuidado.
 
+### Suscripciones
+
+- `patch()` (`money.js`) reparte el dibujo de «Lo que pesa»; las piezas muy pequeñas tienen un tamaño mínimo para poder tocarlas y la cifra siempre es la real. `shift()` avisa si el último cobro enlazado no coincide con el importe guardado; nunca lo cambia solo.
+
 ### Presupuesto
 
 - Total mensual y reparto por categorías, propias o de serie. Empieza vacío; «Usar mi media» solo aparece con meses cerrados registrados y es editable antes de guardar.

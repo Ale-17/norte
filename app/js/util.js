@@ -61,7 +61,7 @@ export const inDays = n => n === 0 ? 'hoy' : n === 1 ? 'mañana' : `en ${n} día
 const nf = (o) => new Intl.NumberFormat('es-ES', { useGrouping: 'always', ...o });
 const N0 = nf({ maximumFractionDigits: 0 }), N1 = nf({ maximumFractionDigits: 1 }), N2 = nf({ minimumFractionDigits: 2, maximumFractionDigits: 2 });
 export const num = (v, d = 1) => v == null || isNaN(v) ? '—' : (d === 0 ? N0 : N1).format(v);
-export const eur = (v, dec) => v == null || isNaN(v) ? '—' : ((dec ?? (Math.abs(v) < 1000 && v % 1 !== 0)) ? N2 : N0).format(v) + ' €';
+export const eur = (v, dec) => v == null || isNaN(v) ? '—' : ((dec ?? (Math.abs(v) < 1000 && v % 1 !== 0)) ? N2 : N0).format(v) + '\u00a0€';
 /** Lee números escritos a la española (1.234,56) o con punto decimal (12.5). */
 export function readNum(v) {
   if (typeof v === 'number') return isFinite(v) ? v : null;
