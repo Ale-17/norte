@@ -77,7 +77,7 @@ void main(){
  if(W.z>.05){for(int i=0;i<4;i++){float f=float(i),k=9.+f*7.;vec2 q=vec2(x*k+sin(T*.5+f*2.+y*4.)*.5,y*k+T*(1.5-f*.12)*k*.06);vec2 n=floor(q);float r=h2(n+f*17.);if(r>.6){vec2 o=vec2(h2(n+3.),h2(n+8.))*.6+.2;c=mix(c,vec3(1.),smoothstep(.13,.05,length(fract(q)-o))*(.9-f*.16)*(1.-.62*smoothstep(.55,.75,y)));}}}
  c+=(h2(p+fract(T))-.5)*.012;gl_FragColor=vec4(c,1.);}`;
 
-let mini = false; const TALL = () => mini ? 250 : FULL();
+let mini = false; const TALL = () => mini ? 168 : FULL();
 let box, cv, gl, U, raf = 0, last = 0, pan = 0, goal = 0, astro = null, H = 0, seen = false, pal = null, wx = [0, 0, 0, 0], still = matchMedia('(prefers-reduced-motion:reduce)');
 function init() {
   box = document.getElementById('scene'); if (!box) return false; cv = box.querySelector('canvas');

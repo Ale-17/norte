@@ -1,4 +1,5 @@
 // Mi día: la nota 40/40/20, cómo se reparte, y la semana y el mes con los mismos datos.
+import { foodPic } from './dish.js';
 import { h, Safe, ico, today, addDays, stamp, longDate, relDate, num, plural, cap, dow, DAY1, DAYS, sum, ym, monthEnd, monthName, addMonths, weekStart, readNum } from './util.js';
 import * as S from './store.js';
 import * as F from './food.js';
@@ -43,7 +44,7 @@ const nav = (title, a, back, fwd, wb, wf) => h`<div class="mnav">${ibtn('back', 
 function card(X, [k, n, icon]) {
   const P = X[k], w = Q.PART[k], rest = k === 't' && P.isRest, one = k === 't' && P.list.length === 1, f = k !== 't' ? [P.f, P.text] : one ? [P.list[0].v, P.list[0].text] : null;
   const why = k === 't' ? rest ? P.rest === 'plan' ? 'Descanso previsto' : joinS(['Descanso adaptado', (S.get('scores', X.d) || {}).why?.toLowerCase()]) : P.rest === 'no' && !P.n ? 'Sin entreno' : !P.n ? 'Sin anotar' : one ? P.list[0].w.title : plural(P.n, 'entreno', 'entrenos') : k === 'c' && !P.T.n && P.v == null ? 'Sin anotar' : '';
-  return h`<button class="dimc d-${k}" data-a="diaset" data-x="${X.d}|${k}"><header><span class="ric">${ico(rest ? 'moon' : icon)}</span><span><b>${k === 't' ? tName(X) : n}</b><small>${joinS([why, P.v != null ? `${dec(P.v * w / 100)} de ${w} puntos` : `${w} % de la nota`])}</small></span><strong>${sh(P.v)}</strong></header>
+  return h`<button class="dimc d-${k}" data-a="diaset" data-x="${X.d}|${k}"><header><span class="ric">${ico(rest ? 'moon' : icon)}</span><span><b>${k === 't' ? tName(X) : n}</b><small>${joinS([why, P.v != null ? `${dec(P.v * w / 100)} de ${w} puntos` : `${w} % de la nota`])}</small></span>${P.v != null ? h`<strong>${sh(P.v)}</strong>` : h`<span class="ponme">${ico('plus')}</span>`}</header>
     ${f && !rest && h`<div class="fx">${Q.FACT[k].map(([id, name]) => h`<span class="${f[0][id] == null && 'no'}"><i><u style="width:${f[0][id] ?? 0}%"></u></i><small>${name}</small></span>`)}</div>`}${k === 't' && P.list.length > 1 && h`<div class="fx">${P.list.map(x => h`<span class="${x.score == null && 'no'}"><i><u style="width:${x.score ?? 0}%"></u></i><small>${x.w.title}${x.extra ? ' (extra)' : ''}</small></span>`)}</div>`}</button>`;
 }
 function day(D, s, now) {
@@ -55,7 +56,7 @@ function day(D, s, now) {
     <div class="btns addrow3">${btn('Comida', 'diameal', d, 'soft', 'food')}${btn('Entreno', 'diawork', d, 'soft', 'gym')}${btn('Estado', 'diabody', d, 'soft', 'heart')}</div>
     ${B.week(D, s, now.date, now).low && h`<div class="note">${ico('heart')}<div><b>Varios días comiendo muy poco</b><p>Si te notas sin fuerza, consúltalo.</p></div></div>`}
     ${T.kcal != null && A.need && sec('Comido y gastado', h`<div class="pts eb">${[['Comido', T.kcal, 'c'], ['Gastado', A.need, 'g']].map(([n, v, k]) => h`<div class="pt ${k}"><span>${n}</span><small>${num(v, 0)} kcal</small><i><u style="width:${(v / Math.max(T.kcal, A.need) * 100).toFixed(0)}%"></u></i></div>`)}</div>`, more('Detalle', 'diahow', d))}
-    ${items.length > 0 && sec(d === now.date ? 'Hoy' : cap(longDate(d)), h`<div class="meals">${items.map(x => h`<button data-a="${x.a}" data-x="${x.x}"><time>${x.t || ''}</time><span><b>${x.title}</b></span><span class="kc ${x.ex && 'ex'}">${x.v}</span></button>`)}</div>`)}
+    ${items.length > 0 && sec(d === now.date ? 'Hoy' : cap(longDate(d)), h`<div class="meals">${items.map(x => h`<button data-a="${x.a}" data-x="${x.x}">${x.ex ? h`<span class="ric" data-f="entrenos">${ico('gym')}</span>` : foodPic(x.title)}<span><b>${x.title}</b>${x.t && h`<small>${x.t}</small>`}</span><span class="kc ${x.ex && 'ex'}">${x.v}</span></button>`)}</div>`)}
     ${items.length > 0 && h`<div class="btns" style="margin-top:22px">${btn(S.own ? 'Preguntar a una IA' : 'Preguntar a Claude', 'diaai', d, 'soft wide', 'spark')}</div>`}`;
   return { hero, body };
 }

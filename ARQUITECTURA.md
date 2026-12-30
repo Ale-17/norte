@@ -253,6 +253,7 @@ Norte también funciona fuera de Claude como app instalable. `python construir.p
 - Iconos: siempre en baldosa cuadrada redondeada (`.ric`, `.cic`, `.mono`) con color plano `--tc` por sección (`data-f`) o categoría (`hue`), dibujo `--to` y dos tonos en los cerrados (`DUO` en `util.js`). Los círculos quedan para marcar, avanzar y personas.
 - `recap.js`: qué cuenta el repaso del año o del mes (puro). `views-recap.js`: la pantalla y la imagen. El dinero no entra en la imagen salvo que se marque.
 - `weather.js`: el tiempo de Open-Meteo (sin clave, uso no comercial, con crédito visible). Está apagado hasta elegir lugar; solo se envían el nombre que se busca y las coordenadas elegidas. Se guarda en este móvil, fuera de los datos. `views-sky.js` lo enseña y `scene.js` lo dibuja (nubes, lluvia, nieve y niebla).
+- `dish.js`: reconoce los alimentos de un texto y dibuja el plato; sin reconocer ninguno, salen los cubiertos. Sin conexión.
 - `body.js`: qué músculos trabaja cada ejercicio, series por músculo y el dibujo. `views-body.js`: la tarjeta.
 - `starts.js`: seis puntos de partida por sección vacía. Abren el formulario medio relleno; nada se guarda solo.
 - `brand.js` y `logos.js`: logotipo de una marca por el nombre (suscripciones, gastos, pedidos, viajes, conexiones) o por el dominio (correo). Sin marca, un icono de lo que es; nunca una letra. `logos.js` lo genera `herramientas/logos.mjs`; licencias en `LICENCIAS.md`.
