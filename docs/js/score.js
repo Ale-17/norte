@@ -65,3 +65,13 @@ export function period(db, st, a, b, now) {
 }
 /** Diferencia en puntos. Con menos del 70 % de los días cerrados en alguno no hay conclusión. */
 export const versus = (x, y) => [x, y].every(p => p.of > 0 && p.ok / p.of >= .7) ? Object.fromEntries(['total', 'c', 't', 's'].map(k => [k, fix(x[k] - y[k])])) : null;
+/** Días seguidos con la nota cerrada. Hoy no rompe la racha mientras esté por cerrar. */
+export function streak(scores, ref) { const S = new Set((scores || []).filter(x => x.closed > 0).map(x => x.id)); let d = S.has(ref) ? ref : addDays(ref, -1), n = 0; while (S.has(d)) { n++; d = addDays(d, -1); } return n; }
+/** Media de los 30 días anteriores, con cinco notas como poco. Se usan las notas guardadas al cerrar. */
+export function usual(scores, d) { const a = addDays(d, -30), L = (scores || []).filter(x => x.closed > 0 && x.id < d && x.id >= a).map(x => x.N ?? total(x.C, x.T, x.S)).filter(v => v != null); return L.length >= 5 ? avg(L) : null; }
+/** Lo que falta por contestar para cerrar un día, una cosa cada vez y en el orden del anillo. */
+export function asks(X) {
+  const f = (k, v, w) => FACT[k].filter(([id]) => v[id] == null).map(([id]) => ({ k, id, w })), T = X.t, out = X.c.v == null ? f('c', X.c.f) : [];
+  if (T.v == null) { if ((!T.n && !T.rest) || (T.n && T.skip.length)) out.push({ k: 't', id: 'rest' }); for (const x of T.list) if (!x.extra) out.push(...f('t', x.v, x.w.id)); }
+  return [...out, ...(X.s.v == null ? f('s', X.s.f) : [])];
+}

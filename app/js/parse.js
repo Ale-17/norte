@@ -54,12 +54,12 @@ function read(text, ref) {
   take(/(?:\bpor\s+)?(\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?|\d+(?:[.,]\d{1,2})?)\s*(€|euros?\b|eur\b)/, m => { r.amount = readNum(m[1]); });
   // Importe sin €: «gasté 12,50 en…», «25 cena» o «metro 2,40», nunca si es algo por hacer.
   let bareOK = false; const F = flat(src), todo = ORDER.test(F), bare = v => { const n = readNum(v); if (!(n > 0 && n < 5000)) return false; r.amount = n; bareOK = true; };
-  const plan = !todo && /(?:\bal mes|\/ ?mes|\bmensual(?:es)?|\bal ano|\/ ?ano|\banual(?:es)?)$/.exec(F);
+  const plan = !todo && /(?:\bal (?:mes|trimestre|semestre|ano)|\/ ?(?:mes|trimestre|semestre|ano)|\b(?:mensual|trimestral|semestral|anual)(?:es)?|\bcada (?:tres|3|seis|6) meses)$/.exec(F);
   if (r.amount == null && !todo) {
     if (/^(?:me )?(?:he )?(?:gaste|gastado|pague|pagado)\b/.test(F) || plan) take(/\b(\d+(?:[.,]\d{1,2})?)\b(?!\s*(?:km|min|h|de)\b)/, m => bare(m[1]));
     else if (guessCat(F)) take(new RegExp(`^(\\d+(?:[.,]\\d{1,2})?)\\s+(?!(?:de|del|a|y|km|min|minutos|h|horas?|dias?|semanas?|mes|meses|personas?|${MON})\\b)`), m => bare(m[1])) || take(/\s(\d+[.,]\d{1,2})$/, m => bare(m[1]));
   }
-  if (plan && r.amount != null) { take(/\s*(?:al mes|\/ ?mes|mensual(?:es)?|al ano|\/ ?ano|anual(?:es)?)$/, () => {}); return { ...r, kind: 'sub', sure: true, every: /an(?:o|ual)/.test(plan[0]) ? 'yearly' : 'monthly', title: cap(src), cat: guessCat(text) }; }
+  if (plan && r.amount != null) { take(/\s*(?:al (?:mes|trimestre|semestre|ano)|\/ ?(?:mes|trimestre|semestre|ano)|(?:mensual|trimestral|semestral|anual)(?:es)?|cada (?:tres|3|seis|6) meses)$/, () => {}); return { ...r, kind: 'sub', sure: true, every: /trimes|tres|3/.test(plan[0]) ? 'quarterly' : /semes|seis|6/.test(plan[0]) ? 'semiannual' : /an(?:o|ual)/.test(plan[0]) ? 'yearly' : 'monthly', title: cap(src), cat: guessCat(text) }; }
 
   // Repetición
   take(/\b(todos los dias|cada dia|a diario|diariamente)\b/, () => { r.repeat = 'daily'; r.due = ref; }) ||

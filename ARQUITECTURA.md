@@ -58,6 +58,8 @@ Alternativa descartada por ahora: app nativa (APK) con servidor propio. Daría p
 
 ### Mis días
 
+- `views-rate.js` pone la nota contestando: `asks()` (`score.js`) devuelve solo lo que falta y en ese orden. Saltar una pregunta la deja pendiente. `usual()` compara con los 30 días anteriores y pide cinco notas.
+
 - La nota se dibuja en un solo anillo con tres tramos (40, 40 y 20). `coins()` pinta los días en pequeño en Hoy, en la semana y en el mes; `mosaic()` resume lo que hubo ese día con los registros de cada sección. `places()` (`find.js`) lleva a una pantalla por las palabras con las que se pide.
 
 - Gasto estimado = reposo (Mifflin-St Jeor) × 1,4 + ejercicio. El 1,4 es el límite bajo de la banda sedentaria de FAO/OMS/ONU; el ejercicio se suma aparte para no contarlo dos veces.

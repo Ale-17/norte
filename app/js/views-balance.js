@@ -13,7 +13,7 @@ import { V, rerender } from './views-main.js';
 import { land } from './land.js';
 
 const joinS = a => a.filter(Boolean).join(' · '), sh = v => v == null ? '–' : Q.show(v), dec = v => num(v, 2);
-const DIM = [['c', 'Comida', 'food'], ['t', 'Entreno', 'gym'], ['s', 'Sueño', 'moon']], tName = X => X.t.isRest ? 'Descanso' : 'Entreno';
+export const DIM = [['c', 'Comida', 'food'], ['t', 'Entreno', 'gym'], ['s', 'Sueño', 'moon']], tName = X => X.t.isRest ? 'Descanso' : 'Entreno';
 let bd = null, tab = 'dia', wk = 0, cm = 0;
 act.diago = d => { tab = 'dia'; bd = d && d < today() ? d : null; location.hash === '#dia' ? rerender() : go('dia'); };
 act.dianav = n => { const d = addDays(bd || today(), +n); bd = d >= today() ? null : d; rerender(); };
@@ -74,6 +74,10 @@ function mosaic(D, X, A, T, d) {
   const N = C.filter(c => !c.wide).length; return C.length > 0 && h`<div class="dmo">${C.map((c, i) => c.el(i === C.length - 1 && N % 2 === 1))}</div>`;
 }
 act.diadet = () => $('#ddet')?.closest('.s').scrollIntoView({ behavior: 'smooth', block: 'start' });
+const near = (v, u) => { const x = sh(v) - sh(u); return x ? `${Math.abs(x)} ${x > 0 ? 'más' : 'menos'} que tu media` : 'Igual que tu media'; };
+/** Los tres pilares en tres pastillas que se tocan. */
+export const pills3 = (X, a = 'diaset') => h`<div class="plr">${DIM.map(([k, n, icon]) => h`<button data-a="${a}" data-x="${X.d}|${k}" class="d-${k}" aria-label="${k === 't' ? tName(X) : n}, ${X[k].v == null ? 'pendiente' : sh(X[k].v)}"><i>${ico(icon)}</i><b>${X[k].v == null ? ico('plus') : sh(X[k].v)}</b></button>`)}</div>`;
+export const versusUsual = (D, d, v) => { const u = Q.usual(D.scores, d); return u == null ? '' : near(v, u); };
 const nav = (title, a, back, fwd, wb, wf) => h`<div class="mnav">${ibtn('back', a, '-1', wb)}<b>${title}</b>${fwd ? ibtn('next', a, '1', wf) : h`<span class="ib"></span>`}</div>`;
 
 function card(X, [k, n, icon]) {
@@ -84,31 +88,40 @@ function card(X, [k, n, icon]) {
 }
 function day(D, s, now) {
   const d = bd || now.date, X = Q.score(D, s, d, now), A = B.analyse(D, s, d, now), T = A.food, old = !X.closed && past(X, firstDay(D), now) ? OLD.score(D, s, d, now).total : null;
-  const items = [...T.list.map(m => ({ t: m.time, title: m.title, v: m.kcal != null ? `${num(m.kcal, 0)} kcal` : 'sin kcal', a: 'mealopen', x: m.id })), ...A.works.map(({ w, kcal }) => ({ t: w.startedAt, title: w.title, v: w.min ? `${w.min} min` : kcal != null ? `${num(kcal, 0)} kcal` : '', a: 'go', x: 'entreno-' + w.id, ex: true }))].sort((a, b) => (a.t || '99') < (b.t || '99') ? -1 : 1);
-  const hero = h`${nav(d === now.date ? `Hoy, ${longDate(d).split(' de ')[0]}` : cap(longDate(d)), 'dianav', 1, d < now.date, 'Día anterior', 'Día siguiente')}${reel(D, s, d, now)}<div class="scoreh"><button class="rgb" data-a="diaset" data-x="${d}" aria-label="${X.closed ? 'Cambiar la nota' : 'Poner nota'}">${X.closed || X.ready != null ? rings(X, 'lg') : new Safe(String(rings(X, 'lg')).replace(/<text.*<\/text>/, '<path class="rpl" d="M80 58v44M58 80h44"/>'))}</button><h2>${X.closed ? X.word : X.ready != null ? 'Lista para guardar' : d === now.date ? 'Día en marcha' : 'Sin nota'}</h2>${X.closed ? h`<p class="eqn">${DIM.map(([k], i) => h`${i > 0 && ' + '}<b class="d-${k}">${dec(X[k].v * Q.PART[k] / 100)}</b>`)} = ${dec(X.total)}</p>` : h`<p class="eqn">${X.miss.length > 0 ? `Falta ${X.miss.join(', ').replace(/, ([^,]*)$/, ' y $1')}` : ''}${old != null ? h`<br>Nota anterior: ${old}` : ''}</p>`}</div>`;
-  const body = h`<div class="btns lead-btns">${btn(X.closed ? X.newer ? 'Revisar la nota' : 'Cambiar la nota' : 'Poner nota', 'diaset', d, X.closed && !X.newer ? 'soft' : 'hot', X.closed ? 'edit' : 'check')}</div>
+  const items = [...T.list.map(m => ({ t: m.time, title: m.title, v: m.kcal != null ? `${num(m.kcal, 0)} kcal` : '', a: 'mealopen', x: m.id, pic: foodPic(m.title) })), ...A.works.map(({ w, kcal }) => ({ t: w.startedAt, title: w.title, v: joinS([w.km > 0 && `${num(w.km)} km`, w.min && `${w.min} min`]) || (kcal != null ? `${num(kcal, 0)} kcal` : ''), a: 'go', x: 'entreno-' + w.id, f: 'entrenos', i: 'gym' })), ...D.events.filter(e => e.date === d && e.time).map(e => ({ t: e.time, title: e.title, v: e.end ? `Hasta las ${e.end}` : '', a: 'open', x: 'event|' + e.id, f: 'agenda', i: 'cal' }))].sort((a, b) => (a.t || '99') < (b.t || '99') ? -1 : 1);
+  const hero = h`${nav(d === now.date ? `Hoy, ${longDate(d).split(' de ')[0]}` : cap(longDate(d)), 'dianav', 1, d < now.date, 'Día anterior', 'Día siguiente')}${reel(D, s, d, now)}<div class="scoreh"><button class="rgb" data-a="dianota" data-x="${d}" aria-label="${X.closed ? 'Cambiar la nota' : 'Poner nota'}">${X.closed || X.ready != null ? rings(X, 'lg') : new Safe(String(rings(X, 'lg')).replace(/<text.*<\/text>/, '<path class="rpl" d="M80 58v44M58 80h44"/>'))}</button><h2>${X.closed ? X.word : X.ready != null ? 'Lista para guardar' : d === now.date ? 'Día en marcha' : 'Sin nota'}</h2>${X.closed ? h`<p class="eqn">${versusUsual(D, d, X.total)}</p>` : old != null && h`<p class="eqn">Nota anterior: ${old}</p>`}${pills3(X)}</div>`;
+  const body = h`<div class="btns lead-btns">${btn(X.closed ? X.newer ? 'Revisar la nota' : 'Cambiar la nota' : 'Poner nota', 'dianota', d, X.closed && !X.newer ? 'soft' : 'hot', X.closed ? 'edit' : 'check')}</div>
     ${mosaic(D, X, A, T, d)}
     <div class="btns addrow3">${btn('Comida', 'diameal', d, 'soft', 'food')}${btn('Entreno', 'diawork', d, 'soft', 'gym')}${btn('Estado', 'diabody', d, 'soft', 'heart')}</div>
+    ${items.length > 0 && sec('Hora a hora', h`<ol class="hilo" id="ddet">${items.map(x => h`<li><time>${x.t || ''}</time><button data-a="${x.a}" data-x="${x.x}">${x.pic || h`<span class="ric" data-f="${x.f}">${ico(x.i)}</span>`}<span><b>${x.title}</b>${x.v && h`<small>${x.v}</small>`}</span></button></li>`)}</ol>`)}
     ${sec('La nota', h`<div class="dims">${DIM.map(k => card(X, k))}</div>`)}
     ${B.week(D, s, now.date, now).low && h`<div class="note">${ico('heart')}<div><b>Varios días comiendo muy poco</b><p>Si te notas sin fuerza, consúltalo.</p></div></div>`}
     ${T.kcal != null && A.need && sec('Comido y gastado', h`<div class="pts eb">${[['Comido', T.kcal, 'c'], ['Gastado', A.need, 'g']].map(([n, v, k]) => h`<div class="pt ${k}"><span>${n}</span><small>${num(v, 0)} kcal</small><i><u style="width:${(v / Math.max(T.kcal, A.need) * 100).toFixed(0)}%"></u></i></div>`)}</div>`, more('Detalle', 'diahow', d))}
-    ${items.length > 0 && sec('Lo anotado', h`<div class="meals" id="ddet">${items.map(x => h`<button data-a="${x.a}" data-x="${x.x}">${x.ex ? h`<span class="ric" data-f="entrenos">${ico('gym')}</span>` : foodPic(x.title)}<span><b>${x.title}</b>${x.t && h`<small>${x.t}</small>`}</span><span class="kc ${x.ex && 'ex'}">${x.v}</span></button>`)}</div>`)}
     ${items.length > 0 && h`<div class="btns" style="margin-top:22px">${btn(S.own ? 'Preguntar a una IA' : 'Preguntar a Claude', 'diaai', d, 'soft wide', 'spark')}</div>`}`;
   return { hero, body };
 }
-const bigN = P => h`<div class="huge">${sh(P.total)}</div><p class="under">${P.of ? `${P.ok} de ${plural(P.of, 'día', 'días')} con nota${P.running && P.ok ? ', en curso' : ''}` : 'Aún sin días terminados'}</p>`;
+/** La media de unos días, con el mismo anillo que un día. */
+const mean = (P, dif, than) => { const none = P.total == null, X = { closed: !none, total: P.total, ready: null, miss: [1, 2, 3], c: { v: P.c }, t: { v: P.t }, s: { v: P.s } }, x = dif && Math.round(dif.total);
+  return h`<div class="avh">${none ? new Safe(String(rings(X)).replace(/>0\/3</, '>–<')) : rings(X)}<div><h2>${none ? 'Sin notas' : Q.WORD[Q.band(P.total)]}</h2><p>${P.of ? `${P.ok} de ${plural(P.of, 'día', 'días')} con nota` : 'Aún sin días terminados'}</p>${dif && h`<span class="dlt">${x ? `${x > 0 ? '+' : '−'}${Math.abs(x)} que ${than}` : `Igual que ${than}`}</span>`}</div></div>`; };
+/** Las notas del mes en una línea. Solo se unen días seguidos: los huecos se quedan huecos. */
+function curve(all) {
+  const on = all.map((x, i) => x.total != null ? i : -1).filter(i => i >= 0), L = all.slice(on[0] ?? 0, (on.at(-1) ?? 0) + 1);
+  const n = L.length, X = i => 8 + i * 344 / Math.max(1, n - 1), Y = v => 96 - (Math.max(30, v) - 30) * 80 / 70, P = L.map((x, i) => x.total != null && { x: X(i), y: Y(x.total), d: x.d, v: sh(x.total) }), top = P.filter(Boolean).sort((a, b) => b.v - a.v)[0]; if (P.filter(Boolean).length < 3) return ''; let d = '', a = '', run = [];
+  const end = () => { if (run.length > 1) { let s = `M${run[0].x.toFixed(1)} ${run[0].y.toFixed(1)}`; for (let i = 1; i < run.length; i++) { const p = run[i - 1], q = run[i], m = ((p.x + q.x) / 2).toFixed(1); s += `C${m} ${p.y.toFixed(1)} ${m} ${q.y.toFixed(1)} ${q.x.toFixed(1)} ${q.y.toFixed(1)}`; } d += s; a += `${s}L${run.at(-1).x.toFixed(1)} 112L${run[0].x.toFixed(1)} 112Z`; } run = []; }; for (const p of P) p ? run.push(p) : end(); end();
+  return new Safe(`<svg class="crv" viewBox="0 0 360 118" role="img" aria-label="Notas del mes, la mejor ${top.v}"><defs><linearGradient id="crg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".34"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs><path class="ca" d="${a}"/><path class="cl" d="${d}"/>${P.filter(Boolean).map(p => `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${p === top ? 6 : 3}" class="${p === top ? 'tp' : ''}"/>`).join('')}<text x="${Math.min(344, Math.max(14, top.x)).toFixed(1)}" y="${(top.y - 12).toFixed(1)}">${top.v}</text></svg>`);
+}
 const dims = (P, dif) => h`<div class="dims mini">${DIM.map(([k, n, icon]) => h`<div class="dimc d-${k}"><header><span class="ric">${ico(icon)}</span><span><b>${n}</b>${dif && h`<small>${Math.abs(dif[k]) < .5 ? 'Igual que antes' : `${dif[k] > 0 ? '+' : '−'}${num(Math.abs(dif[k]), 0)} puntos`}</small>`}</span><strong>${sh(P[k])}</strong></header><div class="fx"><span><i><u style="width:${P[k] ?? 0}%"></u></i></span></div></div>`)}</div>`;
-const facts = P => (P.sessions > 0 || P.rests > 0) && h`<div class="stats"><div><small>Entrenos</small><b>${P.sessions}</b></div><div><small>Descansos</small><b>${P.rests}</b></div>${P.quality != null && h`<div><small>Media de los entrenos</small><b>${sh(P.quality)}</b></div>`}</div>`;
+const facts = (P, run) => (P.sessions > 0 || P.rests > 0 || run > 1) && h`<div class="stats">${run > 1 && h`<div><small>Días seguidos</small><b>${run}</b></div>`}<div><small>Entrenos</small><b>${P.sessions}</b></div><div><small>Descansos</small><b>${P.rests}</b></div>${P.quality != null && h`<div><small>Media de los entrenos</small><b>${sh(P.quality)}</b></div>`}</div>`;
 function week(D, s, now) {
   const a = addDays(weekStart(now.date), wk * 7), b = addDays(a, 6), P = Q.period(D, s, a, b, now), n = wk ? 7 : Math.max(1, P.of), R = Q.period(D, s, addDays(a, -7), addDays(a, n - 8), now), dif = Q.versus(P, R), todo = P.days.filter(x => !x.fut && !x.closed && x.any && x.d < now.date), m = x => monthName(x).slice(0, 3);
-  const hero = h`${nav(wk ? `${+a.slice(8)}${ym(a) === ym(b) ? '' : ' ' + m(a)} – ${+b.slice(8)} ${m(b)}` : 'Esta semana', 'diawk', 1, wk < 0, 'Semana anterior', 'Semana siguiente')}${bigN(P)}${stack(P.days, firstDay(D), now)}`;
-  return { hero, body: h`${dims(P, dif)}${facts(P)}${todo.length > 0 && sec('Sin nota', h`<div class="chips">${todo.map(x => h`<button data-a="diaset" data-x="${x.d}">${cap(DAYS[dow(x.d)])}</button>`)}</div>`)}` };
+  const hero = h`${nav(wk ? `${+a.slice(8)}${ym(a) === ym(b) ? '' : ' ' + m(a)} – ${+b.slice(8)} ${m(b)}` : 'Esta semana', 'diawk', 1, wk < 0, 'Semana anterior', 'Semana siguiente')}${mean(P, dif, 'la anterior')}${stack(P.days, firstDay(D), now)}`;
+  return { hero, body: h`${dims(P, dif)}${facts(P, P.running && Q.streak(D.scores, now.date))}${todo.length > 0 && sec('Sin nota', h`<div class="chips">${todo.map(x => h`<button data-a="dianota" data-x="${x.d}">${cap(DAYS[dow(x.d)])}</button>`)}</div>`)}` };
 }
 function month(D, s, now) {
   const m = ym(addMonths(ym(now.date) + '-01', cm)), a = m + '-01', P = Q.period(D, s, a, monthEnd(a), now), first = firstDay(D), prev = Q.period(D, s, addMonths(a, -1), cm ? addDays(a, -1) : addDays(addMonths(a, -1), Math.max(1, P.of) - 1), now), dif = Q.versus(P, prev);
-  const hero = h`${nav(cap(monthName(a)), 'diamon', 1, cm < 0, 'Mes anterior', 'Mes siguiente')}${bigN(P)}`;
+  const hero = h`${nav(cap(monthName(a)), 'diamon', 1, cm < 0, 'Mes anterior', 'Mes siguiente')}${mean(P, dif, 'el mes pasado')}${curve(P.days)}`;
   const best = P.days.filter(x => x.total != null).sort((p, q) => q.total - p.total)[0];
-  const body = h`<div class="dcal"><header>${DAY1.map(x => h`<span>${x}</span>`)}</header><div>${Array.from({ length: dow(a) }, () => h`<i></i>`)}${coins(P.days, '', first, now)}</div></div>${best && P.ok > 1 && h`<button class="strip dbest" data-a="diago" data-x="${best.d}">${rings(best, 'sm')}<span class="dstx"><small>El mejor día</small><b>${cap(longDate(best.d))}</b></span>${ico('next')}</button>`}${dims(P, dif)}${facts(P)}`;
+  const body = h`<div class="dcal"><header>${DAY1.map(x => h`<span>${x}</span>`)}</header><div>${Array.from({ length: dow(a) }, () => h`<i></i>`)}${coins(P.days, '', first, now)}</div></div>${best && P.ok > 1 && h`<button class="strip dbest" data-a="diago" data-x="${best.d}">${rings(best, 'sm')}<span class="dstx"><small>El mejor día</small><b>${cap(longDate(best.d))}</b></span>${ico('next')}</button>`}${dims(P, dif)}${facts(P, P.running && Q.streak(D.scores, now.date))}`;
   return { hero, body };
 }
 
@@ -122,21 +135,25 @@ act.diaset = x => {
 };
 const pick = (k, [id, name, , W], v, mine, text, wid = '') => h`<div class="fq ${v == null && 'no'}"><div><b>${name}</b><small>${joinS([text, v != null && !Q.LEVEL.includes(v) && String(sh(v))])}</small></div><div class="lv" role="radiogroup" aria-label="${name}">${Q.LEVEL.map((l, i) => h`<button data-a="czset" data-x="${id}|${l}|${wid}" role="radio" aria-checked="${v === l}" class="${v === l && mine == null && 'auto'}">${W[i]}</button>`)}</div></div>`;
 const WHY = ['Cansancio', 'Molestias', 'Sin tiempo', 'Viaje', 'Otro plan'];
+/** Lleva el anillo a otra nota sin volver a dibujarlo. */
+export function paint(svg, X) { for (const [k] of DIM) { const c = $(`[data-k=${k}]`, svg), v = X[k].v ?? X[k].part; c.setAttribute('stroke-dasharray', dash(k, v)); c.classList.toggle('nil', !(v > 0)); } }
+/** Guarda la nota y deja deshacer. */
+export function keep(d, old, rec, X) {
+  S.put('scores', d, Q.seal(X, rec, Date.now())); closeSheet(true); if (X.ready != null) navigator.vibrate?.([20, 60, 30]);
+  toast(X.ready != null ? `${sh(X.ready)}. ${Q.WORD[Q.band(X.ready)]}` : 'Guardado, sigue pendiente', 'Deshacer', () => old ? S.put('scores', d, old) : S.del('scores', d));
+}
 function czdraw() {
   const X = zday(), { el, rec } = Z, box = (k, n, body) => h`<section class="czb d-${k}" id="cz-${k}"><header><i></i><h3>${n}</h3><b>${sh(X[k].v)}</b></header>${body}</section>`, T = X.t;
   const train = h`${T.list.map(x => h`${(T.list.length > 1 || x.extra) && h`<h4>${x.w.title}${x.extra ? ', extra' : ''}</h4>`}${Q.FACT.t.map(f => pick('t', f, x.v[f[0]], x.mine[f[0]], x.text[f[0]], x.w.id))}`)}${(!T.n || T.skip.length > 0) && h`<div class="fq ${!T.rest && !rec.rest && 'no'}"><div><b>${T.n ? `${T.skip.map(p => p.title).join(', ')}, sin hacer` : T.planned.length ? T.planned.map(p => p.title).join(', ') : 'Sin entrenos anotados'}</b></div><div class="lv two" role="radiogroup" aria-label="Entreno">${[[T.rest === 'plan' ? 'plan' : 'adapt', 'Tocaba descansar'], ['no', 'No entrené']].map(([v, n]) => h`<button data-a="czrest" data-x="${v}" role="radio" aria-checked="${(rec.rest || T.rest) === v}">${n}</button>`)}</div></div>${T.planned.length > 0 && rec.rest && h`<div class="chips" role="radiogroup" aria-label="Motivo" style="margin-top:10px">${WHY.map(y => h`<button data-a="czwhy" data-x="${y}" role="radio" aria-checked="${rec.why === y}">${y}</button>`)}</div>`}`}`;
   $('#cz', el).innerHTML = String(h`${box('c', 'Comida', Q.FACT.c.map(f => pick('c', f, X.c.f[f[0]], rec.f[f[0]], X.c.text[f[0]])))}${box('t', tName(X), train)}${box('s', 'Sueño y descanso', Q.FACT.s.map(f => pick('s', f, X.s.f[f[0]], rec.f[f[0]], X.s.text[f[0]])))}`);
   $('#czl', el).innerHTML = String(lines(X)); const svg = $('.rings', el), m = mid(X); svg.classList.toggle('soft', X.ready == null);
-  for (const [k] of DIM) { const c = $(`[data-k=${k}]`, svg), v = X[k].v ?? X[k].part; c.setAttribute('stroke-dasharray', dash(k, v)); c.classList.toggle('nil', !(v > 0)); } const t = $('text', svg); t.textContent = m; t.setAttribute('class', m.length > 2 ? 'sm' : '');
+  paint(svg, X); const t = $('text', svg); t.textContent = m; t.setAttribute('class', m.length > 2 ? 'sm' : '');
   const no = $$('.fq.no', el).length; $('#czs', el).textContent = X.ready != null ? `Guardar un ${sh(X.ready)}` : no ? `Guardar, ${no === 1 ? 'falta 1' : `faltan ${no}`}` : 'Guardar'; $('#czs', el).classList.toggle('soft', X.ready == null);
 }
 act.czset = x => { const [id, l, w] = x.split('|'), o = w ? Z.rec.w[w] ||= {} : Z.rec.f; o[id] = o[id] === +l ? undefined : +l; if (o[id] === undefined) delete o[id]; navigator.vibrate?.(8); czdraw(); };
 act.czwhy = y => { Z.rec.why = Z.rec.why === y ? '' : y; czdraw(); };
 act.czrest = v => { Z.rec.rest = Z.rec.rest === v ? '' : v; navigator.vibrate?.(8); czdraw(); };
-act.czsave = () => {
-  const { d, old, rec } = Z, X = zday(); S.put('scores', d, Q.seal(X, rec, Date.now())); closeSheet(true); if (X.ready != null) navigator.vibrate?.([20, 60, 30]);
-  toast(X.ready != null ? `${sh(X.ready)}. ${Q.WORD[Q.band(X.ready)]}` : 'Guardado, sigue pendiente', 'Deshacer', () => old ? S.put('scores', d, old) : S.del('scores', d));
-};
+act.czsave = () => { const { d, old, rec } = Z; keep(d, old, rec, zday()); };
 
 /* ================= Detalle y registros ================= */
 act.diameal = d => act.meal('', d);
@@ -168,7 +185,7 @@ if (!S.own) act.diaai = d => {
 /* ---------- Versiones pequeñas para otras pantallas ---------- */
 export function daysCard(D, s) {
   const now = stamp(), W = Array.from({ length: 7 }, (_, i) => Q.score(D, s, addDays(now.date, i - 6), now)), X = W[6], Y = W[5], first = firstDay(D), late = now.min < 840 && !Y.closed && Y.any && first <= Y.d, on = !X.closed && (now.min >= 1200 || X.ready != null);
-  return h`<section class="scard dcard" data-f="dia" aria-label="Mis días">${land('dia')}<button class="dch" data-a="diago" data-x="${now.date}"><strong>Mis días</strong><span>Resumen y nota</span>${ico('next')}</button><div class="dw7">${coins(W, now.date, first, now)}</div>${(late || on || X.newer) && h`<div class="btns">${btn(late ? 'Poner nota a ayer' : X.newer ? 'Revisar la nota' : 'Poner nota a hoy', 'diaset', late ? Y.d : now.date, 'inv wide', 'check')}</div>`}</section>`;
+  return h`<section class="scard dcard" data-f="dia" aria-label="Mis días">${land('dia')}<button class="dch" data-a="diago" data-x="${now.date}"><strong>Mis días</strong><span>Resumen y nota</span>${ico('next')}</button><div class="dw7">${coins(W, now.date, first, now)}</div>${(late || on || X.newer) && h`<div class="btns">${btn(late ? 'Poner nota a ayer' : X.newer ? 'Revisar la nota' : 'Poner nota a hoy', 'dianota', late ? Y.d : now.date, 'inv wide', 'check')}</div>`}</section>`;
 }
 export function dayStrip(D, s, d, always) {
   const X = Q.score(D, s, d, stamp()); if (!X.any && !always) return '';

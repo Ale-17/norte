@@ -1,6 +1,6 @@
 // Reglas de Gastos y Suscripciones. Funciones puras.
 import { addDays, addMonths, diffDays, monthEnd, ym, plain, sum, by, isDate, MONTHS } from './util.js';
-import { nextCharge, step, monthFlow, budgetOf } from './logic.js';
+import { nextCharge, monthFlow, budgetOf } from './logic.js';
 import { guessCat } from './parse.js';
 import { CATS } from './schema.js';
 
@@ -82,14 +82,14 @@ const HOMES = { idealista: '#2f7d4f', fotocasa: '#2a55c0', yaencontre: '#b8431b'
 export function shade(title) { const own = HOMES[plain(title).trim()]; if (own) return own; const p = plain(title), s = SERVICES.find(([n]) => p.split(/[^a-z0-9+]+/).join(' ').startsWith(plain(n))); if (s) return s[1]; let x = 7; for (const c of p) x = (x * 31 + c.charCodeAt(0)) >>> 0; return SHADES[x % SHADES.length]; }
 
 const nameKey = t => plain(t).replace(/\b(recibo|cargo|pago|compra|tarjeta|tarj|domiciliacion|adeudo|sepa|en|de|con)\b/g, ' ').replace(/[^a-z+ ]/g, ' ').replace(/\s+/g, ' ').trim();
-/** Busca cobros que se repiten cada mes o cada año entre los movimientos. Solo propone. */
+/** Busca cobros que se repiten cada mes, trimestre, semestre o año entre los movimientos. Solo propone. */
 export function findSubs(tx, subs, ref) {
   const G = new Map(), have = subs.map(s => nameKey(s.title)).filter(Boolean), out = [];
   for (const t of tx) if (t.type === 'gasto' && !t.sub && t.title && t.date <= ref) { const k = nameKey(t.title); if (k.length > 2) G.set(k, [...(G.get(k) || []), t]); }
   for (const [k, L] of G) {
     if (L.length < 2 || have.some(h => k.includes(h) || h.includes(k))) continue; L.sort(by(t => t.date));
-    const g = L.slice(1).map((t, i) => diffDays(L[i].date, t.date)), all = (a, b) => g.every(x => x >= a && x <= b), every = all(26, 35) ? 'monthly' : all(350, 380) ? 'yearly' : '', last = L.at(-1), same = L.every(t => Math.abs(t.amount - last.amount) < .02), near = L.length > 2 && L.every(t => Math.abs(t.amount - last.amount) <= last.amount * .2);
-    if (!every || !(same || near)) continue; const next = step(every, last.date); if (diffDays(next, ref) > 10) continue;
+    const g = L.slice(1).map((t, i) => diffDays(L[i].date, t.date)), all = (a, b) => g.every(x => x >= a && x <= b), every = all(26, 35) ? 'monthly' : all(85, 98) ? 'quarterly' : all(175, 190) ? 'semiannual' : all(350, 380) ? 'yearly' : '', last = L.at(-1), same = L.every(t => Math.abs(t.amount - last.amount) < .02), near = L.length > 2 && L.every(t => Math.abs(t.amount - last.amount) <= last.amount * .2);
+    if (!every || !(same || near)) continue; const next = nextCharge({ every, next: last.date, anchor: +last.date.slice(8) }, last.date); if (diffDays(next, ref) > 10) continue;
     out.push({ title: last.title, amount: last.amount, every, next, cat: last.cat || 'Suscripciones', n: L.length, from: 'tx' });
   }
   return out.sort((a, b) => b.amount - a.amount);

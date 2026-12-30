@@ -38,6 +38,7 @@ import './views-food.js';
 import './views-fullday.js';
 import './views-history.js';
 import './views-balance.js';
+import './views-rate.js';
 import './views-note.js';
 import './views-zone.js';
 import { autoBrief } from './views-ai.js';
