@@ -293,6 +293,7 @@ Norte también funciona fuera de Claude como app instalable. `python construir.p
 
 - `views-fullday.js` recoge el mensaje y lo manda a `/comida`, en el servidor propio, que usa la IA de la misma cuenta de Cloudflare (`AI` en `wrangler.jsonc`). Pide permiso la primera vez y se cambia en Ajustes (`foodAi`). El texto no se guarda ni se registra en el servidor.
 - `fooded.js` es el editor de alimentos (piezas, gramos, cambiar, añadir, completar). Lo usan el registro de un plato, el del día y la edición de lo guardado (`dayedit`, `mealfix`): `edit({ list, draw })` dice qué se edita. Al recalcular, cada comida conserva su sitio y su hora. Lo que no se sabe calcular se guarda en `miss`.
+- `food.js`: la tabla manda sobre la IA; `*x` en ella vale por «salsa x», «salsa de x»…; lo primero gana si un nombre se repite. `known` dice si un valor sale de la tabla; si no, `fooded.js` lo marca con «≈».
 - `gifts.js`: dibujos de regalos y fechas (`DRAW`, `WORDS`: lo concreto antes que lo general), reparto por fecha (`occasions`) y por persona (`people`). `views-gifts.js`: la pantalla Cumpleaños y la ficha de un regalo.
 - `facade.js`: `facade` es la miniatura y `street` la misma casa en su calle, para tarjetas y cabecera.
 - Logotipos sin paquete npm: SVG en `herramientas/logos`, origen `l:`.

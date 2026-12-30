@@ -38,7 +38,53 @@ export const DRAW = {
   remolacha: () => p('M0-6c9-3 13 3 10 9C7 9 3 10 0 14-3 10-7 9-10 3-13-3-9-9 0-6z', '#8c2350') + l('M-6-1C-4-3-2-3 0-2', '#c75a88', 2) + l('M-1-7l-4-7M1-7l4-7', '#5aa544', 3), cebolla: () => p('M0-13c1 4 13 6 13 14S7 13 0 13-13 9-13 1-1-9 0-13z', '#d9a35e') + l('M-5-3C-8 2-7 7-4 10M5-3c3 5 2 10-1 13M0-6v17', '#a86f2c', 1.4), nachos: () => [[-6, 3, -20], [6, 1, 25], [0, -6, 0]].map(([x, y, t]) => `<path transform="translate(${x} ${y}) rotate(${t})" d="M0-8L8 6Q0 9-8 6z" fill="#efab35"/>`).join('') + p('M-7 3C-3-1 4-1 8 3c1 4-3 3-4 6-2 1-3-2-5 0-3 1-5-5-6-6z', '#ffd75a') + dots([[0, 3], [4, 2]], 1.2, '#c63a2c'), albondigas: () => p('M-14 4C-14-6 14-6 14 4S-14 14-14 4z', '#cf3d28') + dots([[-6, 0], [5, -1], [0, 6]], 5.3, '#7a3a22') + dots([[-7.5, -1.5], [3.5, -2.5], [-1.5, 4.5]], 1.4, '#b76a48'), pure: () => pile('#f4d98f', l('M-8 3C-4-4 4-4 8 3M-4 6c2-4 6-4 8 0', '#e0b95a', 1.8)), 'pan de molde': () => toast(), nata: () => p('M-12 8C-13 2-9 1-8 0-8-5-3-5-2-7c1-3 1-4 0-6 6 1 6 6 5 8 4 0 5 4 4 6 3 1 4 7 2 8-2 2-20 2-21-1z', '#e4ddd0') + p('M-10 7C-11 3-7 2-6 1-6-3-2-4 0-6c3 4 0 5 2 7 4 0 3 3 3 4 3 0 3 3 2 4z', '#fffdf8')
 };
 /** Dibujo | palabras. Gana la más larga; así «leche de almendras» no pinta almendras. */
-const WORDS = `huevo|huevos,huevo,claras,clara
+const WORDS = `hamburguesa|big mac,whopper,mcpollo,smash burger
+croquetas|cachopo,cachopos,san jacobo,san jacobos,flamenquin,flamenquines,escalope,milanesa,mcnuggets,falafel,tequeno
+sopa|gazpachuelo,marmitako,ajoblanco,sopa castellana,sopa de pescado
+carne|rabo de toro,rabo de ternera,carrilleras,carrillada,carrillera,lechazo,cochinillo,cabrito,ragut,ossobuco,steak tartar,carpaccio,roast beef,rosbif,chanfaina,presa,pluma,pulled pork,codillo,pastel de carne,chuleta,torreznos,torrezno,chili con carne
+embutido|farinato,sobrasada,pate,fuet
+jamon|lacon
+empanada|hornazo,quiche,calzone,bao,hojaldre
+pasta|musaka,moussaka,ravioli,tortellini,tortelinis
+marisco|puntillitas,chopitos,navajas,chipirones,mejillon,langostino
+pescado|rodaballo,sashimi,tartar de atun,boqueron,pescaito,brandada,esqueixada,huevas,ceviche,palitos de merluza
+kebab|shawarma
+pan|naan,focaccia,biscotes,biscote,bagel,regana,picos,hogaza,mollete
+sushi|makis,nigiris,uramaki,uramakis
+wrap|rollitos,rollito,nem
+ramen|pad thai,noodles,udon,soba
+arroz|risotto,tabule,bibimbap,donburi
+galletas|oreo,oreos,digestive,cookie,cookies
+avena|overnight oats
+cereales|corn flakes,special k
+yogur|cuajada,actimel,danone,danonino,petit suisse,yogur bebible
+queso|brie,camembert,emmental,gruyere,babybel,quesitos,quesito,provolone,tranchetes,queso light
+salsa|vinagreta,bechamel
+naranja|caqui,caquis,papaya,nispero,nisperos
+manzana|chirimoya,granada
+tofu|heura,soja texturizada
+cafe con leche|frappuccino,te matcha,matcha
+cafe|carajillo
+copa|ron cola,ron con cola,vodka con limon,whisky con cola,whisky,ron,ginebra,vodka,tequila,chupito,licor,baileys,caipirinha,daiquiri,pina colada,aperol spritz,vermut,vermu,orujo,cava,champan
+cerveza|clara de cerveza,cerveza con limon,radler,sidra
+refresco|nestea,aquarius,gatorade,isotonica,granizado,kombucha
+chocolate|kinder bueno,kinder,huesito,ferrero rocher,ferrero,conguitos,lacasitos,m&ms,kit kat,twix,snickers,mousse de chocolate,bombon
+helado|magnum,cornete,polo
+bizcocho|coulant,torrija,torrijas,panettone,roscon,tiramisu
+tortitas|crepe,crepes,pancakes,tortitas de avena,tortita de camaron
+gominolas|chicle,chicles,gelatina
+maiz|kikos
+frutos secos|chia
+aceitunas|encurtidos,banderilla,banderillas,gilda,gildas,pepinillos,pepinillo
+azucar|sacarina,edulcorante,stevia,creatina
+leche|horchata,leche merengada
+bocadillo|serranito,pepito de ternera
+verduras|berenjenas rellenas,wok de verduras
+hojas|coleslaw
+pure|migas,gachas manchegas
+turron|membrillo,dulce de membrillo
+batido|caseina,natillas proteicas,pudin proteico
+huevo|huevos,huevo,claras,clara
 pollo|pechuga de pollo,pechuga de pavo,pollo,pavo,pechuga
 alitas|alitas de pollo,alitas,alita,muslo de pollo,muslos de pollo,muslo,conejo,pato
 carne|carne picada,carne de ternera,ternera,filete,filetes,entrecot,solomillo,chuleton,cerdo,lomo de cerdo,lomo,chuletas,chuletillas,costillas,costillar,cordero,higaditos,higado de pollo,carne
@@ -100,7 +146,7 @@ pina|pina,mango,papaya
 fruta|macedonia,frutas,fruta
 dulcefruta|datiles,datil,pasas,ciruelas pasas,orejones
 frutos secos|frutos secos,nueces,nuez,almendras,anacardos,avellanas,cacahuetes,pistachos,pipas,semillas,crema de cacahuete,mantequilla de cacahuete
-aceite|aceite de oliva,aceite,aove
+aceite|vinagre,aceite de oliva,aceite,aove
 aceitunas|aceitunas,aceituna,olivas
 mantequilla|mantequilla,margarina
 salsa|mayonesa,alioli,mostaza,*kebab,*yogur,tzatziki,salsa

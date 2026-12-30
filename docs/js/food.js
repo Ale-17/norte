@@ -7,7 +7,172 @@ export const MTAG = { verdura: 'Verdura o fruta', proteina: 'Proteína', integra
 export const MTYPE = { desayuno: 'Desayuno', comida: 'Comida', cena: 'Cena', snack: 'Entre horas' };
 const TG = { v: 'verdura', p: 'proteina', i: 'integral', g: 'grasa', x: 'ultra', s: 'azucar', a: 'alcohol' };
 // nombres | kcal | proteína | hidratos | grasa | gramos de una ración o unidad | señales
-const F = `pechuga de pollo,filete de pollo,pechuga,pollo,pechugas,brocheta de pollo|165|31|0|3.6|150|p
+const F = `clara de cerveza,cerveza con limon,cerveza con gaseosa,radler|35|0.2|5.5|0|330|as
+chicle,chicles|200|0|80|0|2|
+sacarina,edulcorante,stevia,eritritol|0|0|0|0|1|
+pastel de carne|215|14|10|13|250|p
+pastel de pescado,pudin de pescado,pastel de cabracho|165|11|6|11|120|p
+tarta de manzana|240|2.5|34|10.5|120|s
+tarta de chocolate|390|5|46|20.5|110|s
+tarta de zanahoria|400|4.5|47|21.5|110|s
+tartar de atun|150|22|2|6|150|p
+tartar de salmon|185|18|2|11.5|150|p
+steak tartar|160|20|1.5|8.2|180|p
+carpaccio,carpaccio de ternera|150|21|1|7|100|p
+atun encebollado,bonito encebollado|150|18|5|6.5|230|p
+varitas de merluza,varitas de pescado,palitos de pescado,palitos de merluza|220|12|20|10|110|px
+pollo al ajillo,pollo al chilindron,pollo en pepitoria,pollo guisado,pollo en salsa|165|19|3.5|8.3|280|p
+pollo agridulce,cerdo agridulce|190|13|20|6.5|280|ps
+pollo al limon|205|15|16|9|250|p
+macarrones a la bolonesa,macarrones bolonesa,pasta bolonesa,pasta a la bolonesa,macarrones con carne,macarrones con tomate y carne|150|8|18|5|320|p
+macarrones con chorizo|185|7|22|7.7|300|x
+macarrones con queso,mac and cheese|190|8|21|8|300|
+macarrones gratinados|175|8|19|7.5|320|
+pasta al pesto,espaguetis al pesto,macarrones al pesto|230|7|27|10.5|280|
+pasta carbonara,macarrones carbonara,pasta a la carbonara|205|8|22|9.5|300|p
+arroz con pollo|155|9|19|4.8|350|p
+arroz con verduras|125|3|21|3.2|300|v
+arroz con costillas,arroz al horno|190|8|22|7.8|350|p
+arroz negro,arroz a banda,arroz caldoso,arroz meloso,arroz del senyoret|155|7|22|4.3|320|p
+arroz frito,arroz chino|165|5|25|5|280|
+sopa castellana,sopa de ajo|75|3.5|8|3.2|300|
+sopa de pescado,sopa de marisco|50|5.5|3.5|1.6|300|p
+gachas manchegas|170|5|17|9|250|
+coliflor gratinada,brocoli gratinado,verduras gratinadas|110|5|6|7.4|250|v
+ensalada caprese,caprese|160|9|3|12.5|250|pv
+ensalada de garbanzos,ensalada de lentejas,ensalada de legumbres|130|5.5|15|5|280|vi
+ensalada de atun|85|8|4|4|280|vp
+ensalada de pollo|110|10|5|5.5|300|vp
+ensalada de queso de cabra|160|7|8|11|280|v
+patatas alioli,patatas ali oli,patatas con alioli|210|2|15|15.8|200|
+patatas deluxe,patatas gajo,gajos de patata,patatas en gajos|240|3.3|31|11|150|x
+patatas fritas congeladas,patatas congeladas|230|3.3|31|10|130|x
+pulpo a la gallega,pulpo a feira|155|19|3|7.4|180|p
+berberechos,berberechos al natural|55|10|2|0.7|60|p
+almejas al natural|60|11|2|0.8|60|p
+navajas|85|15|3.5|1.2|100|p
+mejillones en escabeche,lata de mejillones|170|14|4.5|10.5|70|p
+calamares en su tinta,chipirones en su tinta|130|12|5|7|200|p
+puntillitas,chopitos|235|13|15|13.5|150|p
+pescaito frito,fritura de pescado,adobo,cazon en adobo|220|17|10|12.5|200|p
+marmitako|95|8|8|3.5|350|p
+gazpachuelo|85|6|6|4|300|p
+bacalao al pil pil|200|18|0.5|14|220|p
+bacalao a la vizcaina,bacalao con tomate|120|15|5|4.5|250|p
+esqueixada|110|12|4|5|200|pv
+merluza en salsa verde,merluza a la vasca|105|15|3|3.7|250|p
+brandada de bacalao,brandada|230|13|7|16.7|80|p
+huevas|140|22|2|5|80|p
+sashimi|140|22|0|5.5|150|p
+maki,makis,uramaki,uramakis|160|6|27|3|200|p
+nigiri,nigiris|150|8|24|2.3|180|p
+tempura,tempura de verduras|210|4|20|12.5|150|
+tempura de langostinos|225|12|17|12|150|p
+rabo de toro,rabo de ternera|220|22|4|13|300|p
+carrilleras,carrillada,carrillera|175|20|4|8.5|280|p
+ossobuco|165|19|4|8|300|p
+ragut,ragut de ternera|130|12|6|6.5|320|p
+lechazo,cochinillo,cabrito|260|24|0|18|220|p
+chanfaina|180|12|12|9|250|p
+farinato|430|8|28|32|60|x
+hornazo|340|14|28|19|120|p
+lacon|185|24|1|9.4|100|p
+codillo,codillo asado|230|24|0.5|14.6|280|p
+roast beef,rosbif|140|24|1|4.5|100|p
+escalope,milanesa,milanesa de pollo,milanesa de ternera,cachopo de pollo|250|20|14|12.7|180|p
+cachopo|255|19|11|15|350|p
+pepito de ternera,pepito|240|15|25|8.9|220|p
+musaka,moussaka|150|8|9|9|300|p
+chili con carne|125|9|10|5.4|320|pi
+shawarma|215|13|18|10|330|p
+calzone|255|11|31|9.7|300|
+mcnuggets,chicken mcnuggets|260|15|17|14.7|100|px
+menu del dia|150|8|15|6.4|700|
+focaccia|290|7|42|10|80|
+naan|300|9|50|7|90|
+pan pita,pan de pita|265|9|54|1.4|60|
+biscote,biscotes|390|11|72|6|9|
+colines,picos,picos de pan,regana,reganas|400|11|72|7.5|20|
+tostada francesa|230|8|28|9.5|100|s
+quiche,quiche lorraine|280|9|19|18.7|140|
+oreo,oreos|475|5|68|20|11|sx
+galletas principe,galletas de chocolate,galletas rellenas|480|6|66|21|15|sx
+digestive,galletas digestive|470|7|64|20.5|15|s
+galletas de avena|450|7|62|19|15|s
+cookie,cookies|480|5.5|63|23|50|sx
+coulant,volcan de chocolate|390|6|42|22|100|s
+torrija,torrijas|250|6|32|10.8|120|s
+panettone|360|7|52|13.8|90|s
+pestinos,bunuelos,rosquillas|420|6|50|22|30|s
+corn flakes,copos de maiz|375|7.5|84|0.9|40|s
+special k|375|10|78|1.8|40|s
+overnight oats,avena nocturna|125|5|18|3.6|250|i
+cuajada|95|5|7|5.2|125|
+brie,camembert|320|19|0.5|27|40|p
+emmental,queso suizo,queso gruyere,gruyere|385|28|0.5|30|30|p
+babybel|300|22|0.5|23.5|20|p
+quesito,quesitos,queso en porciones|230|10|6|18.4|16|p
+provolone,queso provolone|350|26|2|26.5|100|p
+queso light,queso bajo en grasa|240|29|2|13|40|p
+vinagre,vinagre de modena|60|0.3|14|0|10|
+vinagreta|350|0.5|6|36|15|
+caqui,caquis|70|0.7|17|0.2|180|v
+chirimoya|85|1.6|19|0.7|200|v
+nispero,nisperos|45|0.5|11|0.2|100|v
+papaya|42|0.5|10|0.3|200|v
+tabule|130|3.5|16|5.8|200|vi
+heura|170|21|4|7.8|120|pi
+soja texturizada|345|50|30|2|30|pi
+crema de arroz|365|7|80|1|50|
+caseina|370|80|5|3|30|p
+pancakes de avena,tortitas de avena y platano,pancakes|200|9|26|6.7|150|
+kinder bueno|570|8.5|49.5|37|43|sx
+huesito,huesitos,kit kat blanco|520|6.5|61|28|20|sx
+kinder,kinder chocolate,chocolate kinder|565|8.7|53.5|35|25|sx
+ferrero rocher,ferrero|600|8|44|43|12.5|sx
+conguitos|540|13|46|34|30|sx
+lacasitos,m&ms,m y ms|490|5.5|70|21|25|sx
+magnum,bombon helado,helado de palo|315|4|30|20|80|sx
+cornete,cono de helado,helado de cucurucho|300|4|36|15.5|75|sx
+polo,polo de hielo,flash|80|0|20|0|80|s
+mousse de chocolate|225|4.5|25|12|100|s
+kikos,maiz frito|440|8|68|15|30|x
+encurtidos,banderilla,banderillas,gilda,gildas|70|2|3|5.5|30|
+frappuccino|75|1.5|13|2|350|s
+mojito,caipirinha,daiquiri|85|0|10|0|250|as
+pina colada|175|0.5|23|2|250|as
+aperol spritz,spritz|75|0|9|0|250|as
+sidra|45|0|3|0|200|a
+carajillo|60|0.1|2|0|60|a
+baileys,crema de orujo|320|3|25|13|50|as
+tequila,orujo,brandy,conac,pacharan|230|0|3|0|40|a
+ron cola,ron con cola,vodka con limon,whisky cola,whisky con cola|85|0|7|0|250|as
+granizado,granizado de limon|65|0|16|0|250|s
+leche merengada|95|3|15|2.6|250|s
+yogur liquido,danone,danone de fresa|85|3|13.5|2.1|125|s
+petit suisse|120|6|12|5.2|55|s
+yogur griego azucarado,yogur griego con azucar|135|4|14|7|125|s
+yogur desnatado|45|4.5|6|0.1|125|
+leche con cacao,leche con cola cao,cola cao con leche|80|3.3|12|2.2|230|s
+croqueta de jamon y queso|235|8|21|13.3|35|x
+huevos rellenos|200|10|3|16.4|140|p
+tortilla de atun|175|17|1|11.5|150|p
+tortilla de claras|65|11|1|1.9|150|p
+huevos benedictinos|230|11|12|15.3|220|p
+patatas revolconas,patatas meneas,patatas machaconas|150|3|16|8.2|250|
+patatas a la riojana,patatas guisadas,patatas con costillas,patatas con carne|115|5|12|5.2|350|p
+judias verdes con jamon|65|4.5|5|3|250|v
+espinacas a la crema|95|3|5|7|200|v
+wok de pollo con verduras,pollo con verduras|115|13|6|4.3|350|pv
+ternera con verduras,ternera con brocoli|120|12|6|5.3|350|pv
+pollo teriyaki|165|19|9|5.7|230|p
+pollo korma,butter chicken,pollo tikka masala,tikka masala|150|12|6|8.6|300|p
+bibimbap|140|7|19|4|400|p
+donburi|155|8|21|4.3|400|p
+udon,soba,yakisoba con pollo|130|6|20|2.9|350|
+pizza de jamon y queso,pizza prosciutto|255|12|30|9.7|350|p
+pizza barbacoa,pizza carbonara,pizza cuatro quesos,pizza 4 quesos,pizza pepperoni,pizza de pepperoni|280|12|31|12|350|x
+pechuga de pollo,filete de pollo,pechuga,pollo,pechugas,brocheta de pollo|165|31|0|3.6|150|p
 pollo asado|200|27|0|10|180|p
 mediopollo|215|26|0|12|350|p
 cuartopollo|215|26|0|12|180|p
@@ -75,7 +240,7 @@ noquis|150|4|33|0.500|200|
 quinoa|120|4.400|21|2|180|i
 cuscus|112|3.800|23|0.200|180|
 patatas fritas|290|3.500|37|14|130|x
-patatas de bolsa,chips,bolsa de patatas,patatas chips,patatas de paquete|535|6.500|50|34|40|x
+patatas fritas de bolsa,patatas de bolsa,chips,bolsa de patatas,patatas chips,patatas de paquete|535|6.500|50|34|40|x
 patata cocida,patata asada,patatas asadas,patata,patatas|90|2|20|0.200|200|
 boniato,batata|88|1.600|20|0.100|200|i
 pan integral|245|9|42|3|50|i
@@ -447,7 +612,7 @@ const FILL = /\b(?:de (?:la|el|lo|los|las) de (?:ayer|anoche|siempre)|de (?:ayer
 /** Una ración de un alimento de la tabla; `one` es lo que pesa una pieza. */
 const pieceOf = h => { const alt = PIECE[h.n]; return alt ? INDEX.find(([n]) => n === alt)[1].g : ONE[h.n] || h.x.g; };
 // En plural y sin número: lo que se suele tomar.
-const SOME = new Map(Object.entries({ huevos: 2, 'huevos fritos': 2, galletas: 4, croquetas: 4, gominola: 6, churros: 4, gyoza: 5, falafel: 4, turron: 2, 'tortitas de arroz': 2, bombon: 3, caramelo: 2, tequeno: 4, nem: 2, taco: 3, empanada: 2, 'empanada de cochinita': 2, 'empanada de carne': 2, 'empanada de pollo': 2, 'empanada de queso': 2, tostada: 2, 'tostada integral': 2, donette: 3, torrezno: 1, montadito: 2, magdalena: 2 }));
+const SOME = new Map(Object.entries({ huevos: 2, 'huevos fritos': 2, galletas: 4, oreo: 3, 'galletas principe': 3, digestive: 3, quesito: 2, 'kinder bueno': 1, chicle: 1, croquetas: 4, gominola: 6, churros: 4, gyoza: 5, falafel: 4, turron: 2, 'tortitas de arroz': 2, bombon: 3, caramelo: 2, tequeno: 4, nem: 2, taco: 3, empanada: 2, 'empanada de cochinita': 2, 'empanada de carne': 2, 'empanada de pollo': 2, 'empanada de queso': 2, tostada: 2, 'tostada integral': 2, donette: 3, torrezno: 1, montadito: 2, magdalena: 2 }));
 const CARRY = /^(?:tostad|tosta|pan\b|barra de pan|bocad|sandwich|tortitas|wrap|bagel|mollete|yogur|skyr|kefir|avena|gachas|porridge|queso batido|queso fresco|cereales|muesli|granola)/;
 /** Rebozado, empanado o frito añade aceite y, si lleva, pan. */
 function cooked(h, full) {
@@ -466,10 +631,10 @@ export function remember(meals) {
 /** Lee «2 huevos, 80 g de avena y un plátano». Lo que no reconoce se devuelve aparte, nunca se rellena. */
 export function estimate(text, own = written(text)) {
   const fast = /hamburg|nugget|kebab|perrito|big mac|whopper|mcpollo/.test(plain(text));
-  let s = plain(text).replace(/-/g, ' ').replace(/\bbocatas?\b/g, 'bocadillo').replace(/\bmedio pollo\b/g, 'mediopollo').replace(/\b(?:un )?cuarto de pollo\b/g, 'cuartopollo').replace(/(\d)[.,](\d)/g, '$1·$2').replace(/\b1\/2\b/g, 'medio').replace(/\bun par de\b/g, 'dos').replace(/\bmedia docena( de)?\b/g, 'seis').replace(/\buna docena( de)?\b/g, 'doce'); for (const n of GLUE) s = s.replace(new RegExp(`(?<![a-z0-9])${flex(n)}(?![a-z0-9])`, 'g'), m => m.replace(/ /g, '_'));
+  let s = plain(text).replace(/-/g, ' ').replace(/\bclara(?: (?:de|con) (?:cerveza|limon|casera|gaseosa))?(?! de)\b/g, w => /huevo|tortill|revuelt/.test(plain(text)) ? w : 'clara de cerveza').replace(/\bbocatas?\b/g, 'bocadillo').replace(/\bmedio pollo\b/g, 'mediopollo').replace(/\b(?:un )?cuarto de pollo\b/g, 'cuartopollo').replace(/(\d)[.,](\d)/g, '$1·$2').replace(/\b1\/2\b/g, 'medio').replace(/\bun par de\b/g, 'dos').replace(/\bmedia docena( de)?\b/g, 'seis').replace(/\buna docena( de)?\b/g, 'doce'); for (const n of GLUE) s = s.replace(new RegExp(`(?<![a-z0-9])${flex(n)}(?![a-z0-9])`, 'g'), m => m.replace(/ /g, '_'));
   const items = [], unknown = []; let base = null;
   for (const clause of s.split(/[,;+\n.]/)) { base = null; let side = false; const parts = clause.split(/\s(y|con|e|mas)\s/); for (let k = 0; k < parts.length; k += 2) {
-    let raw = parts[k]; const own0 = NUM.test(raw.trim()); side = k > 0 && (parts[k - 1] === 'con' || side) && !own0;
+    let raw = parts[k]; const own0 = NUM.test(raw.trim()); side = k > 0 && (parts[k - 1] === 'con' || side || /_con_/.test(parts[k - 2])) && !own0;
     raw = raw.replace(/_/g, ' ').replace(/·/g, '.').replace(FILL, m => /grande|peque/.test(m) ? m : ' ').replace(/\s+/g, ' ').trim().replace(/^(?:(?:de|el|la|los|las|y|con|desayuno|comida|cena|merienda|snack|(?:me )?(?:he|hemos) (?:desayunado|comido|cenado|merendado|tomado)|me tome|tome|comi|cene|desayune|despues|luego)\s*:?\s+)*/, ''); if (!raw || /^(?:nada|nada mas|no he \w+( nada)?|sin nada)$/.test(raw)) continue;
     let q = null, unit = 0, rest = raw.replace(/^(?:unas|unos|algunas|algunos)\s+/, ''), half = 1; const m = rest.match(NUM);
     if (!m && /^(?:loncha|rodaja|rebanada|cucharada|cucharadita|punado|onza)s? de /.test(rest)) rest = rest.replace(/^\w+/, w => { q = /s$/.test(w) ? 2 : 1; unit = UNIT.find(([r]) => r.test(w))[1]; return ''; }).trim();
@@ -489,7 +654,9 @@ export function estimate(text, own = written(text)) {
   return { items, unknown };
 }
 /** El alimento de la tabla cuando el nombre es justo ese, quitando cómo se cocinó. */
-const whole = name => { const s = plain(name).replace(/\s+(?:a la plancha|al horno|al vapor|a la brasa|asad[oa]s?|cocid[oa]s?|hervid[oa]s?|natural|crud[oa]s?|frit[oa]s?|rebozad[oa]s?|empanad[oa]s?)$/, ''), h = find(plain(name)); if (h?.i === 0 && (h.m.length === plain(name).length || /^salsa ./.test(h.n))) return h; const k = find(s); return k?.i === 0 && k.m.length === s.length ? k : null; };
+const whole = name => { const s = plain(name).replace(/\s+(?:a la plancha|al horno|al vapor|a la brasa|a la parrilla|en airfryer|en freidora de aire|al microondas|al natural|de bolsa|congelad[oa]s?|fresc[oa]s?|caser[oa]s?|normal(?:es)?|enter[oa]s?|maduro|en rodajas|troceado|salteado|salteada|asad[oa]s?|asad[oa]s?|cocid[oa]s?|hervid[oa]s?|natural|crud[oa]s?|frit[oa]s?|rebozad[oa]s?|empanad[oa]s?)$/, ''), h = find(plain(name)); if (h?.i === 0 && (h.m.length === plain(name).length || /^salsa ./.test(h.n))) return h; const k = find(s); return k?.i === 0 && k.m.length === s.length ? k : null; };
+/** ¿Sale de la tabla? Lo que no, es un cálculo de la IA y se marca como aproximado. */
+export const known = name => { const h = find(plain(name || '')); return h?.i === 0 && (h.n !== 'salsa' || h.m.length === plain(name).length); };
 /** Alimentos de la tabla que se parecen a lo escrito, para completar o cambiar uno a mano. */
 export function search(text, n = 6) {
   const s = plain(text).trim(); if (s.length < 2) return []; const seen = new Set(), out = [];
@@ -559,6 +726,9 @@ export function readDay(o) {
     const tags = (Array.isArray(m?.tags) ? m.tags : []).filter((t, i, a) => Object.hasOwn(MTAG, String(t)) && a.indexOf(t) === i), items = (Array.isArray(m?.items) ? m.items : []).slice(0, 25).flatMap(i => {
       const name = String(i?.n || '').trim().slice(0, 60); let g = n(i?.g, 3000), p = n(i?.p, 400), c = n(i?.c, 800), f = n(i?.f, 500), kcal = n(i?.kcal, 5000); if (!name || !(g > 0) || kcal == null || p == null || c == null || f == null) return [];
       const mk = 4 * p + 4 * c + 9 * f; if (!tags.includes('alcohol') && mk > 0 && Math.abs(kcal - mk) > Math.max(40, mk * .35)) kcal = Math.round(mk); if (kcal / g > 9.3 || p + c + f > g * 1.05) return []; let ud = n(i?.ud, 100), ug = n(i?.ug, 3000); const same = whole(name), known = same && cooked(same, plain(name)), got = mine.get(keyOf(name));
+      // El plato no está tal cual, pero sí su base: si la IA se aleja demasiado de ella, vale la base.
+      const near = !same && !got && !/ (?:con|y) /.test(plain(name)) && find(plain(name)), z = near?.i === 0 && near.n !== 'salsa' ? near.x : null, far = z && (z.kcal < 20 ? kcal / g * 100 > 60 : kcal / g * 100 > z.kcal * 1.8 || kcal / g * 100 < z.kcal * .55);
+      if (far) ({ kcal, p, c, f } = calc(z, g));
       // Si el alimento está en la tabla, mandan sus valores y, si no dijo cuánto, su ración; si se corrigió antes, manda esa corrección.
       if (!i.dicho || got) { const want = got?.g ? got.ug : same ? ud > 1 ? pieceOf(same) : same.x.g : 0, u = ug || g; if (want && !(i.dicho && ud === 1 && !got) && (got || u > want * 1.7 || u < want * .6)) { const k = want / u; ug = want; g = want * (ud || 1); p *= k; c *= k; f *= k; kcal *= k; } }
       if (got?.g || known) ({ kcal, p, c, f } = calc(got?.g ? got : known, g)); [p, c, f] = [p, c, f].map(v => +v.toFixed(1)); return [{ n: name.toLowerCase() === name.toUpperCase() ? name : name.charAt(0).toLowerCase() + name.slice(1), g: Math.round(g), kcal: Math.round(kcal), p, c, f, guess: i.dicho !== true, tags: tagFor(name), ...(ud > 0 && ug > 0 && Math.abs(ud * ug - g) <= g * .05 + 1 ? { ud, ug } : {}) }];
