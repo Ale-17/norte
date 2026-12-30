@@ -1,4 +1,5 @@
 // Arranque, rutas, navegación y Ajustes.
+import * as WX from './weather.js';
 import { tile } from './brand.js';
 import { land } from './land.js';
 import { skyTop } from './scene.js';
@@ -22,6 +23,7 @@ import './views-work.js';
 import './views-trip.js';
 import './views-week.js';
 import './views-recap.js';
+import './views-sky.js';
 import './views-mode.js';
 import { BLOCKS as HOY } from './modes.js';
 import './ai.js';
@@ -101,6 +103,7 @@ V.permisos = () => {
   const s = st(), n = AI.used(s), o = (icon, t, on, sub, b) => conn(icon, t, on ? sub || 'Activado' : 'Apagado', b), b = (on, off, onA) => btn(on ? 'Quitar' : 'Conectar', on ? off : onA, '', 'sm soft');
   return h`${head('Permisos')}${sec('Lee por ti', h`<div class="rows">${o('gmail', 'Gmail', M.conf().on, 'Solo lectura', b(M.conf().on, 'moff', 'gauth'))}${o('gcal', 'Google Calendar', G.conf().on, 'Solo lectura', b(G.conf().on, 'goff', 'gauth'))}${o('whoop', 'WHOOP', WL.on(), 'Solo lectura', btn(WL.on() ? 'Gestionar' : 'Conectar', 'whoop', '', 'sm soft'))}</div>`)}
     ${bellAble() && sec('Te avisa', h`<div class="rows">${row({ a: 'bell', icon: 'bell', title: 'Avisos en el móvil', sub: bellLine() })}</div>`)}
+    ${sec('El tiempo', h`<div class="rows">${row({ a: 'skyset', icon: 'suncl', title: WX.home()?.name || 'Elegir lugar', sub: WX.home() ? 'Open-Meteo recibe el lugar' : 'Apagado' })}</div>`)}
     ${sec('Tu IA', h`${sw('flag', 'foodAi', !!s.foodAi, 'Calcular la comida')}${sw('flag', 'askAi', !!s.askAi, 'Responder preguntas')}<div class="field inline"><label for="ail">Tope al mes, ${n === 1 ? 'llevas 1' : `llevas ${n}`}</label><input id="ail" data-set="aiLimit" inputmode="numeric" value="${s.aiLimit}"></div>${!AI.ready() && h`<p class="mute" style="margin-top:12px">Falta conectar tu servidor en WHOOP.</p>`}<div class="rows" style="margin-top:14px">${row({ a: 'go', x: 'ias', icon: 'share', title: 'Qué se comparte' })}</div>`)}`;
 };
 act.gown = () => { const m = M.conf().on, g = G.conf().on; sheet('Google', h`<div class="rows">${row({ a: 'gman1', x: 'gauth', icon: 'loop', title: 'Actualizar' })}${!window.claude.google.auto() && WL.conf().url && row({ a: 'gman1', x: 'gserv', icon: 'bolt', title: 'Actualizar siempre solo' })}${row({ a: 'gman1', x: 'gcon', icon: 'cal', title: g ? 'Elegir calendarios' : 'Añadir calendario' })}${row({ a: 'gman1', x: m ? 'moff' : 'mcon', icon: 'mail', title: m ? 'Dejar de leer Gmail' : 'Leer Gmail' })}${g && row({ a: 'gman1', x: 'goff', icon: 'cal', title: 'Dejar de leer el calendario' })}${row({ a: 'gman1', x: 'gquit', icon: 'x', title: 'Desconectar Google' })}</div>`, { cls: 'small' }); };

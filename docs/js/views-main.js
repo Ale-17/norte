@@ -1,4 +1,5 @@
 // Agenda, captura, tareas, objetivos, proyectos y el menú Más.
+import { dayChip } from './views-sky.js';
 import { starts } from './starts.js';
 import { logo, orIco } from './brand.js';
 import { h, ico, today, addDays, addMonths, diffDays, dow, weekStart, monthEnd, ym, stamp, longDate, shortDate, relDate, inDays, monthName, DAY1, toMin, toTime, eur, num, plural, cap, by, plain, esc, uid } from './util.js';
@@ -221,7 +222,7 @@ V.agenda = () => {
   const nowAt = d === ref && timed.length ? timed.findIndex(x => !isPast(x)) : -2, line = h`<div class="nowl" aria-hidden="true"><time>${t0}</time><i></i></div>`;
   return h`${fhero('Agenda', h`${lensBtn()}${ibtn('plus', 'add', 'event|' + JSON.stringify({ date: d }), 'Nuevo evento')}`, h`<div class="agn"><button data-a="agm" aria-label="${ag.month ? 'Ver semana' : 'Ver mes'}">${cap(monthName(d))}${ico(ag.month ? 'up' : 'down')}</button><span class="sp"></span>${d !== ref && h`<button data-a="agd" data-x="${ref}">Hoy</button>`}${ibtn('back', 'agn', '-1', 'Anterior')}${ibtn('next', 'agn', '1', 'Siguiente')}</div>
     <div class="week">${DAY1.map(x => h`<span>${x}</span>`)}${days.map(x => h`<button class="day ${x === ref && 'today'} ${ag.month && ym(x) !== ym(d) && 'off'}" data-a="agd" data-x="${x}" aria-pressed="${x === d}" aria-label="${longDate(x)}, ${plural(at(x).length, 'elemento', 'elementos')}">${+x.slice(8)}<i>${[...new Set(at(x).map(i => i.area || 'sin'))].slice(0, 3).map(() => h`<u></u>`)}</i></button>`)}</div>`, 'agenda')}${gbar(G.warning(), G.state.code)}
-    <section class="agd"><header><h2>${cap(d === ref ? 'Hoy' : longDate(d))}</h2><small>${nxt ? `${nxt.time} ${nxt.title}` : T.length ? plural(T.length, 'cosa', 'cosas') : ''}</small></header>
+    <section class="agd"><header><h2>${cap(d === ref ? 'Hoy' : longDate(d))}</h2>${dayChip(d)}<small>${nxt ? `${nxt.time} ${nxt.title}` : T.length ? plural(T.length, 'cosa', 'cosas') : ''}</small></header>
       ${free.length > 0 && h`<div class="slots">${free.map(x => slot(x))}</div>`}${timed.length > 0 && h`<div class="slots">${timed.map((x, i) => h`${i === nowAt && line}${slot(x, isPast(x))}`)}${nowAt === -1 && line}</div>`}${!T.length && h`<button class="slot add" data-a="add" data-x="event|${JSON.stringify({ date: d })}"><span class="sico">${ico('plus')}</span><span class="rt"><b>Día libre</b></span></button>`}</section>
     ${next.length > 0 && sec('Después', h`<div class="nexts">${next.map(([x, l]) => h`<div class="nday"><button data-a="agd" data-x="${x}" aria-label="${longDate(x)}"><b>${+x.slice(8)}</b><small>${longDate(x).slice(0, 3)}</small></button><div class="slots">${l.map(i => slot(i))}</div></div>`)}</div>`)}
     <div class="btns">${!G.conf().on && S.sync.mode !== 'local' && btn('Conectar Google', 'gcon', '', 'soft', 'cal')}${btn('Exportar', 'icsout', '', 'soft', 'up')}</div>`;

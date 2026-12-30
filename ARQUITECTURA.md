@@ -159,7 +159,7 @@ Sin probar en la plataforma real: respuestas de Claude, lectura real de Gmail, c
 Norte también funciona fuera de Claude como app instalable. `python construir.py` genera `docs/` a partir de `app/` y `movil_src/`; no se edita `docs/` a mano.
 - `movil_src/own.js` ofrece `window.claude.use(...)` con almacenamiento local: datos y fotos en IndexedDB (`norte`), con espejo en localStorage. `S.own` indica a las vistas que están en esta versión.
 - `movil_src/sw.js` guarda la app y las letras en el teléfono (abre sin conexión) y sirve las fotos en `/_blob/<id>`. Cada construcción lleva una versión nueva y la app ofrece «Actualizar».
-- `index.html` lleva una política de contenido que solo permite conectar con su propia web, las fuentes de Google y las API de acceso, Gmail y Calendar.
+- `index.html` lleva una política de contenido que solo permite conectar con su propia web, las fuentes de Google y las API de acceso, Gmail y Calendar, el servidor propio y Open-Meteo.
 - No hay sincronización ni Claude dentro. Gmail y Google Calendar, con `google.js` (apartado 3.1). La copia de seguridad incluye las fotos y se puede restaurar una copia hecha en la versión de Claude (sin sus fotos).
 - Pruebas: `tests/movil.html` (datos ficticios; `?vacio`, `?instalar`, `?r=ruta`).
 - Publicada en https://ale-17.github.io/norte/ con GitHub Pages: rama `main`, carpeta `docs/`.
@@ -252,6 +252,8 @@ Norte también funciona fuera de Claude como app instalable. `python construir.p
 
 - Iconos: siempre en baldosa cuadrada redondeada (`.ric`, `.cic`, `.mono`) con color plano `--tc` por sección (`data-f`) o categoría (`hue`), dibujo `--to` y dos tonos en los cerrados (`DUO` en `util.js`). Los círculos quedan para marcar, avanzar y personas.
 - `recap.js`: qué cuenta el repaso del año o del mes (puro). `views-recap.js`: la pantalla y la imagen. El dinero no entra en la imagen salvo que se marque.
+- `weather.js`: el tiempo de Open-Meteo (sin clave, uso no comercial, con crédito visible). Está apagado hasta elegir lugar; solo se envían el nombre que se busca y las coordenadas elegidas. Se guarda en este móvil, fuera de los datos. `views-sky.js` lo enseña y `scene.js` lo dibuja (nubes, lluvia, nieve y niebla).
+- `body.js`: qué músculos trabaja cada ejercicio, series por músculo y el dibujo. `views-body.js`: la tarjeta.
 - `starts.js`: seis puntos de partida por sección vacía. Abren el formulario medio relleno; nada se guarda solo.
 - `brand.js` y `logos.js`: logotipo de una marca por el nombre (suscripciones, gastos, pedidos, viajes, conexiones) o por el dominio (correo). Sin marca, un icono de lo que es; nunca una letra. `logos.js` lo genera `herramientas/logos.mjs`; licencias en `LICENCIAS.md`.
 - `copy.js`: comprime y cifra `S.dump()` en el móvil (gzip, AES-GCM). La llave sale de un código de 25 caracteres con HKDF y una sal que viaja con cada copia. El código se enseña una vez y no se guarda; en `norte-llave` queda la llave, que no se puede exportar. Se activa solo si la primera copia llega, se vuelve a leer y se abre.

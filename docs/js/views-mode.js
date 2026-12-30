@@ -1,4 +1,5 @@
 // Cómo es hoy, listas de mañana y noche, y puesta a punto.
+import { skyPill } from './views-sky.js';
 import { h, ico, today, stamp } from './util.js';
 import * as S from './store.js';
 import * as G from './gcal.js';
@@ -11,7 +12,7 @@ import { quickOf, QUICK } from './views-week.js';
 /* ================= Cabecera ================= */
 const src = (n, s) => s.status === 'loading' ? `${n}, leyendo` : s.at ? `${n} ${stamp(s.at).time}` : `${n} sin leer`;
 /** Tipo de día y hora real de lo último leído. Un dato viejo se marca, no se disimula. */
-export const pills = k => h`<div class="dpill"><button data-a="daymode">${ico(MD.MODES[k].icon)}${MD.MODES[k].name}</button>${[G.conf().on && ['Agenda', G.state], WL.on() && ['WHOOP', WL.state]].filter(Boolean).map(([n, s]) => h`<button data-a="go" data-x="ajustes" class="${['ok', 'loading'].includes(s.status) ? '' : 'old'}">${!['ok', 'loading'].includes(s.status) && ico('off')}${src(n, s)}</button>`)}</div>`;
+export const pills = k => h`<div class="dpill"><button data-a="daymode">${ico(MD.MODES[k].icon)}${MD.MODES[k].name}</button>${skyPill()}${[G.conf().on && ['Agenda', G.state], WL.on() && ['WHOOP', WL.state]].filter(Boolean).map(([n, s]) => h`<button data-a="go" data-x="ajustes" class="${['ok', 'loading'].includes(s.status) ? '' : 'old'}">${!['ok', 'loading'].includes(s.status) && ico('off')}${src(n, s)}</button>`)}</div>`;
 export const checks = (s, k, now) => MD.lists(s, k, now).map(l => h`<section class="ckl"><header><b>${l.name}</b>${ibtn('edit', 'rutedit', l.id, `Cambiar ${l.name}`)}</header>${l.items.map(x => h`<button data-a="rutick" data-x="${x.id}" role="checkbox" aria-checked="${x.d}"><i>${ico('check')}</i>${x.t}</button>`)}</section>`);
 act.rutick = id => S.setSettings({ rutd: MD.tick(st(), today(), id) });
 

@@ -1,4 +1,5 @@
 // Pantalla Hoy: qué toca ahora, el hilo del día, el cuerpo, las recomendaciones y el correo que pide algo.
+import { skyNow } from './views-sky.js';
 import { storyDue } from './views-recap.js';
 import { h, ico, today, addDays, stamp, longDate, shortDate, relDate, weekStart, ym, toMin, toTime, num, eur, plural, cap, esc, DAY1 } from './util.js';
 import * as S from './store.js';
@@ -107,7 +108,7 @@ act.setup = () => {
 onHydrate(root => {
   if (!$('#view')?.contains(root) && root !== document && root !== $('#view')) return;
   const n = stamp(), sun = sunTimes(n.date); document.documentElement.dataset.phase = phaseOf(n.min, sun);
-  const el = $('#arc'); if (!el || !arc || st().compact) return place('', null);
+  const el = $('#arc'); if (!el || !arc || st().compact) return place('', null, skyNow());
   const W = el.clientWidth, H = el.clientHeight, { a, b, now, items } = arc; if (!W) return; const x0 = 30, x1 = W - 30, base = Math.max(56, H - FULL() * .37), X = m => x0 + Math.max(0, Math.min(1, (m - a) / (b - a))) * (x1 - x0), night = 1440 - (sun.set - sun.rise);
   // El astro visible recorre el tramo alto; fuera de sus horas la línea baja tras la sierra.
   const isDay = now >= sun.rise && now <= sun.set, wave = m => m >= sun.rise && m <= sun.set ? Math.sin(Math.PI * (m - sun.rise) / (sun.set - sun.rise)) : -.8 * Math.sin(Math.PI * ((m > sun.set ? m - sun.set : m + 1440 - sun.set) / night)), Y = m => base - (isDay ? wave(m) : -wave(m)) * (base - 24);
@@ -115,6 +116,6 @@ onHydrate(root => {
   const c = Math.max(a, Math.min(b, now)), p = [X(c), Y(c)], used = [p[0]];
   const ev = items.map(x => { const q = [X(x.m), Y(x.m)], hit = used.some(u => Math.abs(u - q[0]) < 46); if (!hit) used.push(q[0]); return `<g class="ev ${x.m < now ? 'past' : ''}"><circle cx="${q[0]}" cy="${q[1]}" r="6.500"/>${hit ? '' : `<text x="${q[0]}" y="${q[1] - 14}" text-anchor="middle">${esc(toTime(x.m))}</text>`}</g>`; }).join('');
   el.innerHTML = `<svg viewBox="0 0 ${W} ${H}"><path class="way" d="${line(a, b)}"/>${c > a ? `<path class="gone" d="${line(a, c)}"/>` : ''}${ev}</svg>`;
-  const hero = $('.hero').getBoundingClientRect(), r = el.getBoundingClientRect(); place('', { x: r.left - hero.left + p[0], y: r.top - hero.top + p[1], r: 19 });
+  const hero = $('.hero').getBoundingClientRect(), r = el.getBoundingClientRect(); place('', { x: r.left - hero.left + p[0], y: r.top - hero.top + p[1], r: 19 }, skyNow());
 });
 export { addDays, today };
