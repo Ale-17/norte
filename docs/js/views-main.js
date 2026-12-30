@@ -1,4 +1,5 @@
 // Agenda, captura, tareas, objetivos, proyectos y el menú Más.
+import { starts } from './starts.js';
 import { logo, orIco } from './brand.js';
 import { h, ico, today, addDays, addMonths, diffDays, dow, weekStart, monthEnd, ym, stamp, longDate, shortDate, relDate, inDays, monthName, DAY1, toMin, toTime, eur, num, plural, cap, by, plain, esc, uid } from './util.js';
 import { ENT, AREAS, LEVELS, PSTATUS, AUTO, EVTYPE } from './schema.js';
@@ -169,7 +170,7 @@ V.tareas = () => {
     ${tf.v === 'ahora' && h`<form id="tq" class="qadd"><input id="tqi" aria-label="Nueva tarea" placeholder="Llamar mañana a las 10" autocomplete="off" enterkeyhint="done"><button type="submit" aria-label="Añadir tarea">${ico('plus')}</button></form><div class="chips tpr" role="radiogroup" aria-label="Para cuándo">${PRE(ref).map(([n, d]) => h`<button data-a="tpre" data-x="${d}" role="radio" aria-checked="${tf.to === d}">${n}</button>`)}</div>`}
     ${(areas.length > 1 || (box > 0 && tf.v === 'ahora')) && h`<div class="tabs thin">${box > 0 && tf.v === 'ahora' && h`<button data-a="go" data-x="bandeja" class="inb">${ico('list')}Bandeja ${box}</button>`}${areas.length > 1 && areas.map(a => h`<button data-a="ta" data-x="${a}" aria-current="${tf.area === a}">${dot(a)}${AREAS[a]}</button>`)}</div>`}
     ${one ? grp(cap(relDate(one)), [...(one === ref ? late : []), ...now.filter(r => r.t.due === one)]) || h`<p class="mute" style="margin-top:20px">Nada para ${relDate(one)}</p>` : tf.v === 'ahora' ? h`${grp('Atrasadas', late, more('Reprogramar', 'replan'))}${grp('Hoy', hoy)}${grp('Esta semana', now.filter(r => r.t.due > ref))}${grp('Sin fecha', now.filter(r => !r.t.due))}` : cur.length > 0 && h`<div class="rows" style="margin-top:12px">${cur.map(r => taskRow(r.t, null, 1))}</div>`}
-    ${!cur.length && !one && empty({ ahora: 'Nada pendiente', proximas: 'Nada a la vista', bloqueadas: 'Nada bloqueado', hechas: 'Aún no hay tareas completadas' }[tf.v], '', '')}`;
+    ${!D.tasks.length && tf.v === 'ahora' ? starts('tareas') : !cur.length && !one && empty({ ahora: 'Nada pendiente', proximas: 'Nada a la vista', bloqueadas: 'Nada bloqueado', hechas: 'Aún no hay tareas completadas' }[tf.v], '', '')}`;
 };
 document.addEventListener('submit', e => {
   if (e.target.id !== 'tq') return; e.preventDefault(); const i = $('#tqi'), v = i.value.trim(); if (!v) return i.focus();

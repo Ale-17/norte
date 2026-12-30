@@ -74,7 +74,7 @@ const KICO = { project: 'folder', goal: 'target', parent: 'target', trip: 'plane
 const OICO = { trabajo: 'work', cuerpo: 'gym', dinero: 'money', proyectos: 'folder', vida: 'heart', crecer: 'book', evento: 'cal', cita: 'heart', competicion: 'run', plan: 'star', cumple: 'cake', fecha: 'bell', fuerza: 'gym', carrera: 'run', hibrido: 'bolt', core: 'heart', descanso: 'moon', otro: 'dots', pedido: 'box', camino: 'bus', recibido: 'check', devuelto: 'loop', cancelado: 'x', hitos: 'list', num: 'up', tareas: 'check', auto: 'spark' };
 const isRow = f => ROWT.includes(f[2]) && !f[3]?.big;
 /** Atajos de fecha: hoy, mañana y el siguiente día señalado. */
-const quickDays = k => { const t = today(); return F.kind === 'task' && k === 'due' ? [['Hoy', t], ['Mañana', addDays(t, 1)], ['Lunes', addDays(weekStart(t), 7)]] : F.kind === 'event' && k === 'date' ? [['Hoy', t], ['Mañana', addDays(t, 1)], ['Sábado', addDays(weekStart(t), addDays(weekStart(t), 5) > addDays(t, 1) ? 5 : 12)]] : null; };
+const quickDays = k => { const t = today(); return F.kind === 'task' && k === 'due' ? [['Hoy', t], ['Mañana', addDays(t, 1)], ['Lunes', addDays(weekStart(t), 7)]] : F.kind === 'event' && k === 'date' && !F.bday ? [['Hoy', t], ['Mañana', addDays(t, 1)], ['Sábado', addDays(weekStart(t), addDays(weekStart(t), 5) > addDays(t, 1) ? 5 : 12)]] : null; };
 let F = null;                              // formulario activo
 export const formState = () => F && { kind: F.kind, id: F.id, v: F.v, more: F.more };
 const refName = d => d.title || d.text || d.id;
@@ -87,7 +87,7 @@ function control(f) {
     case 'text': return x.big ? h`<input id="${id}" class="big" data-k="${k}" type="text" value="${v ?? ''}" placeholder="${x.ph || label}" aria-label="${label}" autocomplete="off">` : inp('text', 'autocomplete="off"');
     case 'url': return inp('url', 'inputmode="url" autocomplete="off"');
     case 'area': return h`<textarea id="${id}" data-k="${k}" rows="3" placeholder="${x.ph || ''}">${v ?? ''}</textarea>`;
-    case 'num': case 'money': return h`<input id="${id}" class="${x.big ? 'big amount' : ''}" data-k="${k}" type="text" inputmode="decimal" autocomplete="off" value="${v == null ? '' : String(typeof v === 'number' ? Math.round(v * 100) / 100 : v).replace('.', ',')}" placeholder="${x.ph || (type === 'money' ? '0,00' : 'Añadir')}" aria-label="${label}">`;
+    case 'num': case 'money': return h`<input id="${id}" class="${x.big ? 'big amount' : ''}" data-k="${k}" type="text" inputmode="decimal" autocomplete="off" value="${v == null ? '' : String(typeof v === 'number' ? type === 'money' && v % 1 ? v.toFixed(2) : Math.round(v * 100) / 100 : v).replace('.', ',')}" placeholder="${x.ph || (type === 'money' ? '0,00' : 'Añadir')}" aria-label="${label}">`;
     case 'date': { const Q = quickDays(k); return h`${when('date')}${Q && h`<div class="qd">${Q.map(([n, d]) => h`<button type="button" data-a="fset" data-x="${k}|${d}" aria-pressed="${v === d}">${n}</button>`)}</div>`}`; }
     case 'time': return when('time');
     case 'select': return h`<select id="${id}" data-k="${k}">${Object.entries(x.opts).map(([a, b]) => h`<option value="${a}" ${String(v ?? '') === a && new Safe('selected')}>${b}</option>`)}</select>`;
@@ -124,10 +124,12 @@ const grouped = L => { const o = []; for (const f of L) { const r = isRow(f); if
 export function openForm(kind, id, defaults = {}, o = {}) {
   const e = ENT[kind], doc = id ? S.get(e.col, id) : null;
   F = { kind, id, v: structuredClone({ ...defaults, ...(doc || {}), ...(o.v || {}) }), fields: e.fields.filter(f => !(o.omit || []).includes(f[0])), dirty: !!o.v, more: !!o.more, o };
+  // Un cumpleaños no es una cita: su paisaje, sin atajos de «mañana» y con la hora y el lugar aparte.
+  if (F.bday = kind === 'event' && ['cumple', 'fecha'].includes(F.v.type)) F.fields = F.fields.map(f => ['time', 'endTime', 'place'].includes(f[0]) ? [f[0], f[1], f[2], { ...f[3], adv: 1 }] : f);
   const adv = F.fields.filter(f => f[3]?.adv), main = F.fields.filter(f => !f[3]?.adv);
   const open = F.more || (doc && adv.some(f => doc[f[0]] && !['status'].includes(f[0])));
-  const mine = F, sc = FSEC[kind], top = main[0]?.[3]?.big ? main.shift() : null;
-  F.el = sheet(o.title || (doc ? `Editar ${e.one}` : `${e.art === 'la' ? 'Nueva' : 'Nuevo'} ${e.one}`), h`<form id="form" novalidate>${top && h`<div class="fsc">${land(sc)}${fieldHtml(top)}</div>`}${grouped(main)}
+  const mine = F, sc = F.bday ? 'personas' : FSEC[kind], top = main[0]?.[3]?.big ? main.shift() : null;
+  F.el = sheet(o.title || (F.bday ? `${doc ? 'Editar' : 'Nueva'} fecha` : doc ? `Editar ${e.one}` : `${e.art === 'la' ? 'Nueva' : 'Nuevo'} ${e.one}`), h`<form id="form" novalidate>${top && h`<div class="fsc">${land(sc)}${fieldHtml(top)}</div>`}${grouped(main)}
     ${adv.length > 0 && h`<details class="more" ${open && new Safe('open')}><summary>${ico('plus')}Más detalles</summary>${grouped(adv)}</details>`}<button type="submit" hidden></button></form>`, {
     foot: h`${doc && !o.noDelete && h`<button class="ib bad" data-a="fdelete" aria-label="Eliminar ${e.one}">${ico('trash')}</button>`}${o.extra}<button class="btn wide" data-a="fsave">${o.save || 'Guardar'}</button>`,
     cls: 'fsx', sec: sc,

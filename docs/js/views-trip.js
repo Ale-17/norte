@@ -1,4 +1,5 @@
 // Viajes, competiciones y eventos: plan por días, listas, gastos y modo viaje.
+import { starts } from './starts.js';
 import { orIco } from './brand.js';
 import { h, ico, today, addDays, diffDays, stamp, longDate, shortDate, relDate, eur, readNum, safeUrl, plural, cap, by, sum } from './util.js';
 import * as S from './store.js';
@@ -14,7 +15,7 @@ const when = (t, ref) => !t.from ? 'Sin fecha' : t.from > ref ? plural(diffDays(
 V.viajes = () => {
   const ref = today(), T = S.all('trips'), up = T.filter(t => !t.from || P.last(t) >= ref).sort(by(t => t.from || '9')), old = T.filter(t => !up.includes(t)).sort(by(t => t.from, -1)), n = up.find(t => t.from);
   const card = t => { const pk = [...(t.docs || []), ...(t.packing || [])], d = pk.filter(x => x.d).length; return h`<button class="vcard" data-f="viaje" data-a="go" data-x="viaje-${t.id}">${land('viaje')}<strong>${when(t, ref)}</strong><b>${t.title}</b><small>${joinS([t.dest, range(t)])}</small>${pk.length > 0 && h`<span><i class="hbar"><u style="width:${Math.round(d / pk.length * 100)}%"></u></i>${d} de ${pk.length} listo</span>`}</button>`; };
-  return h`${fhero('Viajes', ibtn('plus', 'add', 'trip', 'Nuevo viaje'), n ? h`<div class="huge">${n.from > ref ? diffDays(ref, n.from) : 'Hoy'}</div><p class="under">${n.from > ref ? `${diffDays(ref, n.from) === 1 ? 'día' : 'días'} para ${n.title}` : `estás en ${n.title}`}</p>` : h`<div class="huge">0</div><p class="under">a la vista</p>`, 'viaje')}<div class="btns lead-btns">${btn('Nuevo viaje o competición', 'add', 'trip', 'hot wide', 'plus')}</div>${up.length > 0 && h`<div class="hcards" style="margin-top:14px">${up.map(card)}</div>`}${old.length > 0 && sec('Pasados', h`<div class="rows">${old.map(t => row({ a: 'go', x: 'viaje-' + t.id, title: t.title, sub: joinS([t.dest, range(t)]) }))}</div>`)}`;
+  return h`${fhero('Viajes', ibtn('plus', 'add', 'trip', 'Nuevo viaje'), n ? h`<div class="huge">${n.from > ref ? diffDays(ref, n.from) : 'Hoy'}</div><p class="under">${n.from > ref ? `${diffDays(ref, n.from) === 1 ? 'día' : 'días'} para ${n.title}` : `estás en ${n.title}`}</p>` : h`<div class="huge">0</div><p class="under">a la vista</p>`, 'viaje')}<div class="btns lead-btns">${btn('Nuevo viaje o competición', 'add', 'trip', 'hot wide', 'plus')}</div>${!T.length && starts('viaje')}${up.length > 0 && h`<div class="hcards" style="margin-top:14px">${up.map(card)}</div>`}${old.length > 0 && sec('Pasados', h`<div class="rows">${old.map(t => row({ a: 'go', x: 'viaje-' + t.id, title: t.title, sub: joinS([t.dest, range(t)]) }))}</div>`)}`;
 };
 
 /* ---------- Ficha ---------- */

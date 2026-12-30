@@ -908,3 +908,6 @@ textarea{resize:none}#mk{display:grid;grid-template-columns:repeat(4,auto);gap:6
 .kcats .ric.s:not(#x){width:30px;height:30px;border-radius:10px}
 @media(max-width:380px){.klive{flex-wrap:nowrap!important;gap:5px}.klive>*{white-space:nowrap;font-size:12.500px;padding-inline:9px;letter-spacing:-.03em}.kcats .ric.s:not(#x){width:26px;height:26px;border-radius:8px}.kcats span{font-size:11.500px;letter-spacing:-.06em}.kcats button{min-height:54px;padding-block:4px;gap:3px}}
 @media(max-width:380px){.kcats button{padding-inline:0;min-width:0}.kcats span{overflow:visible;font-size:11px}}
+/* Puntos de partida de una sección vacía */
+.stg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.stg>*{display:grid;justify-items:center;align-content:center;gap:11px;min-height:118px;padding:14px 4px;border-radius:26px;background:var(--card);text-align:center;transition:scale .15s}.stg>button:active{scale:.96}.stg b{font-size:15px;font-weight:650;line-height:1.15;letter-spacing:-.015em}.stg :is(.ric,.mono):not(#x){width:54px;height:54px;border-radius:17px}.stg .ric .i{width:29px;height:29px}#view>*>.svc .mono,#view .s>.svc .mono{overflow:hidden}
+@media(max-width:380px){.stg b{font-size:14px}.stg>*{min-height:108px}}@media(min-width:600px){.stg{grid-template-columns:repeat(6,minmax(0,1fr))}}
