@@ -246,7 +246,7 @@ export function buildPlan({ from, race, kind, days, taken = [] }) {
     const left = Math.floor(diffDays(ws, race) / 7), taper = left < 1 || (left < 2 && weeks > 6), spec = left < Math.ceil(weeks * .45), light = !taper && w % 4 === 3;
     const phase = taper ? 'Puesta a punto' : light ? 'Descarga' : spec ? 'Específico' : 'Base';
     const use = taper ? D.slice(0, Math.min(3, D.length)) : light ? D.slice(0, Math.max(2, D.length - 1)) : D, P = spec || taper ? pool.esp : pool.base;
-    use.forEach((d, i) => { const date = addDays(ws, d); if (date < from || date >= addDays(race, -1) || taken.includes(date)) return; const [title, k] = P[i % P.length]; out.push({ date, title, kind: k, phase, note: taper ? 'Mitad de volumen y buenas sensaciones.' : light ? 'Semana de descarga: reduce series o peso.' : '' }); });
+    use.forEach((d, i) => { const date = addDays(ws, d); if (date < from || date >= addDays(race, -1) || taken.includes(date)) return; const [title, k] = P[i % P.length]; out.push({ date, title, kind: k, phase, note: taper ? 'Puesta a punto' : light ? 'Descarga' : '' }); });
     ws = addDays(ws, 7); w++;
   }
   return out;

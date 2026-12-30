@@ -1036,3 +1036,4 @@ textarea{resize:none}#mk{display:grid;grid-template-columns:repeat(4,auto);gap:6
 :is(.shm,.sbf) .monos .mono:not(#x){margin-left:-7px;box-shadow:0 0 0 2px #2a3db0}:is(.shm,.sbf) .monos .mono:first-child:not(#x){margin-left:0}
 .spr ul:has(li:nth-child(4)){display:grid;grid-template-columns:1fr 1fr;gap:12px 8px}
 @media(max-width:350px){.spr li span{font-size:13px;gap:5px}.spr li b{font-size:18px}.spr li small{font-size:12px}.sbf .monos{display:none}}
+p.mute:empty{display:none}

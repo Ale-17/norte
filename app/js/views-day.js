@@ -58,7 +58,7 @@ function brief(ref) {
 const IC = { event: 'cal', task: 'check', train: 'gym', trained: 'check', meal: 'food', slot: 'food', work: 'work' };
 const doThread = (x, now) => {
   const past = x.m != null && (x.e ?? x.m) < now.min && !['slot'].includes(x.k), done = ['trained', 'meal'].includes(x.k), why = x.k === 'task' ? cap((x.why || []).join(' · ')) : '';
-  const sub = [x.proposed && 'Propuesta', x.k === 'slot' ? 'Sin anotar' : x.k === 'train' ? 'Entreno previsto' : x.sub, x.k === 'task' && (x.dur || x.t?.dur) && `${x.dur || x.t.dur} min`, why].filter(Boolean).join(' · ');
+  const sub = [x.proposed && 'Propuesta', x.k === 'slot' ? 'Sin anotar' : x.k === 'train' ? '' : x.sub, x.k === 'task' && (x.dur || x.t?.dur) && `${x.dur || x.t.dur} min`, why].filter(Boolean).join(' · ');
   const to = { event: ['open', x.x], task: ['edit', 'task|' + x.t?.id], train: ['startses', x.id], trained: ['go', 'entreno-' + x.id], meal: ['edit', 'meal|' + x.id], slot: ['meal', x.type], work: ['setup', ''] }[x.k];
   return h`<li class="k-${x.k} ${past && 'past'} ${x.proposed && 'prop'} ${done && 'fin'}"><time>${x.m != null ? toTime(x.m) : ''}</time>${x.k === 'task' ? h`<button class="node" data-a="done" data-x="${x.t.id}" aria-label="Completar ${x.title}">${ico('check')}</button>` : h`<span class="node">${ico(done ? 'check' : IC[x.k])}</span>`}<button class="what" data-a="${to[0]}" data-x="${to[1]}"><b>${x.title}</b>${sub && h`<small>${sub}</small>`}</button></li>`;
 };

@@ -15,7 +15,7 @@ const hero = (t, s, bad) => h`<div class="cph ${bad && 'bad'}" data-f="${bad ? '
 act.copia = () => {
   if (!CP.ready()) return sheet('Copia automática', h`${hero('Apagada', 'Falta conectar tu servidor')}`, { foot: btn('Conectar', 'cpserv', '', 'hot wide') });
   const c = CP.conf(), on = CP.on();
-  sheet('Copia automática', h`${on ? hero(c.err ? 'No ha salido' : 'Al día', joinS([when(c.ok), c.err && CP.why({ code: c.err })]), c.err) : hero('Apagada', 'Cada día, cifrada, en tu Cloudflare. Sin fotos.')}
+  sheet('Copia automática', h`${on ? hero(c.err ? 'No ha salido' : 'Al día', joinS([when(c.ok), c.err && CP.why({ code: c.err })]), c.err) : hero('Apagada', 'Cada día, sin fotos')}
     <div class="tmg">${on ? h`${tile('cpnow', 'up', 'Copiar ahora', true)}${tile('cplist', 'loop', 'Recuperar')}${tile('cpoff', 'x', 'Apagar')}${tile('cpdrop', 'trash', 'Borrar copias')}` : h`${tile('cpnew', 'lock', 'Activar', true)}${tile('cplist', 'loop', 'Recuperar')}`}</div>`);
 };
 act.cpserv = () => { closeSheet(true); act.whset(); };

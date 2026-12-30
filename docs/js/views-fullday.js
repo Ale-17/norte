@@ -8,7 +8,7 @@ import { save, st } from './core.js';
 import { plate, dayQ, stars } from './views-food.js';
 
 const ICO = { desayuno: 'sun', comida: 'food', snack: 'heart', cena: 'moon' };
-async function ask(texto, signal) { const o = await call('/comida', { texto }, signal), list = F.readDay(o); if (!list.length) throw { code: 'ia' }; return { list, doubt: String(o.dudas || '').slice(0, 200) }; }
+async function ask(texto, signal) { const o = await call('/comida', { texto }, signal), list = F.readDay(o); if (!list.length) throw { code: 'ia' }; return { list }; }
 
 let W = null;
 act.fullday = (d, text) => {
@@ -23,16 +23,16 @@ function write() {
 }
 act.fdgo = () => {
   if (!W || W.text.trim().length < 3) return $('#fdt')?.focus(); const ai = st().foodAi;
-  if (ready() && ai == null) return paint(h`<div class="askai"><span class="orbit">${ico('spark')}</span><h2>Calcular con IA</h2><p>El mensaje va a la IA de tu Cloudflare. No se guarda allí.</p></div>`, h`${btn('Solo en el móvil', 'fdai', '0', 'ghost')}${btn('Usar IA', 'fdai', '1', 'hot wide')}`);
+  if (ready() && ai == null) return paint(h`<div class="askai"><span class="orbit">${ico('spark')}</span><h2>Calcular con IA</h2><p>Se envía a tu Cloudflare.</p></div>`, h`${btn('Solo en el móvil', 'fdai', '0', 'ghost')}${btn('Usar IA', 'fdai', '1', 'hot wide')}`);
   run(ready() && ai);
 };
 act.fdai = v => { S.setSettings({ foodAi: v === '1' }); if (W) run(v === '1'); };
 async function run(ai) {
-  const me = W; if (!me) return; me.note = ''; me.doubt = '';
+  const me = W; if (!me) return; me.note = '';
   if (ai) {
     me.stop = new AbortController(); paint(h`<div class="askai busy"><span class="orbit">${ico('food')}</span><h2>Calculando tu día</h2><p>${me.text.trim().slice(0, 140)}</p></div>`, btn('Cancelar', 'fdback', '', 'ghost'));
-    try { const r = await ask(me.text.trim(), me.stop.signal); if (W !== me) return; Object.assign(me, { list: r.list, doubt: r.doubt, src: 'ia' }); return result(); }
-    catch (e) { if (W !== me || e?.code === 'fuera') return; if (!e?.code) console.error('Comida', e); me.note = (WHY[e?.code] || WHY.ia) + ' Calculado en el móvil.'; }
+    try { const r = await ask(me.text.trim(), me.stop.signal); if (W !== me) return; Object.assign(me, { list: r.list, src: 'ia' }); return result(); }
+    catch (e) { if (W !== me || e?.code === 'fuera') return; if (!e?.code) console.error('Comida', e); me.note = (WHY[e?.code] || WHY.ia); }
   }
   me.list = F.splitDay(me.text, F.typeAt(stamp().min)); me.src = 'estimado'; if (!me.list.length) { write(); return toast('No he reconocido ninguna comida'); } result();
 }
@@ -42,7 +42,7 @@ const top = () => { const L = W.list.map(doc), base = W.swap ? [] : before(), T 
 function result() {
   const B = before(), un = W.list.flatMap(m => m.unknown);
   paint(h`<div id="fdh">${top()}</div>${B.length > 0 && h`<div class="seg" role="radiogroup" aria-label="Lo ya anotado" style="margin-top:12px">${[['', `Sumar a lo anotado (${B.length})`], ['1', 'Sustituirlo']].map(([k, n]) => h`<button data-a="fdswap" data-x="${k}" role="radio" aria-checked="${!!k === W.swap}">${n}</button>`)}</div>`}
-    ${W.note && h`<p class="mute" style="margin-top:12px">${W.note}</p>`}${un.length > 0 && h`<p class="mute" style="margin-top:12px">Sin contar: ${un.join(', ')}</p>`}${W.doubt && h`<p class="mute" style="margin-top:12px">${W.doubt}</p>`}
+    ${W.note && h`<p class="mute" style="margin-top:12px">${W.note}</p>`}${un.length > 0 && h`<p class="mute" style="margin-top:12px">Sin contar: ${un.join(', ')}</p>`}
     <div class="fdl">${W.list.map((m, i) => { const q = F.quality(m.tags, m.type); return h`<details class="fdm"><summary><span class="ric m-${m.type}">${ico(ICO[m.type])}</span><span><small>${F.MTYPE[m.type]}</small><b>${m.title}</b>${q && h`<em>${stars(q)}${q.label}</em>`}</span><strong id="fdk-${i}">${m.items.length ? num(F.total(m.items).kcal, 0) : '—'}</strong></summary>
       <div class="gr">${m.items.map((x, j) => h`<label><span>${cap(x.n)}${x.guess && h`<small>ración media</small>`}</span><span class="g"><input inputmode="numeric" value="${x.g}" data-fdg="${i}|${j}" aria-label="Gramos de ${x.n}">g</span><b id="fdg-${i}-${j}">${num(x.kcal, 0)}</b></label>`)}</div>
       <div class="btns">${Object.entries(F.MTYPE).filter(([k]) => k !== m.type).map(([k, n]) => btn(n, 'fdtype', i + '|' + k, 'sm ghost'))}<button class="ib" data-a="fddel" data-x="${i}" aria-label="Quitar">${ico('trash')}</button></div></details>`; })}</div><p style="margin-top:12px">${tag('est')}</p>`, h`${btn('Cambiar texto', 'fdback', '', 'ghost')}${btn('Guardar', 'fdsave', '', 'hot wide')}`);

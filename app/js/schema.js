@@ -123,7 +123,7 @@ export const ENT = {
     ['title', 'Qué has conseguido', 'text', { req: 1, big: 1 }], ['impact', 'Impacto o resultado', 'area', { ph: 'Qué cambió, con cifras si las tienes' }], ['date', 'Fecha', 'date', { req: 1 }],
     ['field', 'Área', 'pick', { from: 'fields' }], ['skills', 'Competencias', 'text', { ph: 'Arquitectura, liderazgo…' }], ['conf', 'Confidencial: ni se exporta ni va a la IA', 'check']] },
   memory: { col: 'memory', one: 'recuerdo', art: 'el', icon: 'brain', fields: [
-    ['text', 'Lo que debo recordar', 'area', { req: 1 }], ['kind', 'Tipo', 'chips', { opts: MEMK }], ['area', 'Área. Dinero y salud solo se comparten con la IA si lo activas', 'chips', { opts: AREAS, ...adv }]] }
+    ['text', 'Lo que debo recordar', 'area', { req: 1 }], ['kind', 'Tipo', 'chips', { opts: MEMK }], ['area', 'Área', 'chips', { opts: AREAS, ...adv }]] }
 };
 export const byCol = Object.fromEntries(Object.entries(ENT).map(([k, e]) => [e.col, k]));
 
