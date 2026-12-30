@@ -37,7 +37,7 @@ function write() {
   paint(h`<div class="capt fdw"><textarea id="fdt" rows="5" maxlength="2000" placeholder="Café con leche y tostada con tomate. Lentejas y una manzana a mediodía. Para cenar, tortilla y ensalada." aria-label="Todo lo que has comido"></textarea></div><div id="fdv" class="fdv"></div>`, h`${W.olds && btn('Volver', 'fdres', '', 'ghost')}${btn(W.olds ? 'Recalcular' : 'Calcular', 'fdgo', '', 'hot wide', 'spark')}`);
   const t = $('#fdt'); let clock; t.value = W.text; t.oninput = () => { W.text = t.value; clearTimeout(clock); clock = setTimeout(live, 140); }; t.focus(); live();
 }
-const split = () => F.splitDay(W.text, W.type || F.typeAt(stamp().min));
+const split = () => (F.remember(S.all('meals')), F.splitDay(W.text, W.type || F.typeAt(stamp().min)));
 function live() { const v = $('#fdv'); if (!v || !W) return; v.innerHTML = String(h`${W.text.trim().length > 2 ? split().map(m => h`<section><small>${ico(ICO[m.type])}${F.MTYPE[m.type]}</small><div>${m.items.map(x => h`<span>${foodPic(x.n, '', 1)}${cap(x.n)}</span>`)}${m.unknown.map(u => h`<span class="q">${cap(u)}</span>`)}</div></section>`) : ''}`); }
 act.fdgo = () => {
   if (!W || W.text.trim().length < 3) return $('#fdt')?.focus(); const ai = st().foodAi;
@@ -50,7 +50,7 @@ async function run(ai) {
   if (ai) {
     const pics = [...new Set(mine.flatMap(m => m.items.map(x => x.n)))].slice(0, 6);
     me.stop = new AbortController(); paint(h`<div class="askai busy"><span class="orbit">${ico('food')}${pics.length > 1 && h`<span class="sats">${pics.map((n, i) => h`<i style="--a:${Math.round(i * 360 / pics.length)}deg">${foodPic(n, '', 1)}</i>`)}</span>`}</span><h2>Calculando</h2></div>`, btn('Cancelar', 'fdback', '', 'ghost'));
-    try { const list = await ask(me.text.trim(), me.stop.signal); if (W !== me) return; Object.assign(me, { list, src: 'ia' }); return result(); }
+    try { const list = F.refine(await ask(me.text.trim(), me.stop.signal), mine); if (W !== me) return; Object.assign(me, { list, src: 'ia' }); return result(); }
     catch (e) { if (W !== me || e?.code === 'fuera') return; if (!e?.code) console.error('Comida', e); me.note = WHY[e?.code] || WHY.ia; }
   }
   if (!mine.length) { write(); return toast('No he reconocido ninguna comida'); } me.list = mine; me.src = 'estimado'; result();
@@ -83,7 +83,7 @@ act.fdmore = i => { W.open = W.open === +i ? null : +i; result(); }; act.fdswap 
 act.fddel = i => { W.list.splice(+i, 1); W.open = null; if (W.olds) W.gone = true; W.list.length || W.olds ? result() : act.fdback(); };
 act.fdtype = x => { const [i, k] = x.split('|'); W.list[i].type = k; W.list[i].touched = true; W.open = null; result(); };
 
-const lean = ({ n, g, kcal, p, c, f, ud, ug }) => ({ n, g, kcal, p, c, f, ...(ud != null ? { ud } : {}), ...(ug ? { ug } : {}) });
+const lean = ({ n, g, kcal, p, c, f, ud, ug, fix }) => ({ n, g, kcal, p, c, f, ...(fix ? { fix } : {}), ...(ud != null ? { ud } : {}), ...(ug ? { ug } : {}) });
 /** Al recalcular o sustituir, cada comida ocupa el sitio de la que había en ese momento del día y conserva su hora. */
 act.fdsave = () => {
   const me = W; if (!me?.list) return; const list = me.list.filter(m => m.items.length || m.unknown.length), olds = me.olds || (me.swap ? others() : []), free = [...olds], took = [], made = [], same = [];

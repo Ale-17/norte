@@ -12,7 +12,7 @@ export async function run(eq) {
   eq('día: cuántas comidas menciona', ['desayuno pan y de cena pollo', 'pollo con arroz', 'comprar comida', 'he desayunado, comido y cenado'].map(F.moments), [2, 0, 1, 3]);
   const it = o => ({ n: 'Arroz', g: 200, kcal: 260, p: 5, c: 56, f: 1, ...o }), meal = o => ({ momento: 'comida', titulo: 'Arroz', tags: ['proteina', 'proteina', 'rara'], items: [it()], ...o });
   eq('día: respuesta de la IA', F.readDay({ comidas: [meal()] }).map(m => [m.type, m.tags, m.items[0].kcal]), [['comida', ['proteina'], 260]]);
-  eq('día: calorías que no cuadran', F.readDay({ comidas: [meal({ items: [it({ kcal: 900 })] }), meal({ tags: ['alcohol'], items: [it({ n: 'Vino', g: 150, kcal: 125, p: 0, c: 4, f: 0 })] })] }).map(m => m.items[0].kcal), [253, 125]);
+  eq('día: calorías que no cuadran', F.readDay({ comidas: [meal({ items: [it({ kcal: 900 })] }), meal({ tags: ['alcohol'], items: [it({ n: 'Vino', g: 150, kcal: 125, p: 0, c: 4, f: 0 })] })] }).map(m => m.items[0].kcal), [260, 125]);
   eq('día: cifras imposibles y basura fuera', [F.readDay({ comidas: [meal({ items: [it({ g: 10 }), it({ kcal: -4 }), it({ n: '' }), it({ p: 'x' }), null] })] }), F.readDay(null), F.readDay({ comidas: 'no' })], [[], [], []]);
   eq('día: momento desconocido', F.readDay({ comidas: [meal({ momento: '__proto__' })] })[0].type, 'snack');
   const q = F.dayQuality([{ type: 'comida', tags: ['verdura', 'proteina', 'integral'] }, { type: 'cena', tags: ['ultra'] }]); eq('día: calidad media, con lo que falta', [q.q, q.miss, q.bad], [3, [], ['ultra']]); eq('día: sin señales no hay calidad', F.dayQuality([{ type: 'cena', tags: [] }]), null);

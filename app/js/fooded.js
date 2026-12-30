@@ -23,15 +23,15 @@ act.fiud = x => {
 };
 document.addEventListener('input', e => {
   const x = e.target.dataset?.fig; if (!x || !E) return; const [i, j] = x.split('|').map(Number), g = readNum(e.target.value), m = E.list[i]; if (!(g >= 1 && g <= 5000) || !m?.items[j]) return;
-  m.items[j] = { ...F.scale(m.items[j], g), set: true }; m.touched = true; kc(i, j); const u = e.target.closest('.fiq').querySelector('.fst>b'); if (u) u.textContent = udOf(m.items[j]); E.draw(i, false);
+  m.items[j] = { ...F.weigh(m.items[j], g), set: true, ...(m.items[j].ud != null ? { fix: true } : {}) }; m.touched = true; kc(i, j); E.draw(i, false);
 });
 
 /* ---------- Buscar un alimento: para completar, cambiar o añadir ---------- */
 let P = null;
 act.fipick = x => {
-  const [i, k] = x.split('|'), m = E?.list[+i]; if (!m) return; const un = k[0] === 'u' ? m.unknown[+k.slice(1)] : null, old = un == null && k !== 'new' ? m.items[+k] : null; P = { i: +i, k, un, old, L: [], n: un || '' };
+  const [i, k] = x.split('|'), m = E?.list[+i]; if (!m) return; const un = k[0] === 'u' ? m.unknown[+k.slice(1)] : null, old = un == null && k !== 'new' ? m.items[+k] : null; P = { i: +i, k, un, old, L: [], n: un || '', per: '' };
   const el = P.el = sheet(un ? cap(un) : old ? 'Cambiar alimento' : 'Añadir alimento', h`<label class="fsr">${ico('search')}<input id="fps" type="search" placeholder="${old ? cap(old.n) : 'Buscar'}" autocomplete="off" enterkeyhint="search" aria-label="Buscar alimento"></label><div id="fpl" class="fpl" aria-live="polite"></div>
-    <div class="fhand"><label for="fpk">O sus calorías</label><span><input id="fpk" inputmode="numeric" placeholder="0" aria-label="Calorías">kcal</span>${btn('Poner', 'fihand', '', 'sm soft')}</div>`, { sec: 'comida', cls: 'fpick', focus: '#fps', foot: old && btn('Quitar alimento', 'fioff', '', 'ghost wide', 'trash'), onClose: () => { P = null; } });
+    <details class="fhand" ${un && 'open'}><summary>${ico('edit')}A mano${ico('next')}</summary><div class="seg" role="radiogroup" aria-label="Las cifras son de">${[['', 'Una pieza'], ['1', '100 g']].map(([k, t]) => h`<button data-a="fiper" data-x="${k}" role="radio" aria-checked="${!k}">${t}</button>`)}</div><div class="fh4">${[['k', 'kcal'], ['p', 'Proteína'], ['c', 'Hidratos'], ['f', 'Grasa']].map(([k, t]) => h`<label><small>${t}</small><input id="fp${k}" inputmode="decimal" placeholder="0"></label>`)}</div>${btn('Poner', 'fihand', '', 'hot')}</details>`, { sec: 'comida', cls: 'fpick', focus: '#fps', foot: old && btn('Quitar alimento', 'fioff', '', 'soft', 'trash'), onClose: () => { P = null; } });
   $('#fps', el).oninput = e => { P.n = e.target.value.trim() || un || ''; look(e.target.value); }; look(un || old?.n || '');
 };
 function look(t) {
@@ -43,5 +43,9 @@ const put = v => {
   if (old) E.drop?.(old); m.touched = true; m.tags = null; const E0 = E; closeSheet(true); E0.draw(i, true);
 };
 act.fiset = i => { const v = P?.L[+i]; if (v) put(v); };
-act.fihand = () => { const v = readNum($('#fpk')?.value); if (!(v > 0 && v <= 5000)) return $('#fpk')?.focus(); const t = plain(P.n).length > 1 ? P.n : P.old?.n || 'Otro alimento'; put({ n: t.slice(0, 60), g: null, ud: 1, kcal: Math.round(v), p: 0, c: 0, f: 0, tags: [] }); };
+act.fiper = k => { P.per = k; P.el.querySelectorAll('[data-a=fiper]').forEach(b => b.setAttribute('aria-checked', b.dataset.x === k)); };
+act.fihand = () => {
+  const n = k => Math.max(0, readNum($('#fp' + k)?.value) || 0), p = n('p'), c = n('c'), f = n('f'), v = n('k') || Math.round(4 * p + 4 * c + 9 * f), g = P.per ? 100 : null; if (!(v > 0 && v <= (g ? 900 : 5000)) || p + c + f > (g ? 105 : 2000)) return $('#fpk')?.focus();
+  put({ n: (plain(P.n).length > 1 ? P.n : P.old?.n || 'Otro alimento').slice(0, 60), g, ud: 1, ...(g ? { ug: 100 } : {}), kcal: Math.round(v), p, c, f, tags: p >= 8 ? ['proteina'] : [], fix: true });
+};
 act.fioff = () => { const { i, k, old } = P, E0 = E, m = E0.list[i]; m.items.splice(+k, 1); E0.drop?.(old); m.touched = true; m.tags = null; closeSheet(true); E0.draw(i, true); };

@@ -89,7 +89,7 @@ act.meal = (type, on) => {
   $('#mt', el).oninput = e => { N.text = e.target.value; calc(); };
   mine(); drawK(); draw(); photoOk().then(ok => { const b = $('#mph'); if (b && ok) b.hidden = false; });
 };
-const calc = () => { if (!N || N.busy) return; const r = F.estimate(N.text), old = new Map(N.items.filter(i => i.set && !i.added).map(i => [i.n, i])), add = N.items.filter(i => i.added); N.items = [...r.items.filter(i => !N.gone.includes(i.n)).map(i => old.get(i.n) || i), ...add]; N.unknown = r.unknown.filter(u => !N.skip.has(plain(u))); N.src = 'estimado'; N.tags = null; draw(); };
+const calc = () => { if (!N || N.busy) return; F.remember(S.all('meals')); const r = F.estimate(N.text), old = new Map(N.items.filter(i => i.set && !i.added).map(i => [i.n, i])), add = N.items.filter(i => i.added); N.items = [...r.items.filter(i => !N.gone.includes(i.n)).map(i => old.get(i.n) || i), ...add]; N.unknown = r.unknown.filter(u => !N.skip.has(plain(u))); N.src = 'estimado'; N.tags = null; draw(); };
 const drawK = () => { $('#mk').innerHTML = String(h`${Object.entries(F.MTYPE).map(([k, n]) => h`<button role="radio" aria-checked="${N.type === k}" data-a="mealtype" data-x="${k}">${n}</button>`)}`); };
 act.mealout = (_, el) => { N.out = !N.out; $('[data-a=mealout]', N.el).setAttribute('aria-pressed', N.out); draw(); };
 act.mealtype = k => { N.type = k; drawK(); draw(); };
@@ -104,7 +104,7 @@ act.mealia = () => { const { text, date, type } = N; N.text = ''; closeSheet(tru
 act.mealuse = id => { const m = dish(id), d = N.date, type = N.type; N.text = ''; N = null; closeSheet(true); copy(m, d === today() ? null : { date: d, time: '', type }); };
 act.mealsave = () => {
   if (N.busy) return toast('Espera a que termine el cálculo'); const text = N.text.trim() || N.items.map(i => i.n).join(', '); if (!text) return $('#mt').focus();
-  const has = N.items.length > 0, t = F.total(N.items), v = { title: cap(text).slice(0, 300), type: N.type, date: N.date, time: N.time, tags: N.tags || F.tagsOf(N.items), src: N.src, ...(N.out ? { out: true, ...(has ? F.range(t.kcal) : {}) } : {}), ...(N.sure ? { sure: N.sure } : {}), ...(has ? { ...t, items: N.items.map(({ n, g, kcal, p, c, f, ud, ug }) => ({ n, g, kcal, p, c, f, ...(ud != null ? { ud } : {}), ...(ug ? { ug } : {}) })), miss: N.unknown } : { kcal: null, prot: null, carb: null, fat: null, items: [], miss: N.unknown }) }, un = N.unknown.length; N.text = ''; N = null; closeSheet(true);
+  const has = N.items.length > 0, t = F.total(N.items), v = { title: cap(text).slice(0, 300), type: N.type, date: N.date, time: N.time, tags: N.tags || F.tagsOf(N.items), src: N.src, ...(N.out ? { out: true, ...(has ? F.range(t.kcal) : {}) } : {}), ...(N.sure ? { sure: N.sure } : {}), ...(has ? { ...t, items: N.items.map(({ n, g, kcal, p, c, f, ud, ug, fix }) => ({ n, g, kcal, p, c, f, ...(fix ? { fix } : {}), ...(ud != null ? { ud } : {}), ...(ug ? { ug } : {}) })), miss: N.unknown } : { kcal: null, prot: null, carb: null, fat: null, items: [], miss: N.unknown }) }, un = N.unknown.length; N.text = ''; N = null; closeSheet(true);
   const m = save('meal', null, v, true); toast(has ? un ? `${num(t.kcal, 0)} kcal, falta algún alimento` : `${v.lo ? span(v) : num(t.kcal, 0)} kcal aprox.` : 'Anotado, sin calorías', 'Editar', () => act.mealfix(m.id));
 };
 
