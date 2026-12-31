@@ -3,10 +3,12 @@
 `app/js/logos.js` lleva logotipos de marcas, solo para identificarlas. Cada logotipo es marca registrada de su dueño, sin relación con Norte. Dibujos adaptados (color, tamaño y simplificación) de:
 
 - **thesvg.org**, https://github.com/glincker/thesvg. MIT, Copyright (c) 2025 thesvg.org
-- **custom-brand-icons**, https://github.com/elax46/custom-brand-icons. MIT, Copyright (c) 2026 (Sky Showtime y Correos)
-- **Arcticons**, https://github.com/Arcticons-Team/Arcticons. [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) (Shein, Temu, Wallapop, Cabify, Renfe, Sabadell, Openbank e ING, con la misma licencia)
+- **custom-brand-icons**, https://github.com/elax46/custom-brand-icons. MIT, Copyright (c) 2026 (SkyShowtime, Correos, Atresplayer, Zwift, Mercedes, Peugeot y Opel)
+- **Arcticons**, https://github.com/Arcticons-Team/Arcticons. [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) (Temu, Wallapop, Cabify, Openbank, Basic-Fit, KFC, Coros y Kindle, con la misma licencia)
 - **Papirus**, https://github.com/PapirusDevelopmentTeam/papirus_icons. [Apache 2.0](https://www.apache.org/licenses/LICENSE-2.0) (Idealista y Fotocasa, simplificados)
-- **Lawnicons**, https://github.com/LawnchairLauncher/lawnicons. [Apache 2.0](https://www.apache.org/licenses/LICENSE-2.0) (Habitaclia y Milanuncios, con otro color y grosor)
+- **Lawnicons**, https://github.com/LawnchairLauncher/lawnicons. [Apache 2.0](https://www.apache.org/licenses/LICENSE-2.0) (Habitaclia, Milanuncios, Endesa, McFIT, FREENOW, Ouigo, imagin, Skyscanner, Oura, Octopus Energy y Stradivarius, con otro color y grosor)
+- **VectorLogoZone**, https://github.com/VectorLogoZone/vectorlogozone (El País) y **gilbarbara/logos**, https://github.com/gilbarbara/logos (GetYourGuide)
+- **detain/svg-logos**, https://github.com/detain/svg-logos, sin licencia propia: los demás de `herramientas/logos`, recortados al símbolo. Se usan solo para identificar a cada marca
 
 El distintivo de yaencontre es un dibujo propio.
 

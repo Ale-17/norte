@@ -1,4 +1,5 @@
 // Planes, personas, revisiones y avisos.
+import { tile } from './brand.js';
 import { storyCard } from './views-recap.js';
 import * as R0 from './recap.js';
 import { starts, shows } from './starts.js';
@@ -40,7 +41,7 @@ document.addEventListener('submit', e => {
 act.wshow = (id, _, __, luck) => {
   const w = S.get('wishes', id); if (!w) return; const map = w.place || (w.kind !== 'experiencia' ? w.title : '');
   sheet(w.title, h`<p class="lead wln">${ico(WI[w.kind] || 'star')}${joinS([WISHK[w.kind], w.place])}</p>${w.notes && h`<p style="white-space:pre-wrap;margin-top:12px">${w.notes}</p>`}
-    <div class="tmg" style="margin-top:16px">${!w.done && h`<button data-a="wgo1" data-x="plantrip" class="on">${ico(w.kind === 'destino' ? 'plane' : 'cal')}<b>${w.kind === 'destino' ? 'Preparar el viaje' : 'Ponerle fecha'}</b></button><button data-a="wgo1" data-x="lived">${ico('check')}<b>Ya lo he vivido</b></button>`}${w.done && h`<button data-a="wgo1" data-x="wback">${ico('loop')}<b>Volver a los pendientes</b></button>`}${map && h`<a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(map)}" target="_blank" rel="noopener noreferrer">${ico('pin')}<b>Mapa</b></a>`}${w.url && link(w.url, 'Enlace', '')}<button data-a="wgo1" data-x="wedit">${ico('edit')}<b>Editar</b></button></div>`, { sec: WL[w.kind] || 'planes', cls: 'wsh', art: cover(w), foot: luck && btn('Otro', 'wmore', id, 'soft wide', 'spark') });
+    <div class="tmg" style="margin-top:16px">${!w.done && h`<button data-a="wgo1" data-x="plantrip" class="on">${ico(w.kind === 'destino' ? 'plane' : 'cal')}<b>${w.kind === 'destino' ? 'Preparar el viaje' : 'Ponerle fecha'}</b></button><button data-a="wgo1" data-x="lived">${ico('check')}<b>Ya lo he vivido</b></button>`}${w.done && h`<button data-a="wgo1" data-x="wback">${ico('loop')}<b>Volver a los pendientes</b></button>`}${map && h`<a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(map)}" target="_blank" rel="noopener noreferrer">${tile('googlemaps', 'xs')}<b>Mapa</b></a>`}${w.url && link(w.url, 'Enlace', '')}<button data-a="wgo1" data-x="wedit">${ico('edit')}<b>Editar</b></button></div>`, { sec: WL[w.kind] || 'planes', cls: 'wsh', art: cover(w), foot: luck && btn('Otro', 'wmore', id, 'soft wide', 'spark') });
   act.wgo1 = k => { closeSheet(true); act[k](id); }; act.wmore = x => { closeSheet(true); act.wpick(x); };
 };
 act.wedit = id => openForm('wish', id);

@@ -2,7 +2,7 @@
 import { sportIco } from './sport.js';
 import { dayChip } from './views-sky.js';
 import { starts } from './starts.js';
-import { logo, orIco } from './brand.js';
+import { logo, orIco, tile } from './brand.js';
 import { h, ico, today, addDays, addMonths, diffDays, dow, weekStart, monthEnd, ym, stamp, longDate, shortDate, relDate, inDays, monthName, DAY1, toMin, toTime, eur, num, readNum, plural, cap, by, plain, esc, uid } from './util.js';
 import { ENT, AREAS, LEVELS, PSTATUS, AUTO, EVTYPE } from './schema.js';
 import * as CP from './copy.js';
@@ -250,7 +250,7 @@ V.agenda = () => {
     <section class="agd"><header><h2>${cap(d === ref ? 'Hoy' : longDate(d))}</h2>${dayChip(d)}<small>${nxt ? `${nxt.time} ${nxt.title}` : T.length ? plural(T.length, 'cosa', 'cosas') : ''}</small></header>
       ${free.length > 0 && h`<div class="slots">${free.map(x => slot(x))}</div>`}${timed.length > 0 && h`<div class="slots">${timed.map((x, i) => h`${i === nowAt && line}${gp.filter(q => q[0] === i).map(q => gapRow(q[1], q[2]))}${slot(x, isPast(x))}`)}${nowAt === -1 && line}${gp.filter(q => q[0] === timed.length).map(q => gapRow(q[1], q[2]))}</div>`}${!T.length && h`<button class="slot add" data-a="add" data-x="event|${JSON.stringify({ date: d })}"><span class="sico">${ico('plus')}</span><span class="rt"><b>Día libre</b></span></button>`}</section>
     ${next.length > 0 && sec('Después', h`<div class="nexts">${next.map(([x, l]) => h`<div class="nday"><button data-a="agd" data-x="${x}" aria-label="${longDate(x)}"><b>${+x.slice(8)}</b><small>${longDate(x).slice(0, 3)}</small></button><div class="slots">${l.map(i => slot(i))}</div></div>`)}</div>`)}
-    <div class="btns">${!G.conf().on && S.sync.mode !== 'local' && btn('Conectar Google', 'gcon', '', 'soft', 'cal')}${btn('Exportar', 'icsout', '', 'soft', 'up')}</div>`;
+    <div class="btns">${!G.conf().on && S.sync.mode !== 'local' && btn('Conectar Google', 'gcon', '', 'soft', tile('gcal', 'xs'))}${btn('Exportar', 'icsout', '', 'soft', 'up')}</div>`;
 };
 act.agd = d => { ag.d = d; rerender(); }; act.agm = () => { ag.month = !ag.month; rerender(); };
 act.agn = n => { const d = ag.d || today(); ag.d = ag.month ? addMonths(d, +n) : addDays(d, 7 * n); rerender(); };

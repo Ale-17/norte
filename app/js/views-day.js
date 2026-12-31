@@ -96,7 +96,7 @@ const quick = (s, D) => h`<nav class="qk n${quickOf(s).length}" aria-label="Apun
 /* ---------- Correo ---------- */
 function mail(D, ref) {
   const c = M.conf(), off = (S.get('meta', 'notices')?.list || []).some(x => x.id === 'mail-invite' && x.until >= ref);
-  if (!c.on) return S.sync.mode === 'local' || off || G.conf().on ? '' : sec('Correo', h`<div class="rows"><div class="task" style="margin-left:0">${row({ col: 1, a: 'mcon', icon: 'mail', title: S.own ? 'Conectar Gmail y Calendar' : 'Conectar Gmail' })}${ibtn('x', 'snoozeask', 'mail-invite', 'Ocultar')}</div></div>`);
+  if (!c.on) return S.sync.mode === 'local' || off || G.conf().on ? '' : sec('Correo', h`<div class="rows"><div class="task" style="margin-left:0">${row({ pre: tile('gmail', 'sm'), a: 'mcon', title: S.own ? 'Conectar Gmail y Calendar' : 'Conectar Gmail' })}${ibtn('x', 'snoozeask', 'mail-invite', 'Ocultar')}</div></div>`);
   const A = M.attention().filter(m => L.inLens(lens())(m)), w = M.warning(); if (!A.length && !w) return '';
   return sec('Correo', h`${gbar(w, M.state.code)}${A.length > 0 && h`<div class="rows">${A.slice(0, 3).map(m => row({ a: 'mailopen', x: m.id, icon: 'mail', title: m.subject, sub: `${m.name} · ${M.KINDS[m.kind]}` }))}</div>`}`, more(A.length > 3 ? `Ver ${A.length}` : 'Ver correo', 'go', 'correo'));
 }

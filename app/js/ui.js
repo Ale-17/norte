@@ -6,6 +6,7 @@ import * as S from './store.js';
 import { land } from './land.js';
 import { exNames } from './logic.js';
 import { live } from './cover.js';
+import { siteOf, tile } from './brand.js';
 
 /** Categorías de gasto: las de siempre y las que añada el usuario. */
 export const allCats = () => [...CATS, ...(S.settings().myCats || []).filter(c => !CATS.includes(c))];
@@ -233,11 +234,11 @@ export const clearCharts = () => { for (const k of charts.keys()) if (!document.
 
 /* ---------- Bloques comunes ---------- */
 export const empty = (t, p, b) => h`<div class="empty"><h3>${t}</h3><p>${p}</p>${b}</div>`;
-export const btn = (label, a, x = '', c = '', i) => h`<button class="btn ${c}" data-a="${a}" data-x="${x}">${i && ico(i)}${label}</button>`;
+export const btn = (label, a, x = '', c = '', i) => h`<button class="btn ${c}" data-a="${a}" data-x="${x}">${i && (typeof i === 'string' ? ico(i) : i)}${label}</button>`;
 export const dot = a => h`<i class="dot a-${a || 'sin'}"></i>`;
 /** Etiqueta de naturaleza del dato: real, estimado, objetivo o proyección. */
 export const tag = k => h`<span class="tag k-${k}">${{ real: 'Real', est: 'Estimado', obj: 'Objetivo', pro: 'Proyección' }[k]}</span>`;
-export const link = (u, t, c = 'ext') => safeUrl(u) && h`<a class="${c}" href="${safeUrl(u)}" target="_blank" rel="noopener noreferrer">${ico('link')}${t || new URL(safeUrl(u)).hostname.replace(/^www\./, '')}</a>`;
+export const link = (u, t, c = 'ext') => safeUrl(u) && h`<a class="${c}" href="${safeUrl(u)}" target="_blank" rel="noopener noreferrer">${siteOf(u) ? tile(siteOf(u), 'xs') : ico('link')}${t || new URL(safeUrl(u)).hostname.replace(/^www\./, '')}</a>`;
 const ICOF = { cake: 'personas', edit: 'ias', cloud: 'agenda', drop: 'viaje', bolt: 'comida', pin: 'casa', shield: 'zona', bank: 'gastos', swap: 'ias', down: 'gastos', heart: 'dia', sun: 'dia', moon: 'whoop', box: 'pedidos', lock: 'proyectos', folder: 'proyectos', cal: 'agenda', plane: 'viaje', target: 'metas', gym: 'entrenos', run: 'entrenos', food: 'comida', money: 'gastos', loop: 'subs', work: 'carrera', gift: 'personas', mail: 'correo', star: 'planes', home: 'casa', bell: 'avisos', spark: 'ias' };
 /** Icono con el color de su sección, para listas que mezclan varias. */
 /** Medidas de 0 a 100 en pequeño: nombre, barra y número. */

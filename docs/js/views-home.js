@@ -1,5 +1,5 @@
 // Vivienda: radar de oportunidades, ficha con histórico y comparables, alertas pegadas y calculadora.
-import { logo } from './brand.js';
+import { logo, tile } from './brand.js';
 import { h, ico, today, diffDays, relDate, shortDate, eur, num, readNum, plural, cap, by } from './util.js';
 import { HSTATUS, LEGAL, HUSE } from './schema.js';
 import * as S from './store.js';
@@ -99,7 +99,7 @@ V.casa = id => {
   const li = (ok, t) => h`<li class="${ok}">${ico({ ok: 'check', miss: 'search', no: 'x' }[ok])}<span>${t}</span></li>`, todo = [...r.no.map(t => li('no', t)), ...risk.map(k => li('miss', `El anuncio dice: ${H.RISK[k][0].toLowerCase()}`)), ...r.miss.filter(t => !/que las parecidas|En la media/.test(t)).map(t => li('miss', t))];
   return h`${fhero('Vivienda', ibtn('edit', 'edit', 'home|' + id, 'Editar'), h`<h2 class="htitle">${x.title}</h2><div class="huge">${x.price ? eur(x.price, false) : '—'}</div>${(x.zone || x.city) && h`<p class="under hpin">${ico('pin')}${joinS([x.zone, x.city])}</p>`}`, 'casa', street(x, true), sky(x))}
     ${specs(x)}
-    <div class="btns lead-btns par2">${x.url ? link(x.url, 'Ver anuncio', 'btn hot') : btn('Comprobar', 'hseen', id, 'hot', 'loop')}<a class="btn soft" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(place)}" target="_blank" rel="noopener noreferrer">${ico('pin')}Mapa</a></div>
+    <div class="btns lead-btns par2">${x.url ? link(x.url, 'Ver anuncio', 'btn hot') : btn('Comprobar', 'hseen', id, 'hot', 'loop')}<a class="btn soft" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(place)}" target="_blank" rel="noopener noreferrer">${tile('googlemaps', 'xs')}Mapa</a></div>
     ${sec(KIND[r.k][0], h`<div class="hfg">${F.map(f => h`<button data-a="${FIX[f.k]}" data-x="${id}" class="${mark(f.ok)}"><i>${ico(f.icon)}<u>${ico(f.ok ? 'check' : f.ok === false ? 'x' : 'search')}</u></i><b>${f.v}</b><small>${f.n}</small></button>`)}</div>`, h`<b>${score(F)} de ${F.length}</b>`)}
     ${todo.length > 0 && sec(r.no.length ? 'Por qué no encaja' : 'Falta por saber', h`<ul class="hwhy">${todo}</ul>`)}
     ${sec('En qué punto está', h`${steps({ ...HSTATUS, ofertada: 'Oferta' }, ['descartada'], x.status || 'vista', 'hstep', id)}<div class="btns par2">${btn('Agendar visita', 'hvisit', id, 'hot', 'cal')}${btn('Espero respuesta', 'waitnew', x.title, 'soft', 'timer')}</div>${x.offer ? h`<p class="mute" style="margin-top:12px">Mi oferta: ${eur(x.offer, false)}</p>` : ''}`)}

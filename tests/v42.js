@@ -131,4 +131,8 @@ export async function run5(eq) {
   eq('ver y leer: los títulos para empezar no se repiten y su portada es de un sitio permitido', [new Set(PK.map(x => x.kind + x.title)).size === PK.length, PK.every(x => !x.img || picOk(x.img)), PK.every(x => x.year && (x.kind === 'peli' ? x.min && x.wiki : x.src))], [true, true, true]);
   const nav = document.querySelector('#nav') || document.body.appendChild(Object.assign(document.createElement('nav'), { id: 'nav' })); const CH = await import('../app/js/chrome.js'); nav.replaceChildren(); CH.dock([['hoy', 'Hoy', 'sun'], ['ocio', 'Ocio', 'tv']], 'ocio'); const on = () => [...document.querySelectorAll('#nav [aria-current=page]')].map(a => a.dataset.k); const uno = on(); CH.dock([['hoy', 'Hoy', 'sun'], ['ocio', 'Ocio', 'tv']], 'hoy');
   eq('barra: una sola pestaña encendida y sin volver a pintarla', [uno, on(), document.querySelectorAll('#nav .dk').length], [['ocio'], ['hoy'], 1]);
+  const BR = await import('../app/js/brand.js');
+  eq('logotipos: el enlace dice de quién es', ['https://www.google.com/maps/search/?api=1', 'https://mail.google.com/x', 'https://www.idealista.com/inmueble/1', 'https://www.booking.com/h', 'https://ejemplo.test/a', 'nada'].map(BR.siteOf), ['googlemaps', 'gmail', 'idealista', 'booking', '', '']);
+  eq('logotipos: marcas de aquí', ['Recibo Iberdrola', 'H&M', 'Pull&Bear', 'Supermercado Dia', 'Basic-Fit', 'Levi\'s', 'Seguro Mapfre'].map(BR.brand), ['iberdrola', 'hm', 'pullbear', 'dia', 'basicfit', 'levis', 'mapfre']);
+  eq('logotipos: una palabra corriente no es una marca', ['Regalo del día', 'Zumo de mango', 'Vuelo a Zurich', 'Ruta polar', 'Un seat de cine', 'Pago con visa oro', 'Vuelta al mundo'].map(BR.brand), Array(7).fill(''));
 }
