@@ -5,7 +5,7 @@
 // Un día pasado sin confirmar lleva la nota estimada con los registros; si faltan las comidas, se queda sin nota.
 import { addDays, sum, num, plural, plain, cap } from './util.js';
 import * as F from './food.js';
-import { meal as plate } from './plate.js';
+import { meal as plate, foods } from './plate.js';
 import { body, burn, protRef, DAYF } from './balance.js';
 import { effort, join, line, reasons } from './effort.js';
 
@@ -36,7 +36,7 @@ function fuel(db, st, d) {
 }
 /** `ref`: lo que pide el día. `full`: el día ya está comido; antes no se juzga lo que aún puede llegar. */
 function eaten(meals, d, ref, full) {
-  const T = F.day(meals, d), main = T.list.filter(m => m.type !== 'snack'), J = T.list.map(m => plate(m)).filter(Boolean), K = sum(J, x => x.kcal), junk = sum(J, x => x.junk), green = sum(J, x => x.grams), n = new Set(main.map(m => m.type)).size, meals3 = Math.max(n, Math.min(3, main.length)), good = K ? fix(sum(J, x => x.v * x.kcal) / K) : J.length ? 100 : null, rich = main.length > 1 || T.n > 2, known = full && rich && !T.partial && T.kcal > 0, booze = T.list.some(m => m.tags?.includes('alcohol') || m.items?.some(x => x.tags?.includes('alcohol')));
+  const T = F.day(meals, d), main = T.list.filter(m => m.type !== 'snack'), J = T.list.map(m => plate(m)).filter(Boolean), K = sum(J, x => x.kcal), junk = sum(J, x => x.junk), green = sum(J, x => x.grams), n = new Set(main.map(m => m.type)).size, meals3 = Math.max(n, Math.min(3, main.length)), good = K ? fix(sum(J, x => x.v * x.kcal) / K) : J.length ? 100 : null, rich = main.length > 1 || T.n > 2, known = full && rich && !T.partial && T.kcal > 0, booze = T.list.some(m => m.tags?.includes('alcohol') || foods(m).some(x => x.tags.includes('alcohol')));
   // Proteína del día frente a la referencia y en cuántas tomas llega: de poco sirve toda de golpe.
   const P = T.list.filter(m => m.prot >= 20).length, p = known && ref.prot > 0 && T.prot != null ? fix(line(T.prot / ref.prot, PROT) * .8 + [0, 25, 60, 90, 100][Math.min(4, P)] * .2) : null;
   // Energía: comer mucho menos de lo que gasta el cuerpo parado nunca sube la nota, y quedarse corto resta antes que pasarse.
@@ -46,7 +46,7 @@ function eaten(meals, d, ref, full) {
   const why = [], add = (ok, text) => why.push({ ok, text });
   if (T.n) {
     if (good != null) add(good >= 82 ? 1 : good < 65 ? -1 : 0, good >= 90 ? 'Comida muy sana' : good >= 82 ? 'Comida sana' : good >= 65 ? 'Comida normal' : good >= 38 ? 'Comida poco sana' : 'Comida nada sana'); if (bad.length) add(-1, cap(bad.slice(0, 3).join(', ')));
-    if (J.length) add(green >= 400 ? 1 : green >= 250 ? 0 : -1, green >= 30 ? `${num(Math.round(green / 10) * 10, 0)} g de verdura y fruta` : 'Sin verdura ni fruta');
+    if (J.length) add(green >= 400 ? 1 : green >= 250 || !full ? 0 : -1, green >= 30 ? `${num(Math.round(green / 10) * 10, 0)} g de verdura y fruta` : 'Sin verdura ni fruta');
     if (p != null) add(T.prot >= ref.prot * .97 ? 1 : T.prot >= ref.prot * .85 ? 0 : -1, `${num(T.prot, 0)} de ${num(ref.prot, 0)} g de proteína`); else if (full && !T.list.some(m => m.tags?.includes('proteina'))) add(-1, 'Sin proteína');
     if (low) add(-1, 'Muy poca comida'); else if (e != null && e < 90) add(e < 70 ? -1 : 0, gap < 0 ? `Faltan ${num(-gap, 0)} kcal` : `${num(gap, 0)} kcal de más`);
     if (full && meals3 < 3) add(meals3 === 2 ? 0 : -1, meals3 === 1 ? 'Solo una comida principal' : meals3 ? 'Dos comidas principales' : 'Solo picoteo');

@@ -33,7 +33,7 @@ pollo al ajillo,pollo al chilindron,pollo en pepitoria,pollo guisado,pollo en sa
 pollo agridulce,cerdo agridulce|190|13|20|6.5|280|ps
 pollo al limon|205|15|16|9|250|p
 macarrones a la bolonesa,macarrones bolonesa,pasta bolonesa,pasta a la bolonesa,macarrones con carne,macarrones con tomate y carne|150|8|18|5|320|p
-macarrones con chorizo|185|7|22|7.7|300|x
+macarrones con chorizo|185|7|22|7.7|300|
 macarrones con queso,mac and cheese|190|8|21|8|300|
 macarrones gratinados|175|8|19|7.5|320|
 pasta al pesto,espaguetis al pesto,macarrones al pesto|230|7|27|10.5|280|
