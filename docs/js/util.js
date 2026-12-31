@@ -45,7 +45,7 @@ export const MONTHS = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'j
 export const longDate = s => { const [, m, d] = s.split('-').map(Number); return `${DAYS[dow(s)]} ${d} de ${MONTHS[m - 1]}`; };
 export const shortDate = (s, ref = today()) => {
   const [y, m, d] = s.split('-').map(Number), o = `${d} ${MONTHS[m - 1].slice(0, 3)}`;
-  return y === +ref.slice(0, 4) ? o : `${o} ${y}`;
+  return y === +ref.slice(0, 4) || Math.abs(diffDays(ref, s)) < 184 ? o : `${o} ${y}`;   // a menos de medio año no hay duda de cuál es
 };
 export const monthName = s => { const [y, m] = s.split('-').map(Number); return `${MONTHS[m - 1]} ${y}`; };
 export function relDate(s, ref = today()) {

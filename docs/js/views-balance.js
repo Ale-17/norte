@@ -64,7 +64,7 @@ function mosaic(D, X, A, T, d) {
   if (w.length) { const min = sum(w, x => x.min), km = sum(w, x => x.km); box('entrenos', 'gym', w.length > 1 ? `${w.length} entrenos` : 'Entreno', km > 0 ? h`${num(km)}<em> km</em>` : min ? h`${min}<em> min</em>` : 'Hecho', w.map(x => x.title).join(', '), 'go', 'entreno-' + w[0].id); } else if (X.t.isRest) box('entrenos', 'moon', 'Entreno', 'Descanso', '', 'diaset', d + '|t');
   if (y.sleep > 0) box('whoop', 'moon', 'Sueño', hm(y.sleep), y.recovery != null && `Recuperación ${num(y.recovery, 0)}\u00a0%`, 'diabody', d);
   if (G.length) box('gastos', 'money', plural(G.length, 'gasto', 'gastos'), eur(sum(G, x => x.amount)), '', 'gomes', '', h`<div class="lgs">${G.slice(0, 4).map(t => logo(t.title || t.cat, 'sm', t.cat))}</div>`);
-  if (K.length) box('tareas', 'check', K.length > 1 ? 'Tareas hechas' : 'Tarea hecha', K.length, K.slice(0, 2).map(t => t.title).join(', '), 'go', 'tareas');
+  if (K.length) box('tareas', 'check', 'Tareas', h`${K.length}<em> ${K.length > 1 ? 'hechas' : 'hecha'}</em>`, K.slice(0, 2).map(t => t.title).join(', '), 'go', 'tareas');
   if (E.length) box('agenda', 'cal', 'Agenda', E.length > 1 ? E.length : E[0].time || 'Todo el día', E.slice(0, 2).map(e => e.title).join(', '), 'go', 'agenda');
   if (y.mood || y.energy) box('dia', 'heart', 'Estado', y.mood ? MOOD[y.mood - 1] : `Energía ${ENER[y.energy - 1].toLowerCase()}`, y.mood && y.energy && `Energía ${ENER[y.energy - 1].toLowerCase()}`, 'diabody', d, y.mood && h`<i class="fc">${face(y.mood)}</i>`);
   const N = C.filter(c => !c.wide).length; return C.length > 0 && h`<div class="dmo">${C.map((c, i) => c.el(i === C.length - 1 && N % 2 === 1))}</div>`;

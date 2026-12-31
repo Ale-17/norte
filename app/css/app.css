@@ -1183,3 +1183,5 @@ details.fhand{display:block;margin-top:10px}.fhand summary{display:flex;align-it
 .gvl>span{gap:4px}.gvl input:not(#x){min-height:0;text-align:right}.vft small{white-space:nowrap;letter-spacing:-.02em}
 @media(max-width:380px){.vft{gap:6px}.vft b{font-size:17px}.vft small{font-size:12.5px}.gfc{flex-wrap:wrap;padding:14px}.gfc em{margin-left:57px;margin-top:-4px}.hnx{gap:11px}.gvl input:not(#x){font-size:54px}}
 .gfc b{white-space:nowrap}@media(max-width:380px){.gfc>span:nth-child(2){flex:1 0 calc(100% - 64px)}}
+.gfc b{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px}.gfc em:not(#x){margin:0;padding:4px 10px;letter-spacing:0;font-family:inherit}
+.papers.wrap:has(>:last-child:nth-child(odd))>.new{justify-content:center}.papers.wrap:has(>:last-child:nth-child(odd))>.new b{flex:none}

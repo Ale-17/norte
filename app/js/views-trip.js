@@ -13,7 +13,7 @@ import { V, rerender, list } from './views-main.js';
 import { land } from './land.js';
 import { cover, stage } from './cover.js';
 
-const J = JSON.stringify, joinS = a => a.filter(Boolean).join(' · '), KI = { transporte: ['Transporte', 'plane'], alojamiento: ['Alojamiento', 'moon'], comida: ['Comida', 'food'], actividad: ['Actividad', 'star'], evento: ['Evento', 'cal'] }, home = () => Intl.DateTimeFormat().resolvedOptions().timeZone, range = t => t.from ? shortDate(t.from) + (t.to && t.to !== t.from ? ` a ${shortDate(t.to)}` : '') : 'Sin fechas';
+const J = JSON.stringify, joinS = a => a.filter(Boolean).join(' · '), KI = { transporte: ['Transporte', 'plane'], alojamiento: ['Alojamiento', 'moon'], comida: ['Comida', 'food'], actividad: ['Actividad', 'star'], evento: ['Evento', 'cal'] }, home = () => Intl.DateTimeFormat().resolvedOptions().timeZone, range = t => { if (!t.from) return 'Sin fechas'; const a = shortDate(t.from), z = t.to && t.to !== t.from ? shortDate(t.to) : ''; return !z ? a : a.split(' ').slice(1).join() === z.split(' ').slice(1).join() ? `${a.split(' ')[0]} a ${z}` : t.from.slice(0, 4) === t.to.slice(0, 4) ? `${a.replace(/ \d{4}$/, '')} a ${z}` : `${a} a ${z}`; };
 const when = (t, ref) => !t.from ? 'Sin fecha' : t.from > ref ? plural(diffDays(ref, t.from), 'día', 'días') : P.last(t) >= ref ? `Día ${diffDays(t.from, ref) + 1}` : 'Terminado';
 V.viajes = () => {
   const ref = today(), T = S.all('trips'), up = T.filter(t => !t.from || P.last(t) >= ref).sort(by(t => t.from || '9')), old = T.filter(t => !up.includes(t)).sort(by(t => t.from, -1)), n = up.find(t => t.from);

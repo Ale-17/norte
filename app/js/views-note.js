@@ -4,7 +4,7 @@ import { WKIND } from './schema.js';
 import * as S from './store.js';
 import * as N from './notebook.js';
 import { act, $, $$, sheet, closeSheet, toast, btn, ask } from './ui.js';
-import { db, go, head, ibtn, sec, more, lost } from './core.js';
+import { db, go, head, fhero, say, ibtn, sec, more, lost } from './core.js';
 import { V } from './views-main.js';
 
 const joinS = a => a.filter(Boolean).join(' · '), titleOf = n => n.title || N.read(n.text).title || n.text?.split('\n').find(x => x.trim())?.trim().slice(0, 60) || 'Nota nueva';
@@ -15,7 +15,7 @@ const fresh = () => h`<button class="paper new" data-a="notenew">${ico('plus')}<
 export const strip = D => sec('Cuaderno', h`<div class="papers">${fresh()}${order(D.notes).slice(0, 6).map(paper)}</div>`, D.notes.length > 2 && more('Todas', 'go', 'cuaderno'));
 let find = '';
 V.cuaderno = () => {
-  const L = order(db().notes); return h`${head('Cuaderno', ibtn('plus', 'notenew', '', 'Nueva nota'))}${L.length > 3 && h`<input id="nq" type="search" value="${find}" placeholder="Buscar" aria-label="Buscar en el cuaderno" autocomplete="off">`}<div class="papers wrap" id="nl">${list(L)}</div>`;
+  const L = order(db().notes); return h`${fhero('Cuaderno', ibtn('plus', 'notenew', '', 'Nueva nota'), say(L.length ? plural(L.length, 'nota', 'notas') : 'Tu primera nota'), 'entrenos')}${L.length > 3 && h`<input id="nq" type="search" value="${find}" placeholder="Buscar" aria-label="Buscar en el cuaderno" autocomplete="off">`}<div class="papers wrap" id="nl">${list(L)}</div>`;
 };
 const list = L => { const q = plain(find), R = q ? L.filter(n => plain(`${n.title || ''} ${n.text}`).includes(q)) : L; return h`${!q && fresh()}${R.map(paper)}${q && !R.length && h`<p class="lead">Sin resultados.</p>`}`; };
 act.notenew = t => { const n = S.put('notes', null, { title: '', text: typeof t === 'string' ? t : '', fav: false }); go('nota-' + n.id); if (!t) setTimeout(() => $('#nt')?.focus(), 350); return n; };

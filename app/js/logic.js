@@ -270,7 +270,7 @@ export function notices(db, ref, st, lens = 'todo') {
     for (const g of db.gifts) {
       if ((db.orders || []).some(o => o.gift === g.id)) continue;
       if (g.status === 'pedido' && g.eta && g.eta < ref) add(`eta-${g.id}`, 'personal', 2, `${g.title} debía llegar ${relDate(g.eta, ref)}`, 'personas');
-      if (g.status === 'idea' && g.date && diffDays(ref, g.date) >= 0 && diffDays(ref, g.date) <= 14) add(`gif-${g.id}`, 'personal', 2, `Regalo${g.who ? ' de ' + g.who : ''} sin comprar, es ${relDate(g.date, ref)}`, 'personas');
+      if (g.status === 'idea' && g.date && diffDays(ref, g.date) >= 0 && diffDays(ref, g.date) <= 14) add(`gif-${g.id}`, 'personal', 2, `Regalo${g.who ? ' de ' + g.who : ''} sin comprar, es ${relDate(g.date, ref).replace(/^(?=\d)/, 'el ')}`, 'personas');
     }
     for (const t of db.trips) if (t.from) {
       const d = diffDays(ref, t.from), pend = (t.docs || []).filter(x => !x.d).length, pack = (t.packing || []).filter(x => !x.d).length;

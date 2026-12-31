@@ -34,3 +34,9 @@ export async function run2(eq) {
   eq('meta: el ritmo da una fecha', g([{ d: '2027-01-01', v: 82 }, { d: '2027-01-31', v: 81 }], { due: '2027-03-31' }), { on: '2027-03-02', week: -1 / 30 * 7, slack: 29 });
   eq('meta: sin datos bastantes o alejándose, sin fecha', [g([{ d: '2027-01-31', v: 81 }]), g([{ d: '2027-01-29', v: 82 }, { d: '2027-01-31', v: 81 }]), g([{ d: '2027-01-01', v: 81 }, { d: '2027-01-31', v: 82 }]), g([{ d: '2027-01-01', v: 82 }, { d: '2027-01-31', v: 80 }])], [null, null, null, null]);
 }
+export async function run3(eq) {
+  const U = await import('../app/js/util.js'), P = await import('../app/js/path.js'), r = '2026-12-31', G = [{ id: 'a', due: '2027-12-31', status: 'activo', level: 'anual' }, { id: 'b', due: '2026-12-31', status: 'activo', level: 'anual' }];
+  eq('fechas: cerca de fin de año no hace falta el año', ['2027-01-15', '2027-12-31', '2026-01-02', '2026-12-31'].map(d => U.shortDate(d, r)), ['15 ene', '31 dic 2027', '2 ene', '31 dic']);
+  eq('fechas: en enero, diciembre pasado sin año y el de hace dos con él', ['2026-12-20', '2025-12-20'].map(d => U.shortDate(d, '2027-01-03')), ['20 dic', '20 dic 2025']);
+  eq('metas: en diciembre manda el año que viene si ya hay algo', [P.goalYear(G, r), P.goalYear(G, '2026-11-30'), P.goalYear([G[1]], r), P.goalYear([], r)], ['2027', '2026', '2026', '2027']);
+}

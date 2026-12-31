@@ -22,6 +22,8 @@ export function inYear(g, y, ref) {
   if (g.due) return g.due.slice(0, 4) === y || (open && g.due.slice(0, 4) < y && y === now); return open ? y === now : (g.reachedAt || '').slice(0, 4) === y || born(g) === y;
 }
 /** Metas de un año. Cuelga cada una de la mayor a la que contribuye, sin repetirla. */
+/** El año que enseña Metas: en diciembre, el que viene si ya hay algo o si este está vacío. */
+export const goalYear = (G, ref) => { const now = ref.slice(0, 4), nx = String(+now + 1); return ref.slice(5, 7) === '12' && (G.some(g => g.due?.startsWith(nx)) || !yearTree(G, now, ref).length) ? nx : now; };
 export function yearTree(goals, y, ref) {
   const G = goals.filter(g => inYear(g, y, ref)), ids = new Set(G.map(g => g.id)), root = g => !g.parent || !ids.has(g.parent) || g.parent === g.id, seen = new Set(), kids = id => G.filter(g => g.parent === id && !root(g) && !seen.has(g.id) && seen.add(g.id)).flatMap(g => [g, ...kids(g.id)]), rank = { anual: 0, trimestral: 1, mensual: 2, semanal: 3 };
   const R = G.filter(root); R.forEach(g => seen.add(g.id)); const out = R.map(g => ({ g, kids: kids(g.id) })); for (const g of G) if (!seen.has(g.id)) { seen.add(g.id); out.push({ g, kids: kids(g.id) }); }   // un ciclo no hace desaparecer nada
