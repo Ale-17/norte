@@ -91,11 +91,13 @@ function trained(db, rec, d) {
 const LONG = [[.6, 0], [.7, 18], [.8, 42], [.85, 56], [.9, 72], [.95, 88], [1, 100]], EFF = [[70, 0], [80, 35], [85, 60], [90, 85], [94, 100]], SAME = [[40, 0], [60, 30], [70, 52], [80, 76], [90, 95], [95, 100]];
 /** Horas frente a lo que pide el cuerpo. Por debajo de siete ya es dormir poco para quien entrena, pida lo que pida. */
 const hours = (h, need) => fix(Math.min(line(h / need, LONG), h < 6 ? 30 : h < 7 ? 65 : 100));
+/** Las horas que toca dormir: lo que el cuerpo pide de base y por el esfuerzo del día. La deuda de otras noches tiene su sitio y aquí no cuenta: ya restó entonces. */
+export const target = y => y?.nBase > 0 ? Math.min(9, Math.max(7, y.nBase + Math.max(0, y.nLoad || 0))) : y?.need > 0 ? Math.min(8.5, Math.max(7, y.need)) : null;
 function slept(day, rec) {
-  const m = rec?.f || {}, w = day?.sleep > 0 && day.need > 0, v = { s1: m.s1 ?? (w ? hours(day.sleep, day.need) : null), s2: m.s2 ?? (day?.eff != null ? fix(line(day.eff, EFF)) : null), s3: m.s3 ?? (day?.cons != null ? fix(line(day.cons, SAME)) : null), s4: m.s4 ?? (day?.energy > 0 ? (day.energy - 1) * 25 : null) };
-  return { v, live: m.s1 == null && w || m.s2 == null && day?.eff != null || m.s3 == null && day?.cons != null, text: { s1: day?.sleep > 0 ? `${num(day.sleep)} h${day.need > 0 ? ` de ${num(day.need)} h` : ''}` : '', s2: day?.eff != null ? `${num(day.eff, 0)} %` : '', s3: day?.cons != null ? `${num(day.cons, 0)} %` : '' } };
+  const m = rec?.f || {}, goal = target(day), w = day?.sleep > 0 && goal > 0, v = { s1: m.s1 ?? (w ? hours(day.sleep, goal) : null), s2: m.s2 ?? (day?.eff != null ? fix(line(day.eff, EFF)) : null), s3: m.s3 ?? (day?.cons != null ? fix(line(day.cons, SAME)) : null), s4: m.s4 ?? (day?.energy > 0 ? (day.energy - 1) * 25 : null) };
+  return { v, live: m.s1 == null && w || m.s2 == null && day?.eff != null || m.s3 == null && day?.cons != null, text: { s1: day?.sleep > 0 ? `${num(day.sleep)} h${goal ? ` de ${num(goal)} h` : ''}` : '', s2: day?.eff != null ? `${num(day.eff, 0)} %` : '', s3: day?.cons != null ? `${num(day.cons, 0)} %` : '' } };
 }
-const rested = (y, v) => [...(y?.sleep > 0 ? [{ ok: v.s1 == null ? 0 : v.s1 >= 90 ? 1 : v.s1 < 75 ? -1 : 0, text: `${num(y.sleep)} h${y.need > 0 ? ` de ${num(y.need)} h` : ''}` }] : []), ...(v.s2 != null ? [{ ok: v.s2 >= 85 ? 1 : v.s2 < 70 ? -1 : 0, text: v.s2 >= 85 ? 'Buena calidad' : v.s2 < 70 ? 'Mala calidad' : 'Calidad normal' }] : []), ...(v.s3 != null && v.s3 < 65 ? [{ ok: -1, text: 'Horario irregular' }] : [])];
+const rested = (y, v) => [...(y?.sleep > 0 ? [{ ok: v.s1 == null ? 0 : v.s1 >= 90 ? 1 : v.s1 < 75 ? -1 : 0, text: `${num(y.sleep)} h${target(y) ? ` de ${num(target(y))} h` : ''}` }] : []), ...(v.s2 != null ? [{ ok: v.s2 >= 85 ? 1 : v.s2 < 70 ? -1 : 0, text: v.s2 >= 85 ? 'Buena calidad' : v.s2 < 70 ? 'Mala calidad' : 'Calidad normal' }] : []), ...(v.s3 != null && v.s3 < 52 ? [{ ok: -1, text: 'Horario irregular' }] : [])];
 /** Dónde se han quedado los puntos: cada factor con lo que habría sumado hecho del todo. De más a menos. */
 const LOST = { c4: 'Caprichos', c3: 'Energía', s1: 'Horas de sueño', s2: 'Calidad del sueño', s3: 'Horario de sueño' };
 function gains(c, t, s, wt) {

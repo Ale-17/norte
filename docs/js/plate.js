@@ -7,16 +7,22 @@ const CAP = [
   [/\b(patatas? (fritas?|bravas?|chips?|deluxe)|chips|churros?|porras?|gofres?|crepes?|tortitas? con|helados?|brownies?|tartas?|galletas?|chocolatinas?)\b/, 26], [/\b(frit[oa]s?|rebozad[oa]s?|empanad[oa]s?|tempura|crujientes?|carbonara|alfredo|lasana|canelones|burritos?|quesadillas?|tacos?|macarrones con queso|gratinad[oa]s?)\b/, 48],
   [/\b(jamon (serrano|iberico|curado)|cecina|lomo embuchado|fabada|cocido|callos|chocolate negro|ensalada (cesar|rusa|de pasta))\b/, 74]
 ], FLOOR = /\b(poke|sushi|sashimi|nigiris?|makis?|arroz con (pollo|verduras|atun|marisco)|paella|cuscus|fajitas?)\b/, SAUCE = /^(salsa|mayonesa|alioli|ketchup|barbacoa|nata|crema agria)\b/, OKSAUCE = /tomate|pico de gallo|yogur|tzatziki|soja|verde|guacamole/, HOME = /\b(caser[oa]s?|vegetal|vegan[oa]s?|fit|proteic[oa]s?|integral|de avena|de lentejas|a la plancha|al horno)\b/;
+/** Alimentos normales que las señales juzgan mal: grasos o envasados, pero ni ultraprocesados ni un capricho. */
+const FAIR = [
+  [/^(salsa (de )?)?pesto\b/, 70], [/^(tzatziki|encurtidos?|pepinillos?|mostaza|gildas?|bebida de (almendras?|avena|soja|coco)|leche de coco)\b/, 76], [/^yogur griego( natural)?$/, 84], [/^(vinagreta|mojo)\b/, 66],
+  [/^(queso (?!vegano|frito|cheddar|fundido|en lonchas)|rulo de cabra|brie|camembert|emmental|gruyere|gouda|feta|burrata|mozzarella|provolone|parmesano|roquefort|gorgonzola|cabrales|quesitos?$)/, 68], [/^(quiche|mantequilla|pan de hamburguesa|coliflor gratinada|lasana de verduras|canelones de espinacas)\b/, 58], [/a la napolitana$/, 62]
+], fair = n => FAIR.find(([r]) => r.test(n))?.[1];
 const cap = (name, tags) => {
   const n = plain(name); if (/huevos? fritos?/.test(n)) return 74; if (/tomate frito|cebolla frita/.test(n)) return 62; if (SAUCE.test(n)) return OKSAUCE.test(n) ? 55 : 15;
   const c = CAP.find(([r]) => r.test(n))?.[1]; return c == null ? 100 : tags.includes('integral') ? Math.max(c, 72) : HOME.test(n) && !/chorizo|salchich|patatas? frit/.test(n) ? Math.max(c, 58) : c;
 };
 /** Un alimento. Las señales dan el punto de partida, los macros lo afinan y la forma de hacerlo pone el techo. */
 export function health(it) {
-  const T = it.tags || [], h = t => T.includes(t), k = it.kcal || 0, prot = k ? Math.min(1, 4 * (it.p || 0) / k) : 0, fat = k ? Math.min(1, 9 * (it.f || 0) / k) : 0; let v;
+  const T = it.tags || [], h = t => T.includes(t), k = it.kcal || 0, own = fair(plain(it.n || '')), prot = k ? Math.min(1, 4 * (it.p || 0) / k) : 0, fat = k ? Math.min(1, 9 * (it.f || 0) / k) : 0; let v;
   if (h('verdura')) v = 100; else if (h('integral')) v = 92; else if (h('grasa')) v = 90;
   else if (h('proteina')) v = prot >= .45 ? 96 : prot >= .32 ? 88 : prot >= .24 ? 74 : prot >= .17 ? 60 : 55;
   else v = fat > .5 ? 50 : 66;
+  if (own != null && !h('azucar') && !h('alcohol')) return h('verdura') ? Math.max(own, v) : Math.max(own, h('ultra') ? 0 : Math.min(v, 88));
   if (h('ultra')) v = Math.min(v, h('proteina') && prot > .45 ? 55 : 24); if (h('azucar')) v = Math.min(v, h('integral') ? 50 : h('ultra') ? 12 : 30); if (h('alcohol')) v = Math.min(v, 15);
   if (FLOOR.test(plain(it.n || '')) && !h('ultra')) v = Math.max(v, 74); return Math.min(v, cap(it.n || '', T));
 }

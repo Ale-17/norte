@@ -124,4 +124,9 @@ export async function run5(eq) {
   const LL = [{ kind: 'serie', state: 'ahora', title: 'b', air: { d: addDays(R, 5) }, log: [{ d: R, n: 3 }] }, { kind: 'serie', state: 'quiero', title: 'a', air: { d: addDays(R, 1) } }, { kind: 'serie', state: 'dejado', title: 'c', air: { d: R } }, { kind: 'serie', state: 'ahora', title: 'd', air: { d: addDays(R, -2) } }, { kind: 'libro', state: 'hecho', doneAt: R, rate: 4, title: 'e', log: [{ d: R, n: 120 }] }], TL = MM.tally(LL, R.slice(0, 4));
   eq('ver y leer: próximos capítulos por fecha y sin los dejados', MM.coming(LL, R).map(x => x.title), ['a', 'b']);
   eq('ver y leer: el año suma capítulos, páginas y nota', [TL.eps, TL.pages, TL.rate, TL.done.length], [3, 120, 4, 1]);
+  const PL = await import('../app/js/plate.js'), dish = (n, kcal, p, f, tags) => ({ type: 'comida', items: [{ n, g: 30, kcal, p, f, tags }] });
+  eq('comida: el pesto y el queso de cabra no son un capricho, también en lo ya guardado', [dish('Salsa pesto', 128, 1.5, 12.7, ['ultra']), dish('Queso de cabra', 79, 5.6, 6.3, []), dish('Mozzarella', 130, 10, 9, ['proteina']), dish('Mayonesa', 200, 0, 22, ['ultra']), dish('Queso cheddar', 120, 7, 10, ['ultra'])].map(m => PL.meal(m).bad.length), [0, 0, 0, 1, 1]);
+  eq('sueño: la deuda no sube las horas que tocan', [{ nBase: 7.8, nLoad: .4, nDebt: 1.3, need: 9.5 }, { nBase: 8.6, nLoad: 1.2, need: 10.4 }, { nBase: 6.9, nLoad: 0, need: 7 }, { need: 9.5 }, { need: 8 }, {}].map(y => { const t = QS.target(y); return t && +t.toFixed(2); }), [8.2, 9, 7, 8.5, 8, null]);
+  const PK = (await import('../app/js/picks.js')).PICKS, { picOk } = await import('../app/js/poster.js');
+  eq('ver y leer: los títulos para empezar no se repiten y su portada es de un sitio permitido', [new Set(PK.map(x => x.kind + x.title)).size === PK.length, PK.every(x => !x.img || picOk(x.img)), PK.every(x => x.year && (x.kind === 'peli' ? x.min && x.wiki : x.src))], [true, true, true]);
 }

@@ -358,7 +358,7 @@ anchoas en aceite,anchoa,anchoas|210|28.9|0|9.7|20|p
 almejas,almeja,berberechos|148|25.6|5.1|2|100|p
 palitos de cangrejo,surimi,palito de surimi|95|7.6|15|0.5|80|x
 salmon ahumado,salmon marinado ahumado,lonchas de salmon ahumado|117|18.3|0|4.3|50|p
-queso de cabra,rulo de cabra,queso de rulo|264|18.5|0|21.1|30|
+queso de cabra,rulo de cabra,queso de rulo|264|18.5|0|21.1|30|p
 queso gouda,gouda,queso edam|356|24.9|2.2|27.4|30|p
 queso parmesano,parmesano,grana padano|392|35.8|3.2|25|15|p
 queso de untar,queso crema,queso philadelphia|350|6.2|5.5|34.4|30|x
@@ -384,7 +384,7 @@ gofre,gofres,waffle|291|7.9|32.9|14.1|75|
 crema de cacao y avellanas,nocilla,nutella|539|5.4|62.4|29.7|20|xs
 leche condensada,leche condensada azucarada,chorro de condensada|321|7.9|54.4|8.7|30|s
 bebida de almendras,leche de almendras,bebida de almendra|15|0.4|1.3|1|250|
-salsa pesto,pesto,salsa de pesto|426|5|6.1|42.4|30|x
+salsa pesto,pesto,salsa de pesto|426|5|6.1|42.4|30|
 tonica,tonicas,agua tonica|34|0|8.8|0|200|s
 nachos con queso,nachos,plato de nachos|343|4.3|34.9|21.5|150|x
 varitas de merluza,palitos de pescado,varitas de pescado|277|11|21.7|16.2|100|x

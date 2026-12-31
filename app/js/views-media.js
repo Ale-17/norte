@@ -3,6 +3,7 @@ import { h, Safe, ico, today, addDays, diffDays, plural, num, cap, by, relDate, 
 import * as S from './store.js';
 import * as M from './media.js';
 import * as C from './catalog.js';
+import { PICKS } from './picks.js';
 import { poster, pic as art3, glow } from './poster.js';
 import { brand, tile } from './brand.js';
 import { act, $, $$, sheet, closeSheet, toast, openForm, btn, tag, onHydrate } from './ui.js';
@@ -137,6 +138,20 @@ function fresh(now) {
   return busy ||= (async () => { for (const x of L) try { const c = await C.episodes(x.src, t); if (c && of(x.id)) S.patch('media', x.id, { ...c, chk: t }); } catch { bad = Date.now(); } })().finally(() => { busy = null; });
 }
 
+/* ---------- Para empezar ---------- */
+let pics = {}, asked = false;
+/** Títulos conocidos mientras la lista es corta: con un toque se guardan. */
+const starters = L => K.filter(k => !kf || k === kf).map(k => {
+  if (L.filter(x => x.kind === k).length > 3) return ''; const T = PICKS.map((x, i) => ({ ...x, i, img: x.img || pics[x.wiki] })).filter(x => x.kind === k && !M.twin(L, x)); if (!T.length) return '';
+  if (k === 'peli' && !asked && C.offered() && navigator.onLine !== false) { asked = true; setTimeout(() => C.covers(PICKS.map(x => x.wiki).filter(Boolean)).then(r => { pics = r; if (location.hash === '#ocio') rerender(); }).catch(() => {})); }
+  return sec({ serie: 'Series para empezar', peli: 'Pelis para empezar', libro: 'Libros para empezar' }[k], h`<div class="msf">${T.map(x => h`<button data-a="midea" data-x="${x.i}" aria-label="${x.title}">${poster(x)}</button>`)}</div>`);
+});
+act.midea = i => {
+  const { wiki, ...p } = PICKS[i], x = { ...p, ...(p.img || pics[wiki] ? { img: p.img || pics[wiki] } : {}) };
+  sheet(x.title, h`<div class="mfin mid">${poster(x, 'xl')}<p>${joinS([P[x.kind], x.year, x.by, x.min && `${x.min} min`, x.pages && `${x.pages} páginas`])}</p>${x.where && h`<p class="mwh">${site(x)}${x.where}</p>`}</div><div class="mput">${['ahora', 'quiero', 'hecho'].map(s => h`<button data-a="miput" data-x="${s}">${ico(s === 'ahora' ? 'play' : s === 'quiero' ? 'timer' : 'check')}${M.SAY[x.kind][s]}</button>`)}</div>`, { sec: 'ocio' });
+  act.miput = s => { const d = today(), doc = S.put('media', null, { ...x, state: s, ...(s === 'ahora' ? { from: d, seenAt: d } : {}) }); closeSheet(true); if (s === 'ahora') at = doc.id; rerender(); fresh(true); if (s === 'hecho') { S.patch('media', doc.id, { doneAt: d }); return finish(doc.id, doc); } toast(s === 'ahora' ? 'En marcha' : 'En pendientes', 'Deshacer', () => S.del('media', doc.id)); };
+};
+
 /* ---------- Pantalla ---------- */
 const card = x => { const p = M.progress(x); return h`<article class="mcd k-${x.kind} ${M.upToDate(x) && 'idle'}"><button data-a="mshow" data-x="${x.id}">${poster(x, 'md')}<span><b>${x.title}</b><strong>${M.where(x, today())}</strong><small>${site(x)}<i>${M.left(x) || x.where || x.by}</i></small>${bar(p)}</span></button>${quick(x)}</article>`; };
 const pic = x => h`<button data-a="mshow" data-x="${x.id}" aria-label="${x.title}">${poster(x)}${x.state === 'hecho' && stars(x.rate)}</button>`;
@@ -167,6 +182,7 @@ V.ocio = () => {
     ${soon.length > 0 && sec('Próximos capítulos', h`<div class="mnx">${soon.map(x => h`<button data-a="mshow" data-x="${x.id}"><span class="mda"><b>${+x.air.d.slice(8)}</b><small>${MES[+x.air.d.slice(5, 7) - 1]}</small></span>${poster(x, 'xs')}<span class="mnt2"><b>${x.title}</b><small>${joinS([x.air.s && M.code(x.air), cap(relDate(x.air.d))])}</small></span>${site(x)}</button>`)}</div>`)}
     ${kf ? todo.length > 0 && sec('Pendientes', h`<div class="mgr">${todo.map(pic)}</div>`) : K.map(k => { const T = todo.filter(x => x.kind === k); return T.length > 0 && shelf({ serie: 'Series pendientes', peli: 'Pelis pendientes', libro: 'Libros pendientes' }[k], T); })}
     ${n > 0 && !kf && h`<button class="myr" data-a="myear" data-x="${y}"><b>${y}</b>${K.filter(k => Y[k]).map(k => h`<span>${art3(k)}<strong>${Y[k]}</strong></span>`)}${ico('next')}</button>`}
+    ${starters(A)}
     ${done.length > 0 && sec(kf === 'libro' ? 'Leídos' : kf ? 'Vistas' : 'Terminado', h`<div class="mgr">${done.slice(0, 60).map(pic)}</div>`)}
     ${quit.length > 0 && fold('Dejado', h`<div class="mgr">${quit.map(pic)}</div>`)}`;
 };
@@ -181,5 +197,5 @@ act.myear = y => {
 /** En el inicio: lo que está a medias, con su botón. */
 export function mediaNow(D, ref) {
   const L = M.active(D.media || []).filter(x => (!M.upToDate(x) || x.air?.d === ref) && (x.seenAt || x.from || ref) >= addDays(ref, -45)).slice(0, 5); if (!L.length || lens() === 'trabajo') return '';
-  return h`<div class="mhm ${L.length > 1 && 'rail'}" data-f="ocio">${L.map(card)}</div>`;
+  return h`<div class="mhm ${L.length > 1 && 'rail'}" data-f="ocio">${L.map(x => h`<article class="mnw k-${x.kind}"><div class="mnb" aria-hidden="true">${glow(x)}</div><button data-a="mshow" data-x="${x.id}" aria-label="${x.title}">${poster(x, 'lg')}</button><div><button data-a="mshow" data-x="${x.id}" tabindex="-1"><small>${site(x)}${joinS([M.where(x, ref), x.kind === 'serie' ? '' : P[x.kind]])}</small><h3>${x.title}</h3><p>${M.left(x) || x.where || x.by}</p>${bar(M.progress(x))}</button>${quick(x, true)}</div></article>`)}</div>`;
 }

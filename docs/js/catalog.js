@@ -39,7 +39,8 @@ async function items(q, f) {
   const E = (await get(`${WD}wbgetentities&props=labels|descriptions|claims|sitelinks&languages=es|en&sitefilter=enwiki&ids=${ids.join('|')}`)).entities || {}; return ids.map(i => E[i]).filter(Boolean);
 }
 /** Carteles de cine, por título de su artículo. Solo los verticales. */
-async function posters(L) { const T = L.map(e => e.sitelinks?.enwiki?.title).filter(Boolean); if (!T.length) return {}; const P = (await get(`${WP}query&prop=pageimages&piprop=thumbnail&pithumbsize=330&pilicense=any&titles=${encodeURIComponent(T.join('|'))}`)).query?.pages || []; return Object.fromEntries(P.filter(p => p.thumbnail?.height > p.thumbnail?.width).map(p => [p.title, p.thumbnail.source])); }
+const posters = L => covers(L.map(e => e.sitelinks?.enwiki?.title).filter(Boolean));
+export async function covers(T) { if (!T.length) return {}; const P = (await get(`${WP}query&prop=pageimages&piprop=thumbnail&pithumbsize=330&pilicense=any&titles=${encodeURIComponent(T.join('|'))}`)).query?.pages || []; return Object.fromEntries(P.filter(p => p.thumbnail?.height > p.thumbnail?.width).filter(p => picOk(p.thumbnail.source)).map(p => [p.title, p.thumbnail.source])); }
 /** Los títulos en español que el catálogo de series no conoce se buscan por su ficha. */
 async function spanish(q) { const L = (await items(q, 'P8600')).filter(e => near(q, { title: label(e) }) < 3).slice(0, 3), R = await Promise.allSettled(L.map(async e => { const x = serie(await get(`${TV}/shows/${+claim(e, 'P8600')[0]}`)); return x && { ...x, title: label(e) }; })); return R.map(r => r.value).filter(Boolean); }
 const FIND = {

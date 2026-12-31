@@ -176,7 +176,7 @@ function impIcs(t) {
 function impBank(t) { const { rows } = IO.parseBank(t), N = rows.filter(r => r.type === 'gasto' && !S.get('tx', r.id)); if (!N.length) throw new Error('No hay gastos nuevos en ese archivo.'); preview('Importar gastos', h`<p class="lead">${plural(N.length, 'gasto nuevo', 'gastos nuevos')} · ${eur(sum(N, r => r.amount))}</p><div class="rows">${N.slice(0, 8).map(r => row({ title: r.title || 'Sin concepto', sub: `${shortDate(r.date)}${r.cat ? ' · ' + r.cat : ''}`, right: eur(r.amount) }))}</div>`, 'Importar', () => { N.forEach(r => S.put('tx', r.id, r)); toast(plural(N.length, 'gasto importado', 'gastos importados'), 'Deshacer', () => N.forEach(r => S.del('tx', r.id))); }); }
 
 /* ================= Rutas ================= */
-const TABS = [['hoy', 'Hoy', 'sun'], ['gastos', 'Gastos', 'money'], null, ['comida', 'Comida', 'food'], ['deporte', 'Entrenos', 'gym']];
+const TABS = [['hoy', 'Hoy', 'sun'], ['gastos', 'Gastos', 'money'], ['comida', 'Comida', 'food'], ['deporte', 'Entrenos', 'gym'], ['ocio', 'Ocio', 'tv']];
 const ARG = ['proyecto', 'objetivo', 'viaje', 'entrenodia', 'entreno', 'revision', 'nota', 'casa', 'pedido', 'estudio'];
 let route = '', stale = false, inT = 0; const scroll = {};
 function parse() { const r = decodeURIComponent(location.hash.slice(1)) || 'hoy', a = ARG.find(x => r.startsWith(x + '-')); return a ? [a, r.slice(a.length + 1), r] : [V[r] ? r : 'hoy', '', V[r] ? r : 'hoy']; }
@@ -200,9 +200,9 @@ function render() {
     v.innerHTML = String(V[name](arg)); keep.forEach(([id, x]) => { const i = document.getElementById(id); if (i) i.value = x; });
   } catch (e) { console.error(e); v.innerHTML = String(h`${head('Algo ha fallado')}<div class="empty"><p>Tus datos siguen guardados.</p>${btn('Ir a Hoy', 'go', 'hoy')}</div>`); }
   frame(v, name); hydrate(v); clearCharts(); if (name === 'vivienda') calcDraw();
-  const tab = { gastos: 'gastos', suscripciones: 'gastos', comida: 'comida', deporte: 'deporte', entreno: 'deporte', entrenodia: 'deporte', cuaderno: 'deporte', nota: 'deporte' }[name] || (['hoy', 'dia'].includes(name) ? 'hoy' : '');
+  const tab = { gastos: 'gastos', suscripciones: 'gastos', comida: 'comida', deporte: 'deporte', entreno: 'deporte', entrenodia: 'deporte', cuaderno: 'deporte', nota: 'deporte', ocio: 'ocio' }[name] || (['hoy', 'dia'].includes(name) ? 'hoy' : '');
   document.body.dataset.v = name; if (S.own) { const f = $('.fh', v); window.claude.tint(f ? getComputedStyle(f).getPropertyValue('--s1').trim() : skyTop()); }
-  $('#nav').innerHTML = String(h`${TABS.map(t => t ? h`<a href="#${t[0]}" ${tab === t[0] ? 'aria-current=page' : ''}>${ico(t[2])}${t[1]}</a>` : h`<button class="cap" data-a="capture" aria-label="Apuntar">${ico('plus')}</button>`)}`);
+  $('#nav').innerHTML = String(h`<div class="dk">${TABS.map(t => h`<a href="#${t[0]}" ${tab === t[0] ? 'aria-current=page' : ''}>${ico(t[2])}${t[1]}</a>`)}</div><button class="cap" data-a="capture" aria-label="Apuntar">${ico('plus')}</button>`);
   const on = $('.tabs [aria-current=true]', v), bar = on?.parentElement; if (bar) bar.scrollLeft = on.offsetLeft - (bar.clientWidth - on.offsetWidth) / 2;
   if (moved) { if (!route) { v.classList.add('in'); clearTimeout(inT); inT = setTimeout(() => v.classList.remove('in'), 1200); } else v.classList.remove('in'); const top = byTab; byTab = false; route = full; scrollTo(0, !top && scroll[full] && ['hoy', 'agenda', 'objetivos', 'vida', 'tareas', 'proyectos', 'gastos', 'suscripciones', 'deporte', 'comida', 'correo'].includes(full) ? scroll[full] : 0); }
 }
