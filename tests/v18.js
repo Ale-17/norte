@@ -1,4 +1,5 @@
 // Avisos del móvil: qué se avisa y el servidor que despierta al teléfono. Datos ficticios.
+import * as RM from '../app/js/remind.js';
 import { schedule, merge, ms } from '../app/js/bell.js';
 import { stamp } from '../app/js/util.js';
 import * as S from '../app/js/store.js';
@@ -19,6 +20,14 @@ export async function run(eq, DB) {
   const late = DB({ orders: [{ id: 'o', title: 'Paquete', status: 'camino', eta: '2027-02-10' }] }); eq('avisos: lo mismo de ayer no se repite', schedule(late, st({}), at('07:00')).map(x => x.id), ['dia-' + D]);
   eq('avisos: lo que está saliendo no se pierde', merge([{ id: 'a', at: 990 }, { id: 'b', at: 2000 }, { id: 'c', at: 1000 - 6e5 }], [{ id: 'd', at: 3000 }], 1000).map(x => x.id), ['a', 'd']);
   eq('avisos: hora de Madrid en invierno, en verano y con la hora local del viaje', [ms('2027-02-17', '10:00'), ms('2027-07-17', '10:00'), schedule(DB({ trips: [{ id: 'v', title: 'V', from: D, to: D, tz: 'Europe/Lisbon', bookings: [{ t: 'Vuelo', date: D, time: '15:00' }] }] }), st({ day: false }), at('07:00'))[0].at], [Date.parse('2027-02-17T09:00Z'), Date.parse('2027-07-17T08:00Z'), Date.parse('2027-02-17T14:30Z')]);
+  const RD = o => DB({ meals: [{ id: 'm', date: D, time: '09:00', type: 'desayuno', items: [] }], tx: [{ id: 'g', date: '2027-02-15', type: 'gasto', amount: 1 }, { id: 'c', date: D, type: 'gasto', amount: 1, sub: 's' }], workouts: [{ id: 'w', date: '2027-02-14', state: 'done' }], ...o }), nw = t => ({ date: D, min: +t.slice(0, 2) * 60 + +t.slice(3) }), lt = (db, t, s = {}) => RM.late(db, st({}, s), nw(t)).map(x => x.k + ' ' + x.text), ev = (db, s = {}) => RM.plan(db, st({}, s), D, 1).map(x => `${x.time} ${x.go}`);
+  eq('recordar: solo lo que pasa del plazo', [lt(RD(), '13:59'), lt(RD(), '14:00')], [['gastos Hace 2 días', 'entreno Hace 3 días'], ['comida Hace 5 h', 'gastos Hace 2 días', 'entreno Hace 3 días']]);
+  eq('recordar: comida a las 5 y 10 h, y lo demás junto', ev(RD()), ['14:00 apunta-comida', '19:00 apunta-comida', '20:30 hoy']);
+  eq('recordar: con la cena puesta no pregunta por la comida', ev(RD({ meals: [{ id: 'm', date: D, time: '21:00', type: 'cena', items: [] }] })), ['20:30 hoy']);
+  eq('recordar: nada que apuntar vuelve a contar', [lt(RD(), '15:00', { remOff: { comida: D + 'T14:30', gastos: D + 'T14:30' } }), ev(RD(), { remOff: { comida: D + 'T14:30', gastos: D + 'T14:30' } })], [['entreno Hace 3 días'], ['19:30 apunta-comida', '20:30 apunta-entreno']]);
+  eq('recordar: un día de descanso no pregunta por el entreno', [lt(RD({ sessions: [{ id: 's', date: D, kind: 'descanso' }] }), '10:00'), lt(RD(), '10:00', { dayMode: { d: D, k: 'descanso' } })], [['gastos Hace 2 días'], ['gastos Hace 2 días']]);
+  eq('recordar: apagado, sin usar o con WHOOP, callado', [ev(RD(), { rem: { comida: 0, gastos: 0, entreno: 0 } }), RM.plan(DB({}), st({}), D, 14), RM.kinds(st({}, { wlive: { on: true } })).includes('sueno')], [[], [], false]);
+  eq('recordar: de noche no, sin detalles si se pide', [ev(RD({ meals: [{ id: 'm', date: D, time: '18:00', type: 'snack', items: [] }] })), [...new Set(schedule(RD(), st({ day: false, hide: true }), at('07:00')).map(x => x.title + x.body))]], [['20:30 hoy'], ['Toca apuntar']]);
   const con = console.error; console.error = () => {}; reset(); push.calls.length = 0; push.status = 201; const N = 'https://ale-17.github.io', H = { origin: N, authorization: 'Bearer ' + KEY }, go = (method, body, headers = H) => hit('/avisos', { method, headers, body: body ? JSON.stringify(body) : '' }), U = 'https://fcm.googleapis.com/fcm/send/ficticio', now = Date.now();
   try {
     eq('avisos: puerta cerrada', [(await go('GET', null, { origin: N })).status, (await go('GET', null, { ...H, origin: 'https://malo.example' })).status, (await go('OPTIONS', null, { origin: N })).status], [401, 403, 204]);

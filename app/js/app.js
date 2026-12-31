@@ -1,4 +1,5 @@
 // Arranque, rutas, navegación y Ajustes.
+import { fromBell } from './views-remind.js';
 import { dressUp } from './picker.js';
 import * as WX from './weather.js';
 import { tile } from './brand.js';
@@ -217,13 +218,13 @@ function travel() {
   const t = document.startViewTransition(() => { a.style.viewTransitionName = ''; render(); b = back ? $$('.mods [data-x]', v).find(x => was.startsWith(x.dataset.x)) : $('.fh', v); if (b) b.style.viewTransitionName = 'seccion'; });
   t.ready.catch(() => {}); t.finished.catch(() => {}).finally(() => { if (b) b.style.viewTransitionName = ''; });
 }
-addEventListener('hashchange', () => { if (sheetOpen()) closeAll(); document.activeElement?.blur?.(); travel(); });
+addEventListener('hashchange', () => { const then = fromBell(); if (sheetOpen()) closeAll(); document.activeElement?.blur?.(); then ? (render(), then()) : travel(); });
 document.addEventListener('rerender', render);
 document.addEventListener('focusout', () => setTimeout(() => stale && render(), 0));
 S.onChange(render);
 let minute = stamp().time; setInterval(() => { const n = stamp().time; if (n !== minute && document.visibilityState === 'visible') { minute = n; if (parse()[0] === 'hoy') render(); } }, 5000);
 
 /* ================= Arranque ================= */
-const boot = d => { dressUp(); S.start(); G.start(); M.start(); WL.start(); bellStart(); CP.start(); moveStart(); S.onChange(autoBrief); render(); if (d?.form) openForm(d.form.kind, d.form.id, {}, { v: d.form.v, more: d.form.more }); else if (d?.cap?.text) act.capture(d.cap.text); if (S.own) window.claude.boot(act); };
+const boot = d => { const then = fromBell(); dressUp(); S.start(); G.start(); M.start(); WL.start(); bellStart(); CP.start(); moveStart(); S.onChange(autoBrief); render(); if (d?.form) openForm(d.form.kind, d.form.id, {}, { v: d.form.v, more: d.form.more }); else if (d?.cap?.text) act.capture(d.cap.text); if (S.own) window.claude.boot(act); then?.(); };
 const hot = window.claude?.hot; hot?.snapshot?.(() => ({ form: formState(), cap: captureState() }));
 hot?.ready ? hot.ready(boot) : boot(hot?.data);

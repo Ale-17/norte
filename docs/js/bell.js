@@ -2,6 +2,7 @@
 import { addDays, toMin, plural, joinY, stamp } from './util.js';
 import { zoneGap } from './path.js';
 import * as L from './logic.js';
+import { plan } from './remind.js';
 
 export const DEF = { day: true, at: '08:30', ev: true, lead: 30, night: false, hide: false }, SPAN = 14, MAX = 120;
 /** Momento exacto de una fecha y hora de Norte, que siempre son de Madrid, esté donde esté el móvil. */
@@ -29,5 +30,6 @@ export function schedule(db, s, now) {
     add(`${x.type}-${x.id}-${x.date}-${x.time}`, at, hide ? `Tienes algo a las ${x.time}` : name(x), hide ? '' : [`A las ${x.time}`, !secret(x) && x.place].filter(Boolean).join(' · '), x.type === 'trip' ? 'viaje-' + x.id : x.type === 'task' ? 'tareas' : 'agenda');
   }
   if (b.night) for (let i = 0; i < SPAN; i++) { const d = addDays(ref, i); if (!(db.scores || []).some(q => q.id === d && q.closed > 0)) add('noche-' + d, ms(d, s.dayEnd) - 60 * 6e4, '¿Cómo ha ido el día?', '', 'dia'); }
+  for (const x of plan(db, s, ref, SPAN)) add(x.id, ms(x.date, x.time), hide ? 'Toca apuntar' : x.title, hide ? '' : x.body, x.go);
   return out.sort((p, q) => p.at - q.at).slice(0, MAX);
 }

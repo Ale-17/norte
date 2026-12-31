@@ -290,6 +290,7 @@ Norte también funciona fuera de Claude como app instalable. `python construir.p
 - `alarm.js`: deja la lista en la caché `avisos` del móvil y manda al servidor solo la dirección de aviso y las horas. Se recalcula al cambiar algo y al abrir. Si está activado se guarda por móvil, fuera de las copias.
 - `worker.js`, `/avisos`: guarda ambas cosas cifradas. Un cron de cada minuto manda un mensaje vacío, reserva la hora antes de enviar para no repetirla, reintenta si el servicio falla y olvida la dirección si el permiso se ha retirado.
 - `sw.js`: al despertar, lee la lista y enseña lo que toca. Más de tres a la vez van en uno.
+- `remind.js`: recordatorios si algo lleva demasiado sin apuntar (comida en horas; gastos, entreno y peso en días; sueño a una hora). Se calculan como si no se fuera a apuntar nada más y se rehacen al anotar. Lo que nunca se ha usado no se recuerda, ni el sueño con WHOOP conectado, ni el entreno un día de descanso. Los cobros automáticos no cuentan como gasto apuntado. Hoy enseña lo mismo encima de los accesos, con «nada que apuntar». El aviso abre `#apunta-…`, que deja Hoy debajo y la hoja encima.
 - **Hay que abrir Norte al menos cada 14 días** para que siga avisando.
 
 ## Dirección propia
