@@ -12,6 +12,7 @@ import { db, st, lens, go, head, fold, sec } from './core.js';
 import { V, MODS, syncBar, captureState, rerender } from './views-main.js';
 import './views-life.js';
 import './views-gifts.js';
+import './views-media.js';
 import { calcDraw } from './views-home.js';
 import './views-order.js';
 import './views-parcel.js';
@@ -180,7 +181,7 @@ const ARG = ['proyecto', 'objetivo', 'viaje', 'entreno', 'revision', 'nota', 'ca
 let route = '', stale = false, inT = 0; const scroll = {};
 function parse() { const r = decodeURIComponent(location.hash.slice(1)) || 'hoy', a = ARG.find(x => r.startsWith(x + '-')); return a ? [a, r.slice(a.length + 1), r] : [V[r] ? r : 'hoy', '', V[r] ? r : 'hoy']; }
 /** Las pantallas sin cabecera propia la reciben aquí: título sobre la sierra, con su línea de contexto. */
-const SEC = { gastos: 'gastos', suscripciones: 'subs', zona: 'zona', carrera: 'carrera', estudio: 'carrera', objetivos: 'metas', objetivo: 'metas', proyectos: 'proyectos', proyecto: 'proyectos', viajes: 'viaje', viaje: 'viaje', vivienda: 'casa', casa: 'casa', pedidos: 'pedidos', pedido: 'pedidos', comida: 'comida', deporte: 'entrenos', entreno: 'entrenos', cuaderno: 'entrenos', nota: 'entrenos', dia: 'dia', revision: 'semana', revisiones: 'semana', agenda: 'agenda', tareas: 'tareas', bandeja: 'tareas', correo: 'correo', personas: 'personas', planes: 'planes', avisos: 'avisos', ajustes: 'ajustes', historico: 'ajustes', permisos: 'ajustes', ias: 'ias', asistente: 'ias' };
+const SEC = { gastos: 'gastos', suscripciones: 'subs', zona: 'zona', carrera: 'carrera', estudio: 'carrera', objetivos: 'metas', objetivo: 'metas', proyectos: 'proyectos', proyecto: 'proyectos', viajes: 'viaje', viaje: 'viaje', vivienda: 'casa', casa: 'casa', pedidos: 'pedidos', pedido: 'pedidos', comida: 'comida', deporte: 'entrenos', entreno: 'entrenos', cuaderno: 'entrenos', nota: 'entrenos', dia: 'dia', revision: 'semana', revisiones: 'semana', agenda: 'agenda', tareas: 'tareas', bandeja: 'tareas', correo: 'correo', personas: 'personas', planes: 'planes', ocio: 'ocio', avisos: 'avisos', ajustes: 'ajustes', historico: 'ajustes', permisos: 'ajustes', ias: 'ias', asistente: 'ias' };
 function frame(v, name) {
   document.documentElement.dataset.sec = v.querySelector('.fh')?.dataset.f || SEC[name] || 'norte';
   const t = v.firstElementChild; if (t?.matches('.hero.mini') && SEC[name]) { t.className = 'fh low'; t.dataset.f = SEC[name]; delete t.dataset.scene; t.insertAdjacentHTML('afterbegin', String(land(SEC[name], true))); document.documentElement.dataset.sec = SEC[name]; return; } if (!t?.classList.contains('top')) return;

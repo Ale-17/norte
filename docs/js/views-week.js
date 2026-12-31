@@ -34,7 +34,7 @@ export function week(key) {
 act.wgo = k => go('revision-semana-' + k);
 
 /* ================= Accesos ================= */
-export const QUICK = { gasto: ['gasto', '', 'money', 'Gasto', 'gastos'], comida: ['meal', '', 'food', 'Comida', 'comida'], entreno: ['train', '', 'gym', 'Entreno', 'entrenos'], estado: ['diahoy', '', 'heart', 'Estado', 'dia'], nota: ['diago', '', 'star', 'Nota', 'semana'], cuaderno: ['notenew', '', 'edit', 'Cuaderno', 'entrenos'], tarea: ['add', 'task', 'check', 'Tarea', 'tareas'], evento: ['add', 'event', 'cal', 'Evento', 'agenda'], pedido: ['add', 'order', 'box', 'Pedido', 'pedidos'], espera: ['waitnew', '', 'timer', 'Espero', 'pedidos'], logro: ['add', 'win', 'work', 'Logro', 'carrera'], foco: ['go', 'foco', 'timer', 'Foco', 'metas'] };
+export const QUICK = { gasto: ['gasto', '', 'money', 'Gasto', 'gastos'], comida: ['meal', '', 'food', 'Comida', 'comida'], entreno: ['train', '', 'gym', 'Entreno', 'entrenos'], estado: ['diahoy', '', 'heart', 'Estado', 'dia'], nota: ['diago', '', 'star', 'Nota', 'semana'], cuaderno: ['notenew', '', 'edit', 'Cuaderno', 'entrenos'], tarea: ['add', 'task', 'check', 'Tarea', 'tareas'], evento: ['add', 'event', 'cal', 'Evento', 'agenda'], pedido: ['add', 'order', 'box', 'Pedido', 'pedidos'], espera: ['waitnew', '', 'timer', 'Espero', 'pedidos'], logro: ['add', 'win', 'work', 'Logro', 'carrera'], ver: ['madd', '', 'tv', 'Ver o leer', 'ocio'], foco: ['go', 'foco', 'timer', 'Foco', 'metas'] };
 export const QDEF = ['gasto', 'comida', 'entreno', 'estado'];
 export const quickOf = s => { const l = (s.quick || QDEF).filter(k => QUICK[k]).slice(0, 4); return l.length ? l : QDEF; };
 act.diahoy = () => act.diabody(today());

@@ -7,12 +7,13 @@ import { act, $, sheet, closeAll, row, spark } from './ui.js';
 import { db, lens, go } from './core.js';
 import { land } from './land.js';
 import { logo } from './brand.js';
+import { poster } from './poster.js';
 import { foodPic } from './dish.js';
 import { find, places, dayAsk, ideas, WHERE, dateOf } from './find.js';
 
-const F = { tasks: 'tareas', events: 'agenda', subs: 'subs', workouts: 'entrenos', routines: 'entrenos', goals: 'metas', projects: 'proyectos', trips: 'viaje', wishes: 'planes', gifts: 'personas', orders: 'pedidos', certs: 'carrera', wins: 'carrera', homes: 'casa', notes: 'semana' };
+const F = { tasks: 'tareas', events: 'agenda', subs: 'subs', workouts: 'entrenos', routines: 'entrenos', goals: 'metas', projects: 'proyectos', trips: 'viaje', wishes: 'planes', media: 'ocio', gifts: 'personas', orders: 'pedidos', certs: 'carrera', wins: 'carrera', homes: 'casa', notes: 'semana' };
 const LOOK = { tx: ['gastos', 'money'], meals: ['comida', 'food'], gym: ['entrenos', 'gym'], ex: ['entrenos', 'gym'], sleep: ['dia', 'moon'], weight: ['dia', 'heart'] };
-const pic = (c, d) => c === 'tx' || c === 'subs' ? logo(d.title || d.cat || '', 'sm', d.cat) : c === 'meals' ? h`<span class="fpc">${foodPic(d.title)}</span>` : h`<span class="ric cic" data-f="${F[c]}">${ico(c === 'notes' ? 'edit' : ENT[WHERE[c][0]].icon)}</span>`;
+const pic = (c, d) => c === 'tx' || c === 'subs' ? logo(d.title || d.cat || '', 'sm', d.cat) : c === 'media' ? poster(d, 'xs') : c === 'meals' ? h`<span class="fpc">${foodPic(d.title)}</span>` : h`<span class="ric cic" data-f="${F[c]}">${ico(c === 'notes' ? 'edit' : ENT[WHERE[c][0]].icon)}</span>`;
 const nameOf = d => d.title || d.text?.split('\n')[0].slice(0, 80) || d.cat || 'Sin nombre';
 const line = (c, d) => { const v = d.amount > 0 && ['tx', 'subs', 'orders'].includes(c) ? eur(d.amount) : c === 'homes' && d.price ? eur(d.price, false) : c === 'workouts' ? d.km ? `${num(d.km)} km` : d.min ? `${d.min} min` : '' : ''; return row({ a: 'found', x: WHERE[c][0] + '|' + d.id, pre: pic(c, d), title: nameOf(d), sub: dateOf(d) ? shortDate(dateOf(d)) : '', right: v && h`<strong>${v}</strong>` }); };
 const hm = v => { const m = Math.round(v * 60); return `${Math.floor(m / 60)} h ${m % 60} min`; }, ago = d => cap(relDate(d));

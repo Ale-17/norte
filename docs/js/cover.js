@@ -4,6 +4,7 @@ import { placeOf, placePic, tone, SCENES } from './places.js';
 import { giftPic, kindOf, plate, occPic } from './gifts.js';
 import { foodPic } from './dish.js';
 import { brand, tile } from './brand.js';
+import { poster } from './poster.js';
 
 const COOK = [['pizza', /ital|pizz|tratt|napol/], ['sushi', /japo|sushi|nikkei|izaka/], ['ramen', /ramen|noodle|udon/], ['hamburguesa', /burger|hambur|goiko|smash|five guys/], ['tacos', /mex|taco|burrit/], ['chuleton', /asador|parrill|brasa|chulet|carne|steak|vaca/], ['paella', /arroc|paella/], ['gambas', /maris|gamb|pulp|percebe/], ['pescado', /pesca|lonja/], ['curry', /indi[oa]|curry|tail|thai|vietn/], ['croquetas', /tapa|tabern|bar\b|croquet|vermut|pincho|raciones/], ['tortitas', /brunch|desayun|cafe/], ['ensalada', /vegan|vegeta|verde/], ['tarta', /pastel|dulce|postre|helad|obrador/], ['kebab', /kebab|turc|liban/]];
 /** Lo que se come allí, según el nombre. */
@@ -22,6 +23,7 @@ export const known = title => kindOf(title) !== 'regalo';
 export function live(kind, v) {
   const t = String(v.title || '').trim();
   if (kind === 'trip' || kind === 'wish') { const x = { ...v, title: t }; return t || v.dest || v.place || v.kind !== 'viaje' ? { scene: cover(x), tone: tone(placeKey(x)) } : {}; }
+  if (kind === 'media') return { pic: t ? poster({ ...v, title: t, kind: v.kind || 'serie' }, 'sm') : '' };
   if (kind === 'gift' || kind === 'order') return { pic: t ? goods(t, v.shop) : '' };
   if (kind === 'sub') { const b = t && brand(t); return { pic: b ? h`<span class="gds">${tile(b, 'lg')}</span>` : '' }; }
   if (kind === 'event' && ['cumple', 'fecha'].includes(v.type)) return { pic: h`<span class="gds gp5">${occPic(t, v.type)}</span>` };

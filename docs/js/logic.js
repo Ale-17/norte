@@ -122,6 +122,7 @@ export function autoValue(k, db, ref) {
     case 'logros': return db.wins.filter(w => w.date?.startsWith(y)).length;
     case 'certs': return db.certs.filter(c => c.status === 'obtenida').length;
     case 'estudio': return +(studyMin(db.certs, y) / 60).toFixed(1);
+    case 'libros': case 'pelis': case 'series': return (db.media || []).filter(x => x.kind === k.slice(0, -1) && x.state === 'hecho' && x.doneAt?.startsWith(y)).length;
     case 'planes': return db.wishes.filter(w => w.done && w.doneAt?.startsWith(y)).length;
   }
   return null;

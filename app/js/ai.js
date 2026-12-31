@@ -26,7 +26,7 @@ export function allowed(D, s) {
     // Lo que cuelga de un proyecto o evento confidencial tampoco sale.
     if (['tasks', 'tx'].includes(c)) out[c] = out[c].filter(d => !D.projects.find(p => p.id === d.project)?.conf);
     if (!s.aiFin && ['projects', 'trips', 'gifts'].includes(c)) out[c] = out[c].map(({ budget, cost, costs, ...d }) => ({ ...d, ...(d.bookings ? { bookings: d.bookings.map(({ v, ...b }) => b) } : {}) }));
-    if (s.lens === 'trabajo' && ['sessions', 'trips', 'wishes', 'gifts', ...HEALTH, ...FIN].includes(c)) out[c] = [];
+    if (s.lens === 'trabajo' && ['sessions', 'trips', 'wishes', 'media', 'gifts', ...HEALTH, ...FIN].includes(c)) out[c] = [];
     if (s.lens === 'personal' && ['certs', 'wins'].includes(c)) out[c] = [];
   }
   return out;

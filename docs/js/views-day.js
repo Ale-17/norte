@@ -16,6 +16,7 @@ import { land } from './land.js';
 import { stepsCard } from './steps.js';
 import { debtCard } from './debt.js';
 import { tile } from './brand.js';
+import { mediaNow } from './views-media.js';
 import * as WL from './wlive.js';
 import { tripCard } from './views-trip.js';
 import { ideas, QUICK, quickOf } from './views-week.js';
@@ -34,7 +35,7 @@ let skip = 0, arc = null, old = false;
 V.hoy = () => {
   const D0 = db(), now = stamp(), ref = now.date, s0 = st(), ln = lens(), mode = modeOf(D0, s0, ref), { D, s, blocks } = shape(D0, s0, mode, ref), H = L.headline(D, now, ln), sun = sunTimes(ref), P = D2.plan(D, now, s, ln), N = D2.next(D, now, s, ln);
   arc = { now: now.min, sun, items: P.items.filter(x => x.k === 'event' && x.m != null), a: Math.min(toMin(s.dayStart), sun.rise - 20), b: Math.max(toMin(s.dayEnd), sun.set + 90) };
-  const parts = { plan: () => thread(P, now, D, ref, ln), correo: () => mail(D, ref), atencion: () => attention(D, ref, s, ln), accesos: () => hub(D, ref, s, ln), proximo: () => soon(D, ref, ln), avance: () => push(D, ref, ln), ahora: () => h`${!first && nowCard(N)}${checks(s, mode, now)}${ideas(D, now, s, ln, N[skip % N.length].id)}`, pulso: () => me && h`${s.compact ? dayStrip(D0, s, ref, true) : daysCard(D0, s)}${bodyPair(D0.daily, ref)}`, dinero: () => me && (s.compact ? purse(D, ref, s) : money(D, ref, s)), atajos: () => me && quick(s, D) };
+  const parts = { plan: () => thread(P, now, D, ref, ln), correo: () => mail(D, ref), atencion: () => attention(D, ref, s, ln), accesos: () => hub(D, ref, s, ln), proximo: () => soon(D, ref, ln), avance: () => push(D, ref, ln), ahora: () => h`${!first && nowCard(N)}${checks(s, mode, now)}${ideas(D, now, s, ln, N[skip % N.length].id)}`, pulso: () => me && h`${s.compact ? dayStrip(D0, s, ref, true) : daysCard(D0, s)}${bodyPair(D0.daily, ref)}${mediaNow(D0, ref)}`, dinero: () => me && (s.compact ? purse(D, ref, s) : money(D, ref, s)), atajos: () => me && quick(s, D) };
   const me = ln !== 'trabajo', first = N[0].id === 'live';                          // un entreno en curso va siempre arriba
   return h`<header class="hero ${s.compact && 'cmp'}" data-scene="hoy"><div class="top">${ibtn('incog', 'zona', '', 'Zona privada')}<span class="date">${cap(longDate(ref).split(' ')[0])} ${shortDate(ref)}</span><span class="sp"></span>${tools()}</div>
     <h1>${['ev', 'cur'].includes(N[0].id) ? rest(P, now) : H.head}</h1>${H.sub && h`<p class="sub">${H.sub}</p>`}${pills(mode)}<div id="arc" role="img" aria-label="Línea del día: ${arc.items.length ? arc.items.map(x => `${toTime(x.m)} ${x.title}`).join(', ') : 'sin horas ocupadas'}"></div></header>

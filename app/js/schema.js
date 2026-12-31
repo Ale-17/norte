@@ -31,7 +31,7 @@ export const AUTO = {
   patrimonio: ['Patrimonio neto', '€'], liquidez: ['Dinero disponible', '€'], ahorro: ['Ahorro registrado este año', '€'],
   aportado: ['Aportado a inversión este año', '€'], entrenosMes: ['Entrenos este mes', 'entrenos'], entrenosAno: ['Entrenos este año', 'entrenos'],
   peso: ['Peso corporal', 'kg'], logros: ['Logros profesionales este año', 'logros'], certs: ['Certificaciones obtenidas', 'cert.'],
-  estudio: ['Horas de estudio este año', 'h'], planes: ['Planes vividos este año', 'planes']
+  estudio: ['Horas de estudio este año', 'h'], planes: ['Planes vividos este año', 'planes'], libros: ['Libros leídos este año', 'libros'], pelis: ['Películas vistas este año', 'pelis'], series: ['Series terminadas este año', 'series']
 };
 
 const adv = { adv: 1 };
@@ -109,6 +109,11 @@ export const ENT = {
   wish: { col: 'wishes', one: 'plan pendiente', art: 'el', icon: 'star', fields: [
     ['title', 'Nombre', 'text', { req: 1, big: 1, ph: 'Un sitio, una cena…' }], ['kind', 'Tipo', 'seg', { opts: WISHK }], ['place', 'Dónde', 'text'], ['url', 'Enlace', 'url'], ['notes', 'Notas', 'area'],
     ['done', 'Ya lo he hecho', 'check', adv], ['doneAt', 'Cuándo', 'date', adv]] },
+  media: { col: 'media', one: 'título', art: 'el', icon: 'tv', fields: [
+    ['title', 'Título', 'text', { req: 1, big: 1, ph: 'Título' }], ['kind', 'Tipo', 'seg', { opts: { serie: 'Serie', peli: 'Película', libro: 'Libro' } }], ['state', 'Estado', 'chips', { opts: { ahora: 'En marcha', quiero: 'Pendiente', hecho: 'Terminado', dejado: 'Lo dejé' } }],
+    ['season', 'Temporada', 'num', { when: ['kind', 'serie'] }], ['ep', 'Último capítulo visto', 'num', { when: ['kind', 'serie'] }], ['eps', 'Capítulos de la temporada', 'num', { when: ['kind', 'serie'] }], ['seasons', 'Temporadas en total', 'num', { when: ['kind', 'serie'] }],
+    ['page', 'Página', 'num', { when: ['kind', 'libro'] }], ['pages', 'Páginas en total', 'num', { when: ['kind', 'libro'] }], ['where', 'Dónde', 'text', { ph: 'Netflix, Kindle…' }],
+    ['by', 'Autoría o dirección', 'text', adv], ['year', 'Año', 'num', adv], ['doneAt', 'Terminado el', 'date', adv], ['notes', 'Notas', 'area', adv]] },
   gift: { col: 'gifts', one: 'regalo', art: 'el', icon: 'gift', fields: [
     ['title', 'Regalo', 'text', { req: 1, big: 1, ph: 'Qué le regalas' }], ['who', 'Para quién', 'text'], ['date', 'Para cuándo', 'date'], ['status', 'Estado', 'seg', { opts: GIFTS }],
     ['budget', 'Presupuesto (€)', 'money'], ['cost', 'Coste real (€)', 'money'], ['eta', 'Entrega prevista', 'date'], ['url', 'Enlace', 'url', adv], ['notes', 'Notas', 'area', adv]] },
