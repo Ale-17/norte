@@ -5,6 +5,7 @@ import { ENT, CATS, INCATS } from './schema.js';
 import * as S from './store.js';
 import { land } from './land.js';
 import { exNames } from './logic.js';
+import { live } from './cover.js';
 
 /** Categorías de gasto: las de siempre y las que añada el usuario. */
 export const allCats = () => [...CATS, ...(S.settings().myCats || []).filter(c => !CATS.includes(c))];
@@ -37,9 +38,9 @@ const stack = [];
 export const sheetOpen = () => stack.length;
 export function sheet(title, body, o = {}) {
   // Cada hoja lleva el color de su sección: la suya, la de la hoja que tiene debajo o la de la pantalla. Las de confirmar van lisas.
-  const own = /\b(fsx|small)\b/.test(o.cls || ''), page = document.documentElement.dataset.sec, k = o.sec ?? (own ? null : stack.at(-1)?.k ?? (page === 'norte' ? null : page)), tint = !own && k;
-  const el = document.createElement('div'); el.className = `layer ${o.cls || ''} ${tint ? 'tint' : ''}`;
-  el.innerHTML = String(h`<div class="scrim" data-a="close"></div><section class="sheet" ${k && new Safe(`data-sec="${k}" data-f="${k}"`)} role="dialog" aria-modal="true" aria-label="${title || 'Panel'}"><header>${tint && land(k)}
+  const own = /\b(fsx|small)\b/.test(o.cls || '') || !!o.art, page = document.documentElement.dataset.sec, k = o.sec ?? (own ? null : stack.at(-1)?.k ?? (page === 'norte' ? null : page)), tint = !own && k;
+  const el = document.createElement('div'); el.className = `layer ${o.cls || ''} ${tint ? 'tint' : ''} ${o.art ? 'arted' : ''}`;
+  el.innerHTML = String(h`<div class="scrim" data-a="close"></div><section class="sheet" ${k && new Safe(`data-sec="${k}" data-f="${k}"`)} role="dialog" aria-modal="true" aria-label="${title || 'Panel'}"><header>${o.art}${tint && land(k)}
     <h2>${title}</h2><button class="ib" data-a="close" aria-label="Cerrar">${ico('x')}</button></header><div class="sbody">${body}</div>${o.foot && h`<footer>${o.foot}</footer>`}</section>`);
   $('#sheets').append(el); document.body.classList.add('lock');
   const it = { el, o, k, back: document.activeElement }; stack.push(it);
@@ -129,7 +130,7 @@ export function openForm(kind, id, defaults = {}, o = {}) {
   const adv = F.fields.filter(f => f[3]?.adv), main = F.fields.filter(f => !f[3]?.adv);
   const open = F.more || (doc && adv.some(f => doc[f[0]] && !['status'].includes(f[0])));
   const mine = F, sc = F.bday ? 'personas' : FSEC[kind], top = main[0]?.[3]?.big ? main.shift() : null;
-  F.el = sheet(o.title || (F.bday ? `${doc ? 'Editar' : 'Nueva'} fecha` : doc ? `Editar ${e.one}` : `${e.art === 'la' ? 'Nueva' : 'Nuevo'} ${e.one}`), h`<form id="form" novalidate>${top && h`<div class="fsc">${land(sc)}${fieldHtml(top)}</div>`}${grouped(main)}
+  F.el = sheet(o.title || (F.bday ? `${doc ? 'Editar' : 'Nueva'} fecha` : doc ? `Editar ${e.one}` : `${e.art === 'la' ? 'Nueva' : 'Nuevo'} ${e.one}`), h`<form id="form" novalidate>${top && h`<div class="fsc">${land(sc)}${fieldHtml(top)}<div class="flv" aria-hidden="true"></div></div>`}${grouped(main)}
     ${adv.length > 0 && h`<details class="more" ${open && new Safe('open')}><summary>${ico('plus')}Más detalles</summary>${grouped(adv)}</details>`}<button type="submit" hidden></button></form>`, {
     foot: h`${doc && !o.noDelete && h`<button class="ib bad" data-a="fdelete" aria-label="Eliminar ${e.one}">${ico('trash')}</button>`}${o.extra}<button class="btn wide" data-a="fsave">${o.save || 'Guardar'}</button>`,
     cls: 'fsx', sec: sc,
@@ -137,14 +138,16 @@ export function openForm(kind, id, defaults = {}, o = {}) {
     onClose: () => { if (mine.dirty) { const s = { ...mine }; toast('Cambios sin guardar', 'Recuperar', () => openForm(s.kind, s.id, {}, { ...s.o, v: s.v })); } F = null; }
   });
   $$('.t-chips .chips', F.el).forEach(c => { const b = $('[aria-checked=true]', c); if (b) c.scrollLeft = b.offsetLeft - c.offsetLeft - 60; });
-  $('#form', F.el).onsubmit = ev => { ev.preventDefault(); act.fsave(); };
+  look(); $('#form', F.el).onsubmit = ev => { ev.preventDefault(); act.fsave(); };
 }
+/** El dibujo de la cabecera sigue a lo que se escribe. */
+function look() { const b = F && $('.flv', F.el); if (!b) return; const L = live(F.kind, F.v), t = String(L.scene || L.pic || ''); if (b._t === t) return; b._t = t; b.innerHTML = t; b.closest('.sheet').style.setProperty('--top', L.tone || ''); b.closest('.fsc').classList.toggle('scn', !!L.scene); b.closest('.fsc').classList.toggle('pic', !!L.pic); }
 const setV = (k, raw) => {
   const f = F.fields.find(f => f[0] === k), x = f[3] || {};
   F.v[k] = x.num || f[2] === 'scale' ? (F.v[k] === +raw && f[2] === 'scale' ? null : +raw) : raw; F.dirty = true;
 };
 act.fset = x => {
-  const i = x.indexOf('|'), k = x.slice(0, i); setV(k, x.slice(i + 1)); redraw(k);
+  const i = x.indexOf('|'), k = x.slice(0, i); setV(k, x.slice(i + 1)); redraw(k); look();
   for (const f of F.fields) if (f[3]?.when?.[0] === k) $(`[data-f="${f[0]}"]`, F.el).hidden = !visible(f);
   if (k === 'type' && F.kind === 'tx') { F.v.cat = ''; redraw('cat'); }
 };
@@ -156,7 +159,7 @@ act.exdel = i => { F.v.ex.splice(i, 1); F.dirty = true; redraw('ex'); };
 const addLi = el => { const t = el.value.trim(), k = el.dataset.lnew; if (!t) return false; (F.v[k] ||= []).push({ t, d: false }); F.dirty = true; redraw(k); return k; };
 document.addEventListener('input', e => {
   const t = e.target; if (!F || !F.el.contains(t)) return;
-  if (t.dataset.k) { F.v[t.dataset.k] = t.type === 'checkbox' ? t.checked : t.value; F.dirty = true; if (['date', 'time'].includes(t.type) || t.tagName === 'SELECT') t.classList.toggle('none', !t.value); if (quickDays(t.dataset.k)) $$('.qd button', t.closest('.field')).forEach(b => b.setAttribute('aria-pressed', b.dataset.x.endsWith('|' + t.value))); $('#e-' + t.dataset.k, F.el).hidden = true; }
+  if (t.dataset.k) { F.v[t.dataset.k] = t.type === 'checkbox' ? t.checked : t.value; F.dirty = true; if (['date', 'time'].includes(t.type) || t.tagName === 'SELECT') t.classList.toggle('none', !t.value); if (quickDays(t.dataset.k)) $$('.qd button', t.closest('.field')).forEach(b => b.setAttribute('aria-pressed', b.dataset.x.endsWith('|' + t.value))); $('#e-' + t.dataset.k, F.el).hidden = true; clearTimeout(F.lk); F.lk = setTimeout(look, 160); }
   if (t.dataset.li) { const [k, i] = t.dataset.li.split('|'); F.v[k][i].t = t.value; F.dirty = true; }
   if (t.dataset.ex) { const [i, q] = t.dataset.ex.split('|'); F.v.ex[i][q] = t.value; F.dirty = true; }
 });

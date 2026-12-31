@@ -30,7 +30,7 @@ V.personas = () => {
   paint();
   const D = db(), ref = today(), C = D.events.filter(e => ['cumple', 'fecha'].includes(e.type)).map(e => ({ e, d: L.occurs({ ...e, repeat: e.type === 'cumple' ? 'yearly' : e.repeat }, ref, addDays(ref, 366))[0] })).filter(x => x.d).sort(by(x => x.d));
   const O = G.occasions(C, D.gifts.filter(g => g.status !== 'entregado'), ref), old = D.gifts.filter(g => g.status === 'entregado').sort(by(g => g.date || '', -1)), n = O.find(x => x.left != null && x.left >= 0 && x.name), M12 = Array.from({ length: 12 }, (_, i) => ym(addMonths(ym(ref) + '-01', i)));
-  const hero = h`<div class="ghero"><div><div class="huge">${!n ? '0' : n.left === 0 ? 'Hoy' : n.left}</div><p class="under">${!n ? 'fechas guardadas' : n.left === 0 ? n.name : `${n.left === 1 ? 'día' : 'días'} para ${n.name}`}</p></div>${n && G.occPic(n.name, n.type)}</div>
+  const hero = h`<div class="ghero"><div>${n ? h`<div class="huge">${n.left === 0 ? 'Hoy' : n.left}</div>` : h`<div class="say">¿Quién cumple años?</div>`}<p class="under">${!n ? '' : n.left === 0 ? n.name : `${n.left === 1 ? 'día' : 'días'} para ${n.name}`}</p></div>${n && G.occPic(n.name, n.type)}</div>
     ${O.some(x => x.d) && h`<div class="yr gyr" aria-hidden="true">${M12.map(m => { const c = O.filter(x => x.d && ym(x.d) === m); return h`<span class="${c.length && 'on'}"><i>${c.length > 0 && G.occPic(c[0].name, c[0].type)}</i>${monthName(m + '-01').slice(0, 1).toUpperCase()}</span>`; })}</div>`}`;
   return h`${fhero('Cumpleaños', ibtn('plus', 'add', 'event|' + NEW, 'Añadir fecha'), hero, 'personas')}
     <div class="btns lead-btns">${btn('Añadir fecha', 'add', 'event|' + NEW, 'hot', 'cake')}${btn('Añadir regalo', 'add', 'gift', 'soft', 'gift')}</div>${!C.length && starts('personas')}

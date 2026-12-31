@@ -5,7 +5,8 @@ import * as X from './history.js';
 import { ENT, byCol } from './schema.js';
 import { readText } from './io.js';
 import { act, $, sheet, closeSheet, toast, ask, btn, row } from './ui.js';
-import { head, sec, go } from './core.js';
+import { head, sec, go, fhero } from './core.js';
+import { shows } from './starts.js';
 import { V, rerender } from './views-main.js';
 
 const LOOK = { goals: ['metas', 'target', 'objetivos'], projects: ['proyectos', 'folder', 'proyectos'], trips: ['viaje', 'plane', 'viajes'], gifts: ['personas', 'gift', 'personas'], routines: ['entrenos', 'gym', 'deporte'], events: ['agenda', 'cal', 'agenda'], orders: ['pedidos', 'box', 'pedidos'], homes: ['casa', 'home', 'vivienda'], certs: ['carrera', 'work', 'carrera'], wins: ['carrera', 'star', 'carrera'], wishes: ['planes', 'star', 'planes'], workouts: ['entrenos', 'gym', 'deporte'], meals: ['comida', 'food', 'comida'], daily: ['dia', 'heart', 'deporte'], notes: ['entrenos', 'edit', 'cuaderno'], memory: ['ias', 'brain', 'ias'], tx: ['gastos', 'money', 'gastos'] };
@@ -36,7 +37,7 @@ const lots = () => { const L = X.lots(meta()).slice().reverse(); return L.length
 const lack = () => W.missing.length > 0 && h`<details class="fold"><summary>Falta por conseguir${ico('next')}</summary><div><ul class="hxm">${W.missing.map(m => h`<li>${m}</li>`)}</ul></div></details>`;
 
 V.historico = () => {
-  if (!W) return h`${head('Histórico')}<div class="hx0">${pick('Elegir archivo', 'hot wide')}</div>${lots()}`;
+  if (!W) return h`${fhero('Histórico', '', h`<div class="say">Trae lo que ya tenías</div>`, 'ajustes')}<div class="btns lead-btns">${pick('Elegir archivo', 'hot wide')}</div>${lots()}${shows('Caben', [['gym', 'Entrenos', 'entrenos'], ['food', 'Comidas', 'comida'], ['money', 'Gastos', 'gastos'], ['cal', 'Fechas', 'agenda'], ['target', 'Metas', 'metas'], ['folder', 'Proyectos', 'proyectos'], ['plane', 'Viajes', 'viaje'], ['home', 'Viviendas', 'casa'], ['box', 'Pedidos', 'pedidos']])}`;
   if (W.done) return result();
   const C = [...Object.keys(X.INTO), ''], G = C.map(c => [c, W.rows.filter(x => (c ? x.col === c : !Object.hasOwn(X.INTO, x.col)) && (!W.only || x.state === W.only))]).filter(g => g[1].length), k = picked().length;
   return h`${head('Histórico')}<div class="hxs" role="group" aria-label="Filtrar">${Object.entries(X.STATE).filter(([s]) => n(s) || s === 'nuevo').map(([s, t]) => h`<button class="${s}" data-a="hxonly" data-x="${s}" aria-pressed="${W.only === s}"><b>${n(s)}</b><span>${t}</span></button>`)}</div>

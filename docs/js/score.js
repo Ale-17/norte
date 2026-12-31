@@ -77,6 +77,7 @@ export function score(db, st, d, now, rec = (db.scores || []).find(x => x.id ===
   // Decir «No entrené» da lo mismo que se había estimado; una nota ya cerrada conserva la suya.
   if (!T.n && T.rest === 'no') t.v = t.part = closed && rec.T != null ? rec.T : mv.v;
   c.est = c.v != null && said ? c.v : (open || E.enough) ? guess('c', cv) : null; c.why = E.why; t.est = t.v ?? (T.n || T.rest || late ? mv.v : null); t.why = closed && !T.n && !T.rest ? [] : T.n || T.rest || late ? mv.why : []; s.est = s.v ?? (S.v.s1 == null && S.v.s2 == null ? null : guess('s', S.v)); s.why = rested(dy, S.v);
+  if (!open && !closed && !E.T.n && !T.n && !T.rest && s.est == null) { t.est = null; t.why = []; }   // un día sin ningún registro no enseña nada
   const all = total(c.v, t.v, s.v), known = [c, t, s].map((x, i) => [x.est, [PART.c, PART.t, PART.s][i]]).filter(x => x[0] != null), wt = sum(known, x => x[1]), sofar = c.est == null || (!open && t.est == null) ? null : fix(sum(known, x => x[0] * x[1]) / wt), miss = [c.v == null && 'comida', t.v == null && 'entreno', s.v == null && 'sueño'].filter(Boolean), tot = closed ? all : open ? null : sofar;
   return { d, open, closed, newer, ready: all, est: !closed && tot != null, live: open && !closed ? sofar : null, wt: closed ? 100 : wt, total: tot, band: band(tot), word: WORD[band(tot)], miss, c, t, s, any: E.T.n > 0 || T.n > 0 || T.rest != null || Object.values(s.f).some(v => v != null) };
 }
