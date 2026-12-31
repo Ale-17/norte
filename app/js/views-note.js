@@ -15,9 +15,9 @@ const fresh = () => h`<button class="paper new" data-a="notenew">${ico('plus')}<
 export const strip = D => sec('Cuaderno', h`<div class="papers">${fresh()}${order(D.notes).slice(0, 6).map(paper)}</div>`, D.notes.length > 2 && more('Todas', 'go', 'cuaderno'));
 let find = '';
 V.cuaderno = () => {
-  const L = order(db().notes); return h`${fhero('Cuaderno', ibtn('plus', 'notenew', '', 'Nueva nota'), say(L.length ? plural(L.length, 'nota', 'notas') : 'Tu primera nota'), 'entrenos')}${L.length > 3 && h`<input id="nq" type="search" value="${find}" placeholder="Buscar" aria-label="Buscar en el cuaderno" autocomplete="off">`}<div class="papers wrap" id="nl">${list(L)}</div>`;
+  const L = order(db().notes); return h`${fhero('Cuaderno', ibtn('plus', 'notenew', '', 'Nueva nota'), say(L.length ? plural(L.length, 'nota', 'notas') : 'Tu primera nota'), 'entrenos')}<div class="btns lead-btns">${btn('Nueva nota', 'notenew', '', 'hot wide', 'plus')}</div>${L.length > 3 && h`<input id="nq" type="search" value="${find}" placeholder="Buscar" aria-label="Buscar en el cuaderno" autocomplete="off">`}<div class="papers wrap" id="nl">${list(L)}</div>`;
 };
-const list = L => { const q = plain(find), R = q ? L.filter(n => plain(`${n.title || ''} ${n.text}`).includes(q)) : L; return h`${!q && fresh()}${R.map(paper)}${q && !R.length && h`<p class="lead">Sin resultados.</p>`}`; };
+const list = L => { const q = plain(find), R = q ? L.filter(n => plain(`${n.title || ''} ${n.text}`).includes(q)) : L; return h`${R.map(paper)}${q && !R.length && h`<p class="lead">Sin resultados.</p>`}`; };
 act.notenew = t => { const n = S.put('notes', null, { title: '', text: typeof t === 'string' ? t : '', fav: false }); go('nota-' + n.id); if (!t) setTimeout(() => $('#nt')?.focus(), 350); return n; };
 
 const reading = r => r.ex.length > 0 && h`<div class="nex">${r.ex.map((e, i) => h`${e.g && e.g !== r.ex[i - 1]?.g && h`<small class="exg">${e.g}</small>`}${!e.g && r.ex[i - 1]?.g && h`<small class="exg">Después</small>`}<div class="${e.doubt && 'doubt'}"><b>${e.name}</b><span>${e.n} × ${e.reps || '¿reps?'}${e.kg != null ? ` · ${num(e.kg, 2)} kg${e.each ? '/mano' : ''}` : ''}</span></div>`)}</div>`;

@@ -4,6 +4,7 @@ import * as WX from './weather.js';
 import { tile } from './brand.js';
 import { land } from './land.js';
 import { skyTop } from './scene.js';
+import { dress, dock } from './chrome.js';
 import { h, ico, today, addDays, stamp, relDate, longDate, plural, eur, sum, readNum, cap, uid, shortDate } from './util.js';
 import * as S from './store.js';
 import * as L from './logic.js';
@@ -201,10 +202,11 @@ function render() {
   } catch (e) { console.error(e); v.innerHTML = String(h`${head('Algo ha fallado')}<div class="empty"><p>Tus datos siguen guardados.</p>${btn('Ir a Hoy', 'go', 'hoy')}</div>`); }
   frame(v, name); hydrate(v); clearCharts(); if (name === 'vivienda') calcDraw();
   const tab = { gastos: 'gastos', suscripciones: 'gastos', comida: 'comida', deporte: 'deporte', entreno: 'deporte', entrenodia: 'deporte', cuaderno: 'deporte', nota: 'deporte', ocio: 'ocio' }[name] || (['hoy', 'dia'].includes(name) ? 'hoy' : '');
-  document.body.dataset.v = name; if (S.own) { const f = $('.fh', v); window.claude.tint(f ? getComputedStyle(f).getPropertyValue('--s1').trim() : skyTop()); }
-  $('#nav').innerHTML = String(h`<div class="dk">${TABS.map(t => h`<a href="#${t[0]}" ${tab === t[0] ? 'aria-current=page' : ''}>${ico(t[2])}${t[1]}</a>`)}</div><button class="cap" data-a="capture" aria-label="Apuntar">${ico('plus')}</button>`);
+  document.body.dataset.v = name; const hd = $('.fh', v), tone = hd ? getComputedStyle(hd).getPropertyValue('--s1').trim() : skyTop();
+  dock(TABS, tab);
   const on = $('.tabs [aria-current=true]', v), bar = on?.parentElement; if (bar) bar.scrollLeft = on.offsetLeft - (bar.clientWidth - on.offsetWidth) / 2;
   if (moved) { if (!route) { v.classList.add('in'); clearTimeout(inT); inT = setTimeout(() => v.classList.remove('in'), 1200); } else v.classList.remove('in'); const top = byTab; byTab = false; route = full; scrollTo(0, !top && scroll[full] && ['hoy', 'agenda', 'objetivos', 'vida', 'tareas', 'proyectos', 'gastos', 'suscripciones', 'deporte', 'comida', 'correo'].includes(full) ? scroll[full] : 0); }
+  dress(hd?.classList.contains('mfh') ? '#12061f' : tone);
 }
 /** Cambiar de pantalla es inmediato: el primer fotograma ya está completo. Solo entre «Más» y una sección la tarjeta crece hasta ser la cabecera, y al volver hace el camino contrario. */
 let from = null, byTab = false; document.addEventListener('click', e => { const n = e.target.closest('#nav a'); byTab = !!n; if (n?.getAttribute('href') === '#' + route) scrollTo({ top: 0, behavior: 'smooth' }); from = e.target.closest('.mods [data-f],.tile[data-f],.scard[data-f],.mcard[data-f]'); }, true);

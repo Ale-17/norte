@@ -1,4 +1,5 @@
 // Pantalla Hoy: qué toca ahora, el hilo del día, el cuerpo, las recomendaciones y el correo que pide algo.
+import { sportIco } from './sport.js';
 import { skyNow } from './views-sky.js';
 import { storyDue } from './views-recap.js';
 import { h, ico, today, addDays, stamp, longDate, shortDate, relDate, weekStart, ym, toMin, toTime, num, eur, plural, cap, esc, DAY1 } from './util.js';
@@ -69,7 +70,7 @@ const doThread = (x, now) => {
   const past = x.m != null && (x.e ?? x.m) < now.min && !['slot'].includes(x.k), done = ['trained', 'meal'].includes(x.k), why = x.k === 'task' ? cap((x.why || []).join(' · ')) : '';
   const sub = [x.proposed && 'Propuesta', x.k === 'slot' ? 'Sin anotar' : x.k === 'train' ? '' : x.sub, x.k === 'task' && (x.dur || x.t?.dur) && `${x.dur || x.t.dur} min`, why].filter(Boolean).join(' · ');
   const to = { event: ['open', x.x], task: ['edit', 'task|' + x.t?.id], train: ['startses', x.id], trained: ['go', 'entreno-' + x.id], meal: ['edit', 'meal|' + x.id], slot: ['meal', x.type], work: ['setup', ''] }[x.k];
-  return h`<li class="k-${x.k} ${past && 'past'} ${x.proposed && 'prop'} ${done && 'fin'}"><time>${x.m != null ? toTime(x.m) : ''}</time>${x.k === 'task' ? h`<button class="node" data-a="done" data-x="${x.t.id}" aria-label="Completar ${x.title}">${ico('check')}</button>` : h`<span class="node">${ico(done ? 'check' : IC[x.k])}</span>`}<button class="what" data-a="${to[0]}" data-x="${to[1]}"><b>${x.title}</b>${sub && h`<small>${sub}</small>`}</button></li>`;
+  return h`<li class="k-${x.k} ${past && 'past'} ${x.proposed && 'prop'} ${done && 'fin'}"><time>${x.m != null ? toTime(x.m) : ''}</time>${x.k === 'task' ? h`<button class="node" data-a="done" data-x="${x.t.id}" aria-label="Completar ${x.title}">${ico('check')}</button>` : ['train', 'trained'].includes(x.k) ? h`<span class="node spn">${sportIco({ title: x.title, kind: x.kind })}${done && h`<u>${ico('check')}</u>`}</span>` : h`<span class="node">${ico(done ? 'check' : IC[x.k])}</span>`}<button class="what" data-a="${to[0]}" data-x="${to[1]}"><b>${x.title}</b>${sub && h`<small>${sub}</small>`}</button></li>`;
 };
 function thread(P, now, D, ref, ln) {
   const A = L.agenda(D, ref, ref, ln).filter(x => !x.time && ['event', 'trip', 'gift', 'gcal'].includes(x.type)), I = P.items.filter(x => !(x.k === 'slot' && x.missed && now.min > x.m + 360)), i = I.findIndex(x => x.k !== 'work' && (x.m ?? (['trained', 'meal'].includes(x.k) ? -1 : 1e4)) > now.min), cut = i < 0 ? I.length : i, few = st().compact, hasTop = I.concat(P.later).some(x => x.top);

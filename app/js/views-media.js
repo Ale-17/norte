@@ -162,6 +162,7 @@ const stage = (L, ref) => { const i0 = Math.max(0, L.findIndex(x => x.id === at)
   <div class="minf">${L.map((x, i) => h`<div class="${i === i0 && 'on'}" ${i !== i0 && new Safe('inert')}><h2>${x.title}</h2><p>${site(x)}${joinS([M.where(x, ref), M.left(x)])}</p>${bar(M.progress(x))}${quick(x, true)}</div>`)}</div></header>`; };
 /** Al pasar, cada cartel gira y encoge según lo lejos que está del centro. */
 function lay(el) {
+  if (!el.isConnected) return;
   const c = el.scrollLeft + el.clientWidth / 2, B = [...el.children]; let n = 0, best = 1e9;
   B.forEach((b, i) => { const d = (b.offsetLeft + b.offsetWidth / 2 - c) / b.offsetWidth, a = Math.min(1, Math.abs(d)), p = b.firstElementChild; p.style.transform = `perspective(700px) translateX(${(-d * 6).toFixed(1)}px) rotateY(${(-Math.max(-1, Math.min(1, d)) * 26).toFixed(1)}deg) scale(${(1 - a * .2).toFixed(3)})`; p.style.filter = a > .02 ? `brightness(${(1 - a * .38).toFixed(2)})` : ''; if (Math.abs(d) < best) { best = Math.abs(d); n = i; } });
   if (+el.dataset.i === n) return; el.dataset.i = n; at = B[n].dataset.x; const H = el.parentNode; [$$('.mbk>div', H), $$('.minf>div', H)].forEach((L, k) => L.forEach((x, i) => { x.classList.toggle('on', i === n); if (k) x.inert = i !== n; }));

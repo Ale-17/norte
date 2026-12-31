@@ -129,4 +129,6 @@ export async function run5(eq) {
   eq('sueño: la deuda no sube las horas que tocan', [{ nBase: 7.8, nLoad: .4, nDebt: 1.3, need: 9.5 }, { nBase: 8.6, nLoad: 1.2, need: 10.4 }, { nBase: 6.9, nLoad: 0, need: 7 }, { need: 9.5 }, { need: 8 }, {}].map(y => { const t = QS.target(y); return t && +t.toFixed(2); }), [8.2, 9, 7, 8.5, 8, null]);
   const PK = (await import('../app/js/picks.js')).PICKS, { picOk } = await import('../app/js/poster.js');
   eq('ver y leer: los títulos para empezar no se repiten y su portada es de un sitio permitido', [new Set(PK.map(x => x.kind + x.title)).size === PK.length, PK.every(x => !x.img || picOk(x.img)), PK.every(x => x.year && (x.kind === 'peli' ? x.min && x.wiki : x.src))], [true, true, true]);
+  const nav = document.querySelector('#nav') || document.body.appendChild(Object.assign(document.createElement('nav'), { id: 'nav' })); const CH = await import('../app/js/chrome.js'); nav.replaceChildren(); CH.dock([['hoy', 'Hoy', 'sun'], ['ocio', 'Ocio', 'tv']], 'ocio'); const on = () => [...document.querySelectorAll('#nav [aria-current=page]')].map(a => a.dataset.k); const uno = on(); CH.dock([['hoy', 'Hoy', 'sun'], ['ocio', 'Ocio', 'tv']], 'hoy');
+  eq('barra: una sola pestaña encendida y sin volver a pintarla', [uno, on(), document.querySelectorAll('#nav .dk').length], [['ocio'], ['hoy'], 1]);
 }

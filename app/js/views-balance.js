@@ -1,4 +1,5 @@
 // Mis días: la nota 40/40/20, el resumen de cada día, y la semana y el mes con los mismos datos.
+import { sportIco } from './sport.js';
 import { foodPic } from './dish.js';
 import { h, Safe, ico, today, addDays, stamp, longDate, relDate, num, plural, cap, dow, DAY1, DAYS, sum, ym, monthEnd, monthName, addMonths, weekStart, readNum, eur } from './util.js';
 import * as S from './store.js';
@@ -13,6 +14,7 @@ import { land } from './land.js';
 import { trail, GOAL } from './steps.js';
 
 const joinS = a => a.filter(Boolean).join(' · '), sh = v => v == null ? '–' : Q.show(v);
+const GI = { c1: 'food', c2: 'leaf', c3: 'bolt', c4: 'cake', c5: 'food', s1: 'moon', s2: 'moon', s3: 'timer', s4: 'sun', p: 'run', t1: 'timer', t2: 'gym', t: 'gym' };
 export const DIM = [['c', 'Comida', 'food'], ['t', 'Entreno', 'gym'], ['s', 'Sueño', 'moon']], tName = X => X.t.off ? 'Descanso' : 'Entreno';
 let bd = null, tab = 'dia', wk = 0, cm = 0;
 act.diago = d => { tab = 'dia'; bd = d && d < today() ? d : null; location.hash === '#dia' ? rerender() : go('dia'); };
@@ -89,11 +91,11 @@ export function card(X, [k, n, icon]) {
 }
 function day(D, s, now) {
   const d = bd || now.date, X = Q.score(D, s, d, now), A = B.analyse(D, s, d, now), T = A.food, v = shown(X), lack = !X.open && v == null, sure = X.closed && !X.newer, fix = !X.closed && !(X.open && (now.min >= 1200 || X.ready != null));
-  const items = [...T.list.map(m => ({ t: m.time, title: m.title, v: m.kcal != null ? `${num(m.kcal, 0)} kcal` : '', a: 'mealopen', x: m.id, pic: foodPic(m.title) })), ...A.works.map(({ w, kcal }) => ({ t: w.startedAt, title: w.title, v: joinS([w.km > 0 && `${num(w.km)} km`, w.min && `${w.min} min`]) || (kcal != null ? `${num(kcal, 0)} kcal` : ''), a: 'go', x: 'entreno-' + w.id, f: 'entrenos', i: 'gym' })), ...D.events.filter(e => e.date === d && e.time).map(e => ({ t: e.time, title: e.title, v: e.end ? `Hasta las ${e.end}` : '', a: 'open', x: 'event|' + e.id, f: 'agenda', i: 'cal' }))].sort((a, b) => (a.t || '99') < (b.t || '99') ? -1 : 1);
+  const items = [...T.list.map(m => ({ t: m.time, title: m.title, v: m.kcal != null ? `${num(m.kcal, 0)} kcal` : '', a: 'mealopen', x: m.id, pic: foodPic(m.title) })), ...A.works.map(({ w, kcal }) => ({ t: w.startedAt, title: w.title, v: joinS([w.km > 0 && `${num(w.km)} km`, w.min && `${w.min} min`]) || (kcal != null ? `${num(kcal, 0)} kcal` : ''), a: 'go', x: 'entreno-' + w.id, pic: sportIco(w) })), ...D.events.filter(e => e.date === d && e.time).map(e => ({ t: e.time, title: e.title, v: e.end ? `Hasta las ${e.end}` : '', a: 'open', x: 'event|' + e.id, f: 'agenda', i: 'cal' }))].sort((a, b) => (a.t || '99') < (b.t || '99') ? -1 : 1);
   const hero = h`${nav(d === now.date ? `Hoy, ${longDate(d).split(' de ')[0]}` : cap(longDate(d)), 'dianav', 1, d < now.date, 'Día anterior', 'Día siguiente')}${reel(D, s, d, now)}<div class="scoreh"><button class="rgb" data-a="${lack ? X.t.blind && X.c.est != null ? 'diaset' : 'fullday' : fix ? 'diaset' : 'dianota'}" data-x="${d}" aria-label="${lack ? 'Completar el día' : X.closed ? 'Cambiar la nota' : 'Ajustar la nota'}">${v != null ? rings(X, 'lg') : new Safe(String(rings(X, 'lg')).replace(/<text.*<\/text>/, '<path class="rpl" d="M80 58v44M58 80h44"/>'))}</button><h2>${v != null ? X.open && !X.closed ? 'De momento' : Q.WORD[Q.band(v)] : X.open ? 'Día en marcha' : X.t.blind && X.c.est != null ? 'Falta el entreno' : X.c.T.n ? 'Faltan comidas' : 'Sin comidas anotadas'}</h2><p class="eqn">${X.est ? tag('est') : ''}${v != null && !X.open ? versusUsual(D, d, v) : ''}</p>${pills3(X)}</div>`;
   const body = h`<div class="btns lead-btns">${X.c.est == null ? btn('Contar lo que comí', 'fullday', d, 'hot', 'spark') : btn(sure ? 'Cambiar la nota' : X.newer ? 'Revisar la nota' : fix ? 'Ajustar la nota' : 'Cerrar el día', fix ? 'diaset' : 'dianota', d, sure || fix ? 'soft' : 'hot', sure || fix ? 'edit' : 'check')}</div>
     ${(v != null || X.any) && sec(v != null ? `Por qué un ${sh(v)}` : 'La nota', h`<div class="dims">${DIM.map(k => card(X, k))}</div>`)}
-    ${v != null && X.gain.length > 0 && sec('Dónde se han ido los puntos', h`<div class="gns">${X.gain.slice(0, 4).map(g => h`<button data-a="diaset" data-x="${d}|${g.k}" class="d-${g.k}"><i></i><span><b>${g.name}</b>${g.text && h`<small>${g.text}</small>`}</span><strong>−${num(g.pts, 0)}</strong></button>`)}</div>`)}
+    ${v != null && X.gain.length > 0 && sec('Puntos perdidos', h`<div class="gns">${X.gain.slice(0, 4).map(g => h`<button data-a="diaset" data-x="${d}|${g.k}" class="d-${g.k}"><span class="ric">${ico(GI[g.id] || 'gym')}</span><span><b>${g.name}</b>${g.text && h`<small>${g.text}</small>`}<u style="--w:${(g.pts / X.gain[0].pts * 100).toFixed(0)}%"></u></span><strong>−${num(g.pts, 0)}</strong></button>`)}</div>`, h`<b class="gnt">−${num(100 - v, 0)}</b>`)}
     ${mosaic(D, X, A, T, d)}
     <div class="btns addrow3">${btn('Comida', 'diameal', d, 'soft', 'food')}${btn('Entreno', 'diawork', d, 'soft', 'gym')}${btn('Estado', 'diabody', d, 'soft', 'heart')}</div>
     ${items.length > 0 && sec('Hora a hora', h`<ol class="hilo" id="ddet">${items.map(x => h`<li><time>${x.t || ''}</time><button data-a="${x.a}" data-x="${x.x}">${x.pic || h`<span class="ric" data-f="${x.f}">${ico(x.i)}</span>`}<span><b>${x.title}</b>${x.v && h`<small>${x.v}</small>`}</span></button></li>`)}</ol>`)}
