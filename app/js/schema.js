@@ -47,7 +47,7 @@ export const ENT = {
     ['trip', 'Viaje o evento', 'ref', { col: 'trips', ...adv }], ['notes', 'Notas', 'area', adv],
     ['conf', 'Confidencial: no se comparte con la IA', 'check', adv]] },
   event: { col: 'events', one: 'evento', art: 'el', icon: 'cal', fields: [
-    ['title', 'Nombre', 'text', { req: 1, big: 1 }], ['date', 'Fecha', 'date', { req: 1 }], ['time', 'Hora', 'time'], ['endTime', 'Hasta', 'time'],
+    ['title', 'Nombre', 'text', { req: 1, big: 1, ph: 'Qué es' }], ['date', 'Fecha', 'date', { req: 1 }], ['time', 'Hora', 'time'], ['endTime', 'Hasta', 'time'],
     ['type', 'Tipo', 'chips', { opts: EVTYPE }], ['place', 'Lugar', 'text'],
     ['endDate', 'Termina el día', 'date', adv], ['repeat', 'Repetición', 'select', { opts: REPEAT, ...adv }], ['area', 'Área', 'chips', { opts: AREAS, ...adv }],
     ['trip', 'Viaje o evento', 'ref', { col: 'trips', ...adv }], ['important', 'Importante: avisar con antelación', 'check', adv],
@@ -62,7 +62,7 @@ export const ENT = {
     ['milestones', 'Hitos', 'list'],
     ['why', 'Por qué te importa', 'area', adv], ['parent', 'Contribuye a', 'ref', { col: 'goals', ...adv }], ['status', 'Estado', 'seg', { opts: GSTATUS, ...adv }], ['notes', 'Notas', 'area', adv]] },
   project: { col: 'projects', one: 'proyecto', art: 'el', icon: 'folder', fields: [
-    ['title', 'Nombre', 'text', { req: 1, big: 1 }], ['next', 'Próximo paso', 'text'], ['due', 'Fecha objetivo', 'date'], ['status', 'Estado', 'chips', { opts: PSTATUS }],
+    ['title', 'Nombre', 'text', { req: 1, big: 1, ph: 'Qué quieres montar' }], ['next', 'Próximo paso', 'text'], ['due', 'Fecha objetivo', 'date'], ['status', 'Estado', 'chips', { opts: PSTATUS }],
     ['area', 'Ámbito', 'seg', { opts: { proyectos: 'Personal', trabajo: 'Trabajo' } }],
     ['prio', 'Prioridad', 'seg', { opts: PRIO, num: 1 }], ['desc', 'Descripción', 'area', adv],
     ['aim', 'Objetivo del proyecto', 'area', adv], ['budget', 'Presupuesto (€)', 'money', adv], ['goal', 'Meta asociada', 'ref', { col: 'goals', ...adv }],
@@ -92,7 +92,7 @@ export const ENT = {
     ['title', 'Nombre', 'text', { req: 1, big: 1 }], ['kind', 'Tipo', 'chips', { opts: ACCK }], ['value', 'Valor hoy (€)', 'money', { virtual: 1 }],
     ['liquid', 'Cuenta como dinero disponible', 'check'], ['notes', 'Notas', 'area', adv]] },
   sub: { col: 'subs', one: 'suscripción', art: 'la', icon: 'loop', fields: [
-    ['title', 'Nombre', 'text', { req: 1, big: 1 }], ['amount', 'Importe (€)', 'money', { req: 1 }],
+    ['title', 'Nombre', 'text', { req: 1, big: 1, ph: 'Netflix, gimnasio…' }], ['amount', 'Importe (€)', 'money', { req: 1 }],
     ['every', 'Cada cuánto', 'chips', { opts: EVERY }], ['next', 'Próximo cobro', 'date'],
     ['warn', 'Avísame antes', 'seg', { opts: { 0: 'No', 1: '1 día', 3: '3 días', 7: '7 días' }, num: 1 }], ['auto', 'Anotar cada cobro en Gastos', 'check'],
     ['cat', 'Categoría', 'cat'], ['cancelBy', 'Cancelar antes de', 'date', adv], ['url', 'Enlace de gestión', 'url', adv], ['off', 'Dada de baja', 'check', adv]] },
@@ -104,20 +104,20 @@ export const ENT = {
     ['community', 'Comunidad al mes (€)', 'money', adv], ['ibi', 'IBI al año (€)', 'money', adv], ['rooms', 'Habitaciones', 'num', adv],
     ['nego', 'Margen de negociación', 'text', adv], ['notes', 'Notas', 'area', adv]] },
   trip: { col: 'trips', one: 'viaje o evento', art: 'el', icon: 'plane', fields: [
-    ['title', 'Nombre', 'text', { req: 1, big: 1 }], ['kind', 'Tipo', 'seg', { opts: { viaje: 'Viaje', competicion: 'Competición', evento: 'Evento' } }], ['dest', 'Destino o lugar', 'text'],
+    ['title', 'Nombre', 'text', { req: 1, big: 1, ph: 'A dónde vamos' }], ['kind', 'Tipo', 'seg', { opts: { viaje: 'Viaje', competicion: 'Competición', evento: 'Evento' } }], ['dest', 'Destino o lugar', 'text'],
     ['from', 'Empieza', 'date'], ['to', 'Termina', 'date'], ['budget', 'Presupuesto (€)', 'money'], ['tz', 'Hora local de allí', 'select', { opts: ZONES, ...adv }], ['notes', 'Notas', 'area', adv]] },
   wish: { col: 'wishes', one: 'plan pendiente', art: 'el', icon: 'star', fields: [
-    ['title', 'Nombre', 'text', { req: 1, big: 1 }], ['kind', 'Tipo', 'seg', { opts: WISHK }], ['place', 'Dónde', 'text'], ['url', 'Enlace', 'url'], ['notes', 'Notas', 'area'],
+    ['title', 'Nombre', 'text', { req: 1, big: 1, ph: 'Un sitio, una cena…' }], ['kind', 'Tipo', 'seg', { opts: WISHK }], ['place', 'Dónde', 'text'], ['url', 'Enlace', 'url'], ['notes', 'Notas', 'area'],
     ['done', 'Ya lo he hecho', 'check', adv], ['doneAt', 'Cuándo', 'date', adv]] },
   gift: { col: 'gifts', one: 'regalo', art: 'el', icon: 'gift', fields: [
-    ['title', 'Regalo', 'text', { req: 1, big: 1 }], ['who', 'Para quién', 'text'], ['date', 'Para cuándo', 'date'], ['status', 'Estado', 'seg', { opts: GIFTS }],
+    ['title', 'Regalo', 'text', { req: 1, big: 1, ph: 'Qué le regalas' }], ['who', 'Para quién', 'text'], ['date', 'Para cuándo', 'date'], ['status', 'Estado', 'seg', { opts: GIFTS }],
     ['budget', 'Presupuesto (€)', 'money'], ['cost', 'Coste real (€)', 'money'], ['eta', 'Entrega prevista', 'date'], ['url', 'Enlace', 'url', adv], ['notes', 'Notas', 'area', adv]] },
   order: { col: 'orders', one: 'pedido', art: 'el', icon: 'box', fields: [
     ['title', 'Qué has pedido', 'text', { req: 1, big: 1 }], ['shop', 'Tienda', 'text'], ['amount', 'Importe (€)', 'money'], ['date', 'Pedido el', 'date'],
     ['eta', 'Entrega prevista', 'date'], ['status', 'Estado', 'chips', { opts: ORDERS }], ['need', 'Me hace falta para', 'date', adv], ['gift', 'Es un regalo', 'ref', { col: 'gifts', ...adv }],
     ['url', 'Enlace de seguimiento', 'url', adv], ['num', 'Número de pedido', 'text', adv], ['back', 'Devolver antes de', 'date', adv], ['trip', 'Viaje o evento', 'ref', { col: 'trips', ...adv }], ['project', 'Proyecto', 'ref', { col: 'projects', ...adv }], ['notes', 'Notas', 'area', adv]] },
   cert: { col: 'certs', one: 'preparación', art: 'la', icon: 'work', fields: [
-    ['title', 'Nombre', 'text', { req: 1, big: 1 }], ['field', 'Área', 'pick', { from: 'fields' }], ['issuer', 'Entidad', 'text'], ['status', 'Estado', 'seg', { opts: CERTS }], ['exam', 'Fecha de examen', 'date'], ['next', 'Siguiente paso', 'text'], ['topics', 'Temario', 'list'],
+    ['title', 'Nombre', 'text', { req: 1, big: 1, ph: 'Qué preparas' }], ['field', 'Área', 'pick', { from: 'fields' }], ['issuer', 'Entidad', 'text'], ['status', 'Estado', 'seg', { opts: CERTS }], ['exam', 'Fecha de examen', 'date'], ['next', 'Siguiente paso', 'text'], ['topics', 'Temario', 'list'],
     ['got', 'Obtenida el', 'date', { when: ['status', 'obtenida'] }], ['expires', 'Caduca el', 'date', { when: ['status', 'obtenida'] }], ['url', 'Enlace', 'url', adv], ['notes', 'Notas', 'area', adv]] },
   win: { col: 'wins', one: 'logro', art: 'el', icon: 'star', fields: [
     ['title', 'Qué has conseguido', 'text', { req: 1, big: 1 }], ['impact', 'Impacto o resultado', 'area', { ph: 'Qué cambió, con cifras si las tienes' }], ['date', 'Fecha', 'date', { req: 1 }],

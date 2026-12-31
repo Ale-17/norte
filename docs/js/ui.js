@@ -88,7 +88,7 @@ function control(f) {
     case 'text': return x.big ? h`<input id="${id}" class="big" data-k="${k}" type="text" value="${v ?? ''}" placeholder="${x.ph || label}" aria-label="${label}" autocomplete="off">` : inp('text', 'autocomplete="off"');
     case 'url': return inp('url', 'inputmode="url" autocomplete="off"');
     case 'area': return h`<textarea id="${id}" data-k="${k}" rows="3" placeholder="${x.ph || ''}">${v ?? ''}</textarea>`;
-    case 'num': case 'money': return h`<input id="${id}" class="${x.big ? 'big amount' : ''}" data-k="${k}" type="text" inputmode="decimal" autocomplete="off" value="${v == null ? '' : String(typeof v === 'number' ? type === 'money' && v % 1 ? v.toFixed(2) : Math.round(v * 100) / 100 : v).replace('.', ',')}" placeholder="${x.ph || (type === 'money' ? '0,00' : 'Añadir')}" aria-label="${label}">`;
+    case 'num': case 'money': return h`<input id="${id}" class="${x.big ? 'big amount' : ''}" data-k="${k}" type="text" inputmode="decimal" autocomplete="off" value="${v == null ? '' : String(typeof v === 'number' ? type === 'money' && v % 1 ? v.toFixed(2) : Math.round(v * 100) / 100 : v).replace('.', ',')}" placeholder="${x.ph || (type === 'money' ? x.big ? '0,00' : '0' : 'Añadir')}" aria-label="${label}">`;
     case 'date': { const Q = quickDays(k); return h`${when('date')}${Q && h`<div class="qd">${Q.map(([n, d]) => h`<button type="button" data-a="fset" data-x="${k}|${d}" aria-pressed="${v === d}">${n}</button>`)}</div>`}`; }
     case 'time': return when('time');
     case 'select': return h`<select id="${id}" data-k="${k}">${Object.entries(x.opts).map(([a, b]) => h`<option value="${a}" ${String(v ?? '') === a && new Safe('selected')}>${b}</option>`)}</select>`;
@@ -110,8 +110,8 @@ function control(f) {
 }
 const visible = f => { const w = f[3]?.when; return !w || w.slice(1).includes(F.v[w[0]]); };
 const fieldHtml = f => {
-  const [k, label, type, x = {}] = f, r = isRow(f);
-  if (r) return h`<div class="field fr t-${type}" data-f="${k}" ${(!visible(f) || type === 'ref' && !F.v[k] && !S.all(x.col).some(d => openRef(x.col, d) && d.id !== F.id)) && new Safe('hidden')}>${type !== 'check' && h`<label for="f-${k}">${ico(k === 'next' && type === 'date' ? 'cal' : KICO[k] || FICO[type])}<span>${label}</span></label>`}${control(f)}<p class="err" id="e-${k}" hidden></p></div>`;
+  const [k, l0, type, x = {}] = f, r = isRow(f), unit = /\((€|m²)\)$/.exec(l0)?.[1], label = l0.replace(/ \((€|m²)\)$/, '');
+  if (r) return h`<div class="field fr t-${type}" data-f="${k}" ${(!visible(f) || type === 'ref' && !F.v[k] && !S.all(x.col).some(d => openRef(x.col, d) && d.id !== F.id)) && new Safe('hidden')}>${type !== 'check' && h`<label for="f-${k}">${ico(k === 'next' && type === 'date' ? 'cal' : KICO[k] || FICO[type])}<span>${label}</span></label>`}${unit ? h`<span class="un">${control(f)}<i>${unit}</i></span>` : control(f)}<p class="err" id="e-${k}" hidden></p></div>`;
   return h`<div class="field t-${type}" data-f="${k}" ${!visible(f) && new Safe('hidden')}>${!x.big && type !== 'check' && h`<label for="f-${k}">${label}</label>`}${control(f)}<p class="err" id="e-${k}" hidden></p></div>`;
 };
 function redraw(k) { const f = F.fields.find(f => f[0] === k), el = $(`[data-f="${k}"]`, F.el); if (el) { const at = $('.chips', el)?.scrollLeft; el.outerHTML = String(fieldHtml(f)); const c = at && $(`[data-f="${k}"] .chips`, F.el); if (c) c.scrollLeft = at; } }

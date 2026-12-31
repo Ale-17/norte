@@ -21,3 +21,15 @@ export async function run(eq) {
   eq('selector: febrero de 2027 empieza en lunes', K.grid('2027-02')[0], '2027-02-01');
   const css = await (await fetch('../app/css/app.css')).text(); eq('versión 3: los campos de fecha tienen selector propio', /\.pkb/.test(css) && /\.pkp/.test(css), true);
 }
+export async function run2(eq) {
+  const K = await import('../app/js/pack.js'), P = await import('../app/js/path.js'), T = (dest, o = {}) => K.packFor({ title: 'Viaje', dest, kind: 'viaje', from: '2027-04-02', to: '2027-04-05', ...o });
+  eq('maleta: los números salen de las noches', [T('Roma').find(x => /Camisetas/.test(x)), T('Roma', { to: '2027-04-30' }).find(x => /Camisetas/.test(x)), T('Roma', { to: '2027-04-02' }).some(x => /Camisetas/.test(x))], ['Camisetas × 4', 'Camisetas × 8', false]);
+  eq('maleta: el sitio manda', [T('Mallorca').includes('Bañador'), T('Islandia').includes('Guantes'), T('Roma').includes('Bañador'), T('Tokio').includes('Pasaporte'), T('Londres').includes('Adaptador de enchufe'), T('Madrid').includes('DNI')], [true, true, false, true, true, true]);
+  eq('maleta: competir lleva lo suyo y no repite', (L => [L.includes('Geles'), new Set(L).size === L.length])(T('Valencia', { kind: 'competicion' })), [true, true]);
+  eq('maleta: lo que ya está en documentos no se repite', T('Madrid', { docs: [{ t: 'DNI' }] }).includes('DNI'), false);
+  eq('maleta: cada cosa en su grupo', ['DNI', 'Camisetas × 4', 'Neceser', 'Cargador del móvil', 'Dron', 'Crema solar'].map(K.bagOf), ['papeles', 'ropa', 'aseo', 'aparatos', 'otros', 'aseo']);
+  eq('maleta: los índices apuntan a la lista guardada', K.bags([{ t: 'Neceser' }, { t: 'DNI', d: true }]).map(b => [b.k, b.items[0].i, !!b.items[0].d]), [['papeles', 1, true], ['aseo', 0, false]]);
+  const g = (h, o = {}) => P.forecast({ mode: 'num', start: 82, target: 80, history: h, ...o }, '2027-02-01');
+  eq('meta: el ritmo da una fecha', g([{ d: '2027-01-01', v: 82 }, { d: '2027-01-31', v: 81 }], { due: '2027-03-31' }), { on: '2027-03-02', week: -1 / 30 * 7, slack: 29 });
+  eq('meta: sin datos bastantes o alejándose, sin fecha', [g([{ d: '2027-01-31', v: 81 }]), g([{ d: '2027-01-29', v: 82 }, { d: '2027-01-31', v: 81 }]), g([{ d: '2027-01-01', v: 81 }, { d: '2027-01-31', v: 82 }]), g([{ d: '2027-01-01', v: 82 }, { d: '2027-01-31', v: 80 }])], [null, null, null, null]);
+}

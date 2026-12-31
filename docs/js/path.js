@@ -49,15 +49,16 @@ export function zoneGap(tz, home, date) {
   try { const at = new Date((date || '2027-01-01') + 'T12:00:00Z'), off = z => { const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: z, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(at).map(x => [x.type, x.value])); return (Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute) - at) / 6e4; }; return off(tz) - off(home); } catch { return 0; }
 }
 export const homeTime = (time, gap) => { const m = toMin(time) - gap, d = Math.floor(m / 1440); return toTime(((m % 1440) + 1440) % 1440) + (d < 0 ? ' del día antes' : d > 0 ? ' del día siguiente' : ''); };
-export const PACK = {
-  viaje: ['DNI o pasaporte', 'Cargadores y batería', 'Ropa interior y calcetines', 'Ropa para cada día', 'Neceser', 'Medicación habitual', 'Auriculares', 'Ropa de deporte'],
-  competicion: ['DNI', 'Dorsal o inscripción', 'Zapatillas', 'Ropa de competir', 'Ropa de recambio', 'Comida y geles', 'Agua', 'Toalla y chanclas', 'Reloj cargado'],
-  evento: ['Entrada', 'DNI', 'Cargador']
-};
 /** Avances por semana en las ocho últimas, de la más antigua a esta: lo anotado y las tareas hechas. */
 export function pulse(p, tasks, ref) {
   const out = Array(8).fill(0); for (const d of [...(p.log || []).map(x => x.d), ...(p.decisions || []).map(x => x.d), ...tasks.filter(t => t.project === p.id && t.doneAt).map(t => t.doneAt)]) { const k = d ? Math.floor(diffDays(d, ref) / 7) : -1; if (k >= 0 && k < 8) out[7 - k]++; }
   return out;
 }
 /** Tipo de plan por lo que se escribe. Si no está claro, no lo decide. */
+/** A qué fecha lleva el ritmo de los últimos tres meses: hacen falta dos valores separados una semana y que se acerque. */
+export function forecast(g, ref) {
+  if (g.mode !== 'num' || g.target == null) return null; const H = (g.history || []).filter(x => x.v != null && x.d >= addDays(ref, -92)); if (H.length < 2) return null;
+  const a = H[0], z = H.at(-1), days = diffDays(a.d, z.d), left = g.target - z.v, step = (z.v - a.v) / days; if (days < 7 || !left || !step || Math.sign(step) !== Math.sign(left)) return null;
+  const n = Math.ceil(left / step), on = addDays(z.d, n); return n > 1500 || on < ref ? null : { on, week: step * 7, slack: g.due ? diffDays(on, g.due) : null };
+}
 export const planKind = s => { const t = String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); return /\b(cenar|comer|desayunar|restaurante|taberna|tapas|brunch|vermut|menu)\b/.test(t) ? 'restaurante' : /\b(viaj\w+|escapada|volar|isla|ruta por|recorrer|finde en)\b/.test(t) ? 'destino' : ''; };
