@@ -5,14 +5,13 @@ import * as S from './store.js';
 import * as F from './food.js';
 import * as B from './balance.js';
 import * as Q from './score.js';
-import * as OLD from './legacy.js';
 import { act, $, $$, sheet, closeSheet, btn, ask, tag, toast, onHydrate } from './ui.js';
 import { logo } from './brand.js';
 import { db, st, go, save, fhero, tabs, sec, more, ibtn } from './core.js';
 import { V, rerender } from './views-main.js';
 import { land } from './land.js';
 
-const joinS = a => a.filter(Boolean).join(' · '), sh = v => v == null ? '–' : Q.show(v), dec = v => num(v, 2);
+const joinS = a => a.filter(Boolean).join(' · '), sh = v => v == null ? '–' : Q.show(v);
 export const DIM = [['c', 'Comida', 'food'], ['t', 'Entreno', 'gym'], ['s', 'Sueño', 'moon']], tName = X => X.t.isRest ? 'Descanso' : 'Entreno';
 let bd = null, tab = 'dia', wk = 0, cm = 0;
 act.diago = d => { tab = 'dia'; bd = d && d < today() ? d : null; location.hash === '#dia' ? rerender() : go('dia'); };
@@ -24,26 +23,23 @@ act.diamon = n => { cm = Math.min(0, cm + +n); rerender(); };
 /* ---------- La nota: un anillo en tres tramos, tan largos como lo que pesa cada pilar ---------- */
 const CIR = 2 * Math.PI * 65, SEG = { c: [0, .4], t: [.4, .4], s: [.8, .2] }, LG = 17, MI = 21;
 const len = (k, w) => SEG[k][1] * CIR - w - 5, turn = (k, w) => ((SEG[k][0] * CIR + (w + 5) / 2) / CIR * 360 - 90).toFixed(1), dash = (k, v, w = LG) => `${(Math.max(0, Math.min(100, v || 0)) / 100 * len(k, w)).toFixed(1)} ${CIR.toFixed(1)}`;
-const mid = X => X.closed ? String(sh(X.total)) : X.ready != null ? String(sh(X.ready)) : `${3 - X.miss.length}/3`;
-const arcs = (X, w) => DIM.map(([k]) => { const v = X[k] ? X[k].v ?? X[k].part : 0, a = `cx="80" cy="80" r="65" stroke-width="${w}" transform="rotate(${turn(k, w)} 80 80)"`; return `<circle class="rt0 r-${k}" ${a} stroke-dasharray="${dash(k, 100, w)}"/><circle class="r-${k} ${v > 0 ? '' : 'nil'}" data-k="${k}" ${a} stroke-dasharray="${dash(k, v, w)}"/>`; }).join('');
+/** La nota que se enseña: la confirmada, la estimada o, hoy, la que se lleva. */
+export const shown = X => X.total ?? X.live ?? null;
+const val = P => P.v ?? P.est ?? null, mid = X => shown(X) != null ? String(sh(shown(X))) : '–';
+const arcs = (X, w) => DIM.map(([k]) => { const v = X[k] ? val(X[k]) ?? (X.open ? X[k].part : 0) : 0, a = `cx="80" cy="80" r="65" stroke-width="${w}" transform="rotate(${turn(k, w)} 80 80)"`; return `<circle class="rt0 r-${k}" ${a} stroke-dasharray="${dash(k, 100, w)}"/><circle class="r-${k} ${v > 0 ? '' : 'nil'}" data-k="${k}" ${a} stroke-dasharray="${dash(k, v, w)}"/>`; }).join('');
 export function rings(X, size = '') {
-  const m = mid(X), say = DIM.map(([k, n]) => `${n} ${X[k].v == null ? 'pendiente' : sh(X[k].v)}`).join(', ');
-  return new Safe(`<svg viewBox="0 0 160 160" class="rings ${size} ${X.closed ? '' : 'soft'}" role="img" aria-label="Nota ${X.closed ? m : 'pendiente'}. ${say}">${arcs(X, size === 'sm' ? MI : LG)}<text x="80" y="82" class="${m.length > 2 ? 'sm' : ''}">${m}</text></svg>`);
+  const m = mid(X), say = DIM.map(([k, n]) => `${n} ${val(X[k]) == null ? 'pendiente' : sh(val(X[k]))}`).join(', ');
+  return new Safe(`<svg viewBox="0 0 160 160" class="rings ${size} ${shown(X) != null ? '' : 'soft'}" role="img" aria-label="Nota ${shown(X) != null ? m : 'pendiente'}${X.est ? ', estimada' : ''}. ${say}">${arcs(X, size === 'sm' ? MI : LG)}<text x="80" y="82" class="${m.length > 2 ? 'sm' : ''}">${m}</text></svg>`);
 }
-/** Un día en pequeño: su nota, lo que lleva hoy o un más si está por poner. */
-const X3 = x => x.ready != null ? sh(x.ready) : '+';
-function coin(x, first, now) {
-  const old = !x.fut && x.total == null && past(x, first, now) ? OLD.score(db(), st(), x.d, now).total : null, today1 = x.d === now.date, t = x.total != null ? sh(x.total) : x.fut ? '' : old != null ? old : today1 ? X3(x) : x.any ? '+' : '';
-  return { say: x.total != null ? `${sh(x.total)}, ${x.word}` : x.fut ? 'aún no' : old != null ? `${old}, nota anterior` : x.any || today1 ? 'pendiente' : 'sin datos', svg: new Safe(`<svg viewBox="0 0 160 160" class="rings mi ${x.fut ? 'fut' : x.total == null ? x.any || today1 ? 'soft' : 'none' : ''}" aria-hidden="true">${arcs(x, MI)}<text x="80" y="83" class="${String(t).length > 2 ? 'sm' : ''}">${t}</text></svg>`) };
+/** Un día en pequeño: su nota o un más si le falta algo. */
+function coin(x, now) {
+  const today1 = x.d === now.date, v = x.fut ? null : shown(x), n = v != null ? sh(v) : x.any || today1 ? '+' : '';
+  return { say: x.fut ? 'aún no' : v != null ? `${n}, ${today1 && !x.closed ? 'de momento' : Q.WORD[Q.band(v)]}${x.est ? ', estimada' : ''}` : x.any || today1 ? 'pendiente' : 'sin datos', svg: new Safe(`<svg viewBox="0 0 160 160" class="rings mi ${x.fut ? 'fut' : v == null ? x.any || today1 ? 'soft' : 'none' : ''}" aria-hidden="true">${arcs(x, MI)}<text x="80" y="83" class="${String(n).length > 2 ? 'sm' : ''}">${n}</text></svg>`) };
 }
-const coins = (L, sel, first, now) => L.map(x => { const c = coin(x, first, now); return h`<button data-a="diago" data-x="${x.d}" class="${x.d === sel && 'sel'} ${x.d === now.date && 'now'}" ${x.fut && new Safe('disabled')} aria-current="${x.d === sel}" aria-label="${longDate(x.d)}: ${c.say}${x.t?.isRest ? ', descanso' : ''}"><em>${DAY1[dow(x.d)]}</em>${c.svg}<small>${+x.d.slice(8)}</small></button>`; });
-const lines = X => h`<span class="tri">${DIM.map(([k, n]) => h`<span class="d-${k}"><i></i><span>${k === 't' ? tName(X) : n}</span><b class="${X[k].v == null && 'no'}">${sh(X[k].v)}</b></span>`)}</span>`;
+const coins = (L, sel, now) => L.map(x => { const c = coin(x, now); return h`<button data-a="diago" data-x="${x.d}" class="${x.d === sel && 'sel'} ${x.d === now.date && 'now'}" ${x.fut && new Safe('disabled')} aria-current="${x.d === sel}" aria-label="${longDate(x.d)}: ${c.say}${x.t?.isRest ? ', descanso' : ''}"><em>${DAY1[dow(x.d)]}</em>${c.svg}<small>${+x.d.slice(8)}</small></button>`; });
+const lines = X => h`<span class="tri">${DIM.map(([k, n]) => h`<span class="d-${k}"><i></i><span>${k === 't' ? tName(X) : n}</span><b class="${val(X[k]) == null && 'no'}">${sh(val(X[k]))}</b></span>`)}</span>`;
 /** Días apilados: cada tramo es lo que ese pilar aporta a la nota. */
-const stack = (D, first, now) => h`<div class="wks">${D.map(x => { const o = !x.fut && x.total == null && past(x, first, now); return h`<button data-a="diago" data-x="${x.d}" class="${x.d === now.date && 'now'}" ${x.fut && new Safe('disabled')} aria-label="${longDate(x.d)}: ${x.total != null ? sh(x.total) : x.fut ? 'aún no' : 'pendiente'}${x.t?.isRest ? ', descanso' : ''}"><small>${x.total != null ? sh(x.total) : ''}</small><span class="wbar ${x.total == null && (o ? 'pre' : 'nil')}">${x.total != null && DIM.map(([k]) => h`<i class="d-${k}" style="height:${(x[k].v * Q.PART[k] / 100).toFixed(1)}%"></i>`)}</span><em>${DAY1[dow(x.d)]}${x.t?.isRest && h`<u></u>`}</em></button>`; })}</div>`;
-/** Los días anteriores a la primera nota cerrada se enseñan aparte, con el cálculo de entonces. */
-const firstDay = D => D.scores.filter(x => x.closed).map(x => x.id).sort()[0] || '9999';
-const past = (x, first, now) => x.d < first && x.d < now.date;
-
+const stack = (D, now) => h`<div class="wks">${D.map(x => h`<button data-a="diago" data-x="${x.d}" class="${x.d === now.date && 'now'}" ${x.fut && new Safe('disabled')} aria-label="${longDate(x.d)}: ${x.total != null ? sh(x.total) : x.fut ? 'aún no' : 'pendiente'}${x.t?.isRest ? ', descanso' : ''}"><small>${x.total != null ? sh(x.total) : ''}</small><span class="wbar ${x.total == null && 'nil'}">${x.total != null && DIM.map(([k]) => h`<i class="d-${k}" style="height:${((val(x[k]) || 0) * Q.PART[k] / (x.wt || 100)).toFixed(1)}%"></i>`)}</span><em>${DAY1[dow(x.d)]}${x.t?.isRest && h`<u></u>`}</em></button>`)}</div>`;
 /* ================= Pantalla ================= */
 V.dia = () => {
   const D = db(), now = stamp(), s = st(), X = { dia: day, semana: week, mes: month }[tab](D, s, now);
@@ -51,8 +47,8 @@ V.dia = () => {
 };
 /** Semanas seguidas que se pasan con el dedo. La elegida queda a la vista. */
 function reel(D, s, d, now) {
-  const cur = weekStart(now.date), w = weekStart(d), a = w < addDays(cur, -28) ? w : addDays(cur, -28), first = firstDay(D);
-  return h`<div class="dwk" aria-label="Días">${Array.from({ length: 5 }, (_, i) => { const o = addDays(a, i * 7); return o <= cur && h`<div class="${o === w && 'on'}">${coins(Array.from({ length: 7 }, (_, j) => { const x = addDays(o, j); return x > now.date ? { d: x, fut: true } : Q.score(D, s, x, now); }), d, first, now)}</div>`; })}</div>`;
+  const cur = weekStart(now.date), w = weekStart(d), a = w < addDays(cur, -28) ? w : addDays(cur, -28);
+  return h`<div class="dwk" aria-label="Días">${Array.from({ length: 5 }, (_, i) => { const o = addDays(a, i * 7); return o <= cur && h`<div class="${o === w && 'on'}">${coins(Array.from({ length: 7 }, (_, j) => { const x = addDays(o, j); return x > now.date ? { d: x, fut: true } : Q.score(D, s, x, now); }), d, now)}</div>`; })}</div>`;
 }
 onHydrate(r => { const o = $('.dwk>.on', r) || $('.dwk>.on'); if (o) o.parentNode.scrollLeft = o.offsetLeft - o.parentNode.offsetLeft; });
 /* Con el dedo sobre la nota se pasa de día. */
@@ -76,33 +72,36 @@ function mosaic(D, X, A, T, d) {
 act.diadet = () => $('#ddet')?.closest('.s').scrollIntoView({ behavior: 'smooth', block: 'start' });
 const near = (v, u) => { const x = sh(v) - sh(u); return x ? `${Math.abs(x)} ${x > 0 ? 'más' : 'menos'} que tu media` : 'Igual que tu media'; };
 /** Los tres pilares en tres pastillas que se tocan. */
-export const pills3 = (X, a = 'diaset') => h`<div class="plr">${DIM.map(([k, n, icon]) => h`<button data-a="${a}" data-x="${X.d}|${k}" class="d-${k}" aria-label="${k === 't' ? tName(X) : n}, ${X[k].v == null ? 'pendiente' : sh(X[k].v)}"><i>${ico(icon)}</i><b>${X[k].v == null ? ico('plus') : sh(X[k].v)}</b></button>`)}</div>`;
-export const versusUsual = (D, d, v) => { const u = Q.usual(D.scores, d); return u == null ? '' : near(v, u); };
+export const pills3 = (X, a = 'diaset') => h`<div class="plr">${DIM.map(([k, n, icon]) => h`<button data-a="${a}" data-x="${X.d}|${k}" class="d-${k}" aria-label="${k === 't' ? tName(X) : n}, ${val(X[k]) == null ? 'pendiente' : sh(val(X[k]))}"><i>${ico(icon)}</i><b>${val(X[k]) == null ? ico('plus') : sh(val(X[k]))}</b></button>`)}</div>`;
+/** Días anteriores con nota, confirmada o estimada. */
+const before = (D, d, n) => Array.from({ length: n }, (_, i) => Q.score(D, st(), addDays(d, -i - 1), stamp()).total);
+export const versusUsual = (D, d, v) => { const L = before(D, d, 30).filter(x => x != null); return L.length < 5 ? '' : near(v, sum(L) / L.length); };
+const inRow = (D, now) => { const L = before(D, now.date, 90), n = L.findIndex(x => x == null); return (n < 0 ? L.length : n) + (Q.score(D, st(), now.date, now).closed ? 1 : 0); };
 const nav = (title, a, back, fwd, wb, wf) => h`<div class="mnav">${ibtn('back', a, '-1', wb)}<b>${title}</b>${fwd ? ibtn('next', a, '1', wf) : h`<span class="ib"></span>`}</div>`;
 
+/** Un pilar con lo que ha sumado y lo que ha restado. */
 function card(X, [k, n, icon]) {
-  const P = X[k], w = Q.PART[k], rest = k === 't' && P.isRest, one = k === 't' && P.list.length === 1, f = k !== 't' ? [P.f, P.text] : one ? [P.list[0].v, P.list[0].text] : null;
-  const why = k === 't' ? rest ? P.rest === 'plan' ? 'Descanso previsto' : joinS(['Descanso adaptado', (S.get('scores', X.d) || {}).why?.toLowerCase()]) : P.rest === 'no' && !P.n ? 'Sin entreno' : !P.n ? 'Sin anotar' : one ? P.list[0].w.title : plural(P.n, 'entreno', 'entrenos') : k === 'c' && !P.T.n && P.v == null ? 'Sin anotar' : '';
-  return h`<button class="dimc d-${k}" data-a="diaset" data-x="${X.d}|${k}"><header><span class="ric">${ico(rest ? 'moon' : icon)}</span><span><b>${k === 't' ? tName(X) : n}</b><small>${joinS([why, P.v != null ? `${dec(P.v * w / 100)} de ${w} puntos` : `${w} % de la nota`])}</small></span>${P.v != null ? h`<strong>${sh(P.v)}</strong>` : h`<span class="ponme">${ico('plus')}</span>`}</header>
-    ${f && !rest && h`<div class="fx">${Q.FACT[k].map(([id, name]) => h`<span class="${f[0][id] == null && 'no'}"><i><u style="width:${f[0][id] ?? 0}%"></u></i><small>${name}</small></span>`)}</div>`}${k === 't' && P.list.length > 1 && h`<div class="fx">${P.list.map(x => h`<span class="${x.score == null && 'no'}"><i><u style="width:${x.score ?? 0}%"></u></i><small>${x.w.title}${x.extra ? ' (extra)' : ''}</small></span>`)}</div>`}</button>`;
+  const P = X[k], v = val(P), rest = k === 't' && P.isRest, W = (P.why || []).filter(x => x.text), none = k === 's' ? 'Sin datos de sueño' : k === 'c' ? P.T.n ? 'Faltan comidas' : 'Sin anotar' : 'Sin anotar';
+  return h`<button class="dimc d-${k}" data-a="${k === 'c' && v == null ? 'fullday' : 'diaset'}" data-x="${k === 'c' && v == null ? X.d : `${X.d}|${k}`}"><header><span class="ric">${ico(rest ? 'moon' : icon)}</span><span><b>${k === 't' ? tName(X) : n}</b><small>${v == null ? none : X.open && !X.closed ? `${Q.PART[k]} % de la nota` : `${num(v * Q.PART[k] / X.wt, 0)} de ${num(Q.PART[k] * 100 / X.wt, 0)} puntos`}</small></span>${v != null ? h`<strong>${sh(v)}</strong>` : h`<span class="ponme">${ico('plus')}</span>`}</header>${v != null && h`<i class="dbar"><u style="width:${v.toFixed(0)}%"></u></i>`}
+    ${W.length > 0 && h`<ul class="dwhy">${[...W].sort((a, b) => a.ok - b.ok).map(x => h`<li class="${x.ok > 0 ? 'g' : x.ok < 0 ? 'b' : ''}"><i>${ico(x.ok > 0 ? 'up' : x.ok < 0 ? 'down' : 'minus')}</i>${x.text}</li>`)}</ul>`}</button>`;
 }
 function day(D, s, now) {
-  const d = bd || now.date, X = Q.score(D, s, d, now), A = B.analyse(D, s, d, now), T = A.food, old = !X.closed && past(X, firstDay(D), now) ? OLD.score(D, s, d, now).total : null;
+  const d = bd || now.date, X = Q.score(D, s, d, now), A = B.analyse(D, s, d, now), T = A.food, v = shown(X), lack = !X.open && v == null, sure = X.closed && !X.newer, fix = !X.closed && !(X.open && (now.min >= 1200 || X.ready != null));
   const items = [...T.list.map(m => ({ t: m.time, title: m.title, v: m.kcal != null ? `${num(m.kcal, 0)} kcal` : '', a: 'mealopen', x: m.id, pic: foodPic(m.title) })), ...A.works.map(({ w, kcal }) => ({ t: w.startedAt, title: w.title, v: joinS([w.km > 0 && `${num(w.km)} km`, w.min && `${w.min} min`]) || (kcal != null ? `${num(kcal, 0)} kcal` : ''), a: 'go', x: 'entreno-' + w.id, f: 'entrenos', i: 'gym' })), ...D.events.filter(e => e.date === d && e.time).map(e => ({ t: e.time, title: e.title, v: e.end ? `Hasta las ${e.end}` : '', a: 'open', x: 'event|' + e.id, f: 'agenda', i: 'cal' }))].sort((a, b) => (a.t || '99') < (b.t || '99') ? -1 : 1);
-  const hero = h`${nav(d === now.date ? `Hoy, ${longDate(d).split(' de ')[0]}` : cap(longDate(d)), 'dianav', 1, d < now.date, 'Día anterior', 'Día siguiente')}${reel(D, s, d, now)}<div class="scoreh"><button class="rgb" data-a="dianota" data-x="${d}" aria-label="${X.closed ? 'Cambiar la nota' : 'Poner nota'}">${X.closed || X.ready != null ? rings(X, 'lg') : new Safe(String(rings(X, 'lg')).replace(/<text.*<\/text>/, '<path class="rpl" d="M80 58v44M58 80h44"/>'))}</button><h2>${X.closed ? X.word : X.ready != null ? 'Lista para guardar' : d === now.date ? 'Día en marcha' : 'Sin nota'}</h2>${X.closed ? h`<p class="eqn">${versusUsual(D, d, X.total)}</p>` : old != null && h`<p class="eqn">Nota anterior: ${old}</p>`}${pills3(X)}</div>`;
-  const body = h`<div class="btns lead-btns">${btn(X.closed ? X.newer ? 'Revisar la nota' : 'Cambiar la nota' : 'Poner nota', 'dianota', d, X.closed && !X.newer ? 'soft' : 'hot', X.closed ? 'edit' : 'check')}</div>
+  const hero = h`${nav(d === now.date ? `Hoy, ${longDate(d).split(' de ')[0]}` : cap(longDate(d)), 'dianav', 1, d < now.date, 'Día anterior', 'Día siguiente')}${reel(D, s, d, now)}<div class="scoreh"><button class="rgb" data-a="${lack ? 'fullday' : fix ? 'diaset' : 'dianota'}" data-x="${d}" aria-label="${lack ? 'Completar el día' : X.closed ? 'Cambiar la nota' : 'Ajustar la nota'}">${v != null ? rings(X, 'lg') : new Safe(String(rings(X, 'lg')).replace(/<text.*<\/text>/, '<path class="rpl" d="M80 58v44M58 80h44"/>'))}</button><h2>${v != null ? X.open && !X.closed ? 'De momento' : Q.WORD[Q.band(v)] : X.open ? 'Día en marcha' : X.c.T.n ? 'Faltan comidas' : 'Sin comidas anotadas'}</h2><p class="eqn">${X.est ? tag('est') : ''}${v != null && !X.open ? versusUsual(D, d, v) : ''}</p>${pills3(X)}</div>`;
+  const body = h`<div class="btns lead-btns">${X.c.est == null ? btn('Contar lo que comí', 'fullday', d, 'hot', 'spark') : btn(sure ? 'Cambiar la nota' : X.newer ? 'Revisar la nota' : fix ? 'Ajustar la nota' : 'Cerrar el día', fix ? 'diaset' : 'dianota', d, sure || fix ? 'soft' : 'hot', sure || fix ? 'edit' : 'check')}</div>
+    ${(v != null || X.any) && sec(v != null ? `Por qué un ${sh(v)}` : 'La nota', h`<div class="dims">${DIM.map(k => card(X, k))}</div>`)}
     ${mosaic(D, X, A, T, d)}
     <div class="btns addrow3">${btn('Comida', 'diameal', d, 'soft', 'food')}${btn('Entreno', 'diawork', d, 'soft', 'gym')}${btn('Estado', 'diabody', d, 'soft', 'heart')}</div>
     ${items.length > 0 && sec('Hora a hora', h`<ol class="hilo" id="ddet">${items.map(x => h`<li><time>${x.t || ''}</time><button data-a="${x.a}" data-x="${x.x}">${x.pic || h`<span class="ric" data-f="${x.f}">${ico(x.i)}</span>`}<span><b>${x.title}</b>${x.v && h`<small>${x.v}</small>`}</span></button></li>`)}</ol>`)}
-    ${sec('La nota', h`<div class="dims">${DIM.map(k => card(X, k))}</div>`)}
     ${B.week(D, s, now.date, now).low && h`<div class="note">${ico('heart')}<div><b>Varios días comiendo muy poco</b></div></div>`}
     ${T.kcal != null && A.need && sec('Comido y gastado', h`<div class="pts eb">${[['Comido', T.kcal, 'c'], ['Gastado', A.need, 'g']].map(([n, v, k]) => h`<div class="pt ${k}"><span>${n}</span><small>${num(v, 0)} kcal</small><i><u style="width:${(v / Math.max(T.kcal, A.need) * 100).toFixed(0)}%"></u></i></div>`)}</div>`, more('Detalle', 'diahow', d))}
     ${items.length > 0 && h`<div class="btns" style="margin-top:22px">${btn(S.own ? 'Preguntar a una IA' : 'Preguntar a Claude', 'diaai', d, 'soft wide', 'spark')}</div>`}`;
   return { hero, body };
 }
 /** La media de unos días, con el mismo anillo que un día. */
-const mean = (P, dif, than) => { const none = P.total == null, X = { closed: !none, total: P.total, ready: null, miss: [1, 2, 3], c: { v: P.c }, t: { v: P.t }, s: { v: P.s } }, x = dif && Math.round(dif.total);
-  return h`<div class="avh">${none ? new Safe(String(rings(X)).replace(/>0\/3</, '>–<')) : rings(X)}<div><h2>${none ? 'Sin notas' : Q.WORD[Q.band(P.total)]}</h2><p>${P.of ? `${P.ok} de ${plural(P.of, 'día', 'días')} con nota` : 'Aún sin días terminados'}</p>${dif && h`<span class="dlt">${x ? `${x > 0 ? '+' : '−'}${Math.abs(x)} que ${than}` : `Igual que ${than}`}</span>`}</div></div>`; };
+const mean = (P, dif, than) => { const none = P.total == null, X = { closed: !none, total: P.total, c: { v: P.c }, t: { v: P.t }, s: { v: P.s } }, x = dif && Math.round(dif.total);
+  return h`<div class="avh">${none ? rings(X) : rings(X)}<div><h2>${none ? 'Sin notas' : Q.WORD[Q.band(P.total)]}</h2><p>${P.of ? `${P.ok} de ${plural(P.of, 'día', 'días')} con nota` : 'Aún sin días terminados'}</p>${dif && h`<span class="dlt">${x ? `${x > 0 ? '+' : '−'}${Math.abs(x)} que ${than}` : `Igual que ${than}`}</span>`}</div></div>`; };
 /** Las notas del mes en una línea. Solo se unen días seguidos: los huecos se quedan huecos. */
 function curve(all) {
   const on = all.map((x, i) => x.total != null ? i : -1).filter(i => i >= 0), L = all.slice(on[0] ?? 0, (on.at(-1) ?? 0) + 1);
@@ -113,15 +112,15 @@ function curve(all) {
 const dims = (P, dif) => h`<div class="dims mini">${DIM.map(([k, n, icon]) => h`<div class="dimc d-${k}"><header><span class="ric">${ico(icon)}</span><span><b>${n}</b>${dif && h`<small>${Math.abs(dif[k]) < .5 ? 'Igual que antes' : `${dif[k] > 0 ? '+' : '−'}${num(Math.abs(dif[k]), 0)} puntos`}</small>`}</span><strong>${sh(P[k])}</strong></header><div class="fx"><span><i><u style="width:${P[k] ?? 0}%"></u></i></span></div></div>`)}</div>`;
 const facts = (P, run) => (P.sessions > 0 || P.rests > 0 || run > 1) && h`<div class="stats">${run > 1 && h`<div><small>Días seguidos</small><b>${run}</b></div>`}<div><small>Entrenos</small><b>${P.sessions}</b></div><div><small>Descansos</small><b>${P.rests}</b></div>${P.quality != null && h`<div><small>Media de los entrenos</small><b>${sh(P.quality)}</b></div>`}</div>`;
 function week(D, s, now) {
-  const a = addDays(weekStart(now.date), wk * 7), b = addDays(a, 6), P = Q.period(D, s, a, b, now), n = wk ? 7 : Math.max(1, P.of), R = Q.period(D, s, addDays(a, -7), addDays(a, n - 8), now), dif = Q.versus(P, R), todo = P.days.filter(x => !x.fut && !x.closed && x.any && x.d < now.date), m = x => monthName(x).slice(0, 3);
-  const hero = h`${nav(wk ? `${+a.slice(8)}${ym(a) === ym(b) ? '' : ' ' + m(a)} – ${+b.slice(8)} ${m(b)}` : 'Esta semana', 'diawk', 1, wk < 0, 'Semana anterior', 'Semana siguiente')}${mean(P, dif, 'la anterior')}${stack(P.days, firstDay(D), now)}`;
-  return { hero, body: h`${dims(P, dif)}${facts(P, P.running && Q.streak(D.scores, now.date))}${todo.length > 0 && sec('Sin nota', h`<div class="chips">${todo.map(x => h`<button data-a="dianota" data-x="${x.d}">${cap(DAYS[dow(x.d)])}</button>`)}</div>`)}` };
+  const a = addDays(weekStart(now.date), wk * 7), b = addDays(a, 6), P = Q.period(D, s, a, b, now), n = wk ? 7 : Math.max(1, P.of), R = Q.period(D, s, addDays(a, -7), addDays(a, n - 8), now), dif = Q.versus(P, R), todo = P.days.filter(x => !x.fut && x.total == null && x.any && x.d < now.date), m = x => monthName(x).slice(0, 3);
+  const hero = h`${nav(wk ? `${+a.slice(8)}${ym(a) === ym(b) ? '' : ' ' + m(a)} – ${+b.slice(8)} ${m(b)}` : 'Esta semana', 'diawk', 1, wk < 0, 'Semana anterior', 'Semana siguiente')}${mean(P, dif, 'la anterior')}${stack(P.days, now)}`;
+  return { hero, body: h`${dims(P, dif)}${facts(P, P.running && inRow(D, now))}${todo.length > 0 && sec('Por completar', h`<div class="chips">${todo.map(x => h`<button data-a="diago" data-x="${x.d}">${cap(DAYS[dow(x.d)])}</button>`)}</div>`)}` };
 }
 function month(D, s, now) {
-  const m = ym(addMonths(ym(now.date) + '-01', cm)), a = m + '-01', P = Q.period(D, s, a, monthEnd(a), now), first = firstDay(D), prev = Q.period(D, s, addMonths(a, -1), cm ? addDays(a, -1) : addDays(addMonths(a, -1), Math.max(1, P.of) - 1), now), dif = Q.versus(P, prev);
+  const m = ym(addMonths(ym(now.date) + '-01', cm)), a = m + '-01', P = Q.period(D, s, a, monthEnd(a), now), prev = Q.period(D, s, addMonths(a, -1), cm ? addDays(a, -1) : addDays(addMonths(a, -1), Math.max(1, P.of) - 1), now), dif = Q.versus(P, prev);
   const hero = h`${nav(cap(monthName(a)), 'diamon', 1, cm < 0, 'Mes anterior', 'Mes siguiente')}${mean(P, dif, 'el mes pasado')}${curve(P.days)}`;
   const best = P.days.filter(x => x.total != null).sort((p, q) => q.total - p.total)[0];
-  const body = h`<div class="dcal"><header>${DAY1.map(x => h`<span>${x}</span>`)}</header><div>${Array.from({ length: dow(a) }, () => h`<i></i>`)}${coins(P.days, '', first, now)}</div></div>${best && P.ok > 1 && h`<button class="strip dbest" data-a="diago" data-x="${best.d}">${rings(best, 'sm')}<span class="dstx"><small>El mejor día</small><b>${cap(longDate(best.d))}</b></span>${ico('next')}</button>`}${dims(P, dif)}${facts(P, P.running && Q.streak(D.scores, now.date))}`;
+  const body = h`<div class="dcal"><header>${DAY1.map(x => h`<span>${x}</span>`)}</header><div>${Array.from({ length: dow(a) }, () => h`<i></i>`)}${coins(P.days, '', now)}</div></div>${best && P.ok > 1 && h`<button class="strip dbest" data-a="diago" data-x="${best.d}">${rings(best, 'sm')}<span class="dstx"><small>El mejor día</small><b>${cap(longDate(best.d))}</b></span>${ico('next')}</button>`}${dims(P, dif)}${facts(P, P.running && inRow(D, now))}`;
   return { hero, body };
 }
 
@@ -133,22 +132,23 @@ act.diaset = x => {
   const el = Z.el = sheet(d === today() ? 'Tu nota de hoy' : `Nota, ${longDate(d)}`, h`<div class="cztop"><div id="czr"></div><div id="czl"></div></div><div id="cz"></div>`, { cls: 'full', foot: h`<button class="btn hot wide" data-a="czsave" id="czs"></button>` });
   const X = zday(); $('#czr', el).innerHTML = String(rings(X)); czdraw(); if (k) setTimeout(() => $('#cz-' + k, el)?.scrollIntoView({ block: 'start', behavior: 'smooth' }), 260);
 };
-const pick = (k, [id, name, , W], v, mine, text, wid = '') => h`<div class="fq ${v == null && 'no'}"><div><b>${name}</b><small>${joinS([text, v != null && !Q.LEVEL.includes(v) && String(sh(v))])}</small></div><div class="lv" role="radiogroup" aria-label="${name}">${Q.LEVEL.map((l, i) => h`<button data-a="czset" data-x="${id}|${l}|${wid}" role="radio" aria-checked="${v === l}" class="${v === l && mine == null && 'auto'}">${W[i]}</button>`)}</div></div>`;
+const close = v => Q.LEVEL.reduce((a, l) => Math.abs(l - v) < Math.abs(a - v) ? l : a);
+const pick = (k, [id, name, , W], v, mine, text, wid = '') => h`<div class="fq ${v == null && 'no'}"><div><b>${name}</b><small>${joinS([text, v != null && !Q.LEVEL.includes(v) && String(sh(v))])}</small></div><div class="lv" role="radiogroup" aria-label="${name}">${Q.LEVEL.map((l, i) => h`<button data-a="czset" data-x="${id}|${l}|${wid}" role="radio" aria-checked="${v != null && close(v) === l}" class="${v != null && mine == null && close(v) === l && 'auto'}">${W[i]}</button>`)}</div></div>`;
 const WHY = ['Cansancio', 'Molestias', 'Sin tiempo', 'Viaje', 'Otro plan'];
 /** Lleva el anillo a otra nota sin volver a dibujarlo. */
-export function paint(svg, X) { for (const [k] of DIM) { const c = $(`[data-k=${k}]`, svg), v = X[k].v ?? X[k].part; c.setAttribute('stroke-dasharray', dash(k, v)); c.classList.toggle('nil', !(v > 0)); } }
+export function paint(svg, X) { for (const [k] of DIM) { const c = $(`[data-k=${k}]`, svg), v = val(X[k]) ?? X[k].part; c.setAttribute('stroke-dasharray', dash(k, v)); c.classList.toggle('nil', !(v > 0)); } }
 /** Guarda la nota y deja deshacer. */
 export function keep(d, old, rec, X) {
   S.put('scores', d, Q.seal(X, rec, Date.now())); closeSheet(true); if (X.ready != null) navigator.vibrate?.([20, 60, 30]);
-  toast(X.ready != null ? `${sh(X.ready)}. ${Q.WORD[Q.band(X.ready)]}` : 'Guardado, sigue pendiente', 'Deshacer', () => old ? S.put('scores', d, old) : S.del('scores', d));
+  toast(shown(X) ?? X.ready != null ? `${sh(X.ready ?? shown(X))}. ${Q.WORD[Q.band(X.ready ?? shown(X))]}` : 'Guardado', 'Deshacer', () => old ? S.put('scores', d, old) : S.del('scores', d));
 }
 function czdraw() {
-  const X = zday(), { el, rec } = Z, box = (k, n, body) => h`<section class="czb d-${k}" id="cz-${k}"><header><i></i><h3>${n}</h3><b>${sh(X[k].v)}</b></header>${body}</section>`, T = X.t;
+  const X = zday(), { el, rec } = Z, box = (k, n, body) => h`<section class="czb d-${k}" id="cz-${k}"><header><i></i><h3>${n}</h3><b>${sh(val(X[k]))}</b></header>${body}</section>`, T = X.t;
   const train = h`${T.list.map(x => h`${(T.list.length > 1 || x.extra) && h`<h4>${x.w.title}${x.extra ? ', extra' : ''}</h4>`}${Q.FACT.t.map(f => pick('t', f, x.v[f[0]], x.mine[f[0]], x.text[f[0]], x.w.id))}`)}${(!T.n || T.skip.length > 0) && h`<div class="fq ${!T.rest && !rec.rest && 'no'}"><div><b>${T.n ? `${T.skip.map(p => p.title).join(', ')}, sin hacer` : T.planned.length ? T.planned.map(p => p.title).join(', ') : 'Sin entrenos anotados'}</b></div><div class="lv two" role="radiogroup" aria-label="Entreno">${[[T.rest === 'plan' ? 'plan' : 'adapt', 'Tocaba descansar'], ['no', 'No entrené']].map(([v, n]) => h`<button data-a="czrest" data-x="${v}" role="radio" aria-checked="${(rec.rest || T.rest) === v}">${n}</button>`)}</div></div>${T.planned.length > 0 && rec.rest && h`<div class="chips" role="radiogroup" aria-label="Motivo" style="margin-top:10px">${WHY.map(y => h`<button data-a="czwhy" data-x="${y}" role="radio" aria-checked="${rec.why === y}">${y}</button>`)}</div>`}`}`;
   $('#cz', el).innerHTML = String(h`${box('c', 'Comida', Q.FACT.c.map(f => pick('c', f, X.c.f[f[0]], rec.f[f[0]], X.c.text[f[0]])))}${box('t', tName(X), train)}${box('s', 'Sueño y descanso', Q.FACT.s.map(f => pick('s', f, X.s.f[f[0]], rec.f[f[0]], X.s.text[f[0]])))}`);
-  $('#czl', el).innerHTML = String(lines(X)); const svg = $('.rings', el), m = mid(X); svg.classList.toggle('soft', X.ready == null);
+  $('#czl', el).innerHTML = String(lines(X)); const svg = $('.rings', el), m = mid(X); svg.classList.toggle('soft', shown(X) == null);
   paint(svg, X); const t = $('text', svg); t.textContent = m; t.setAttribute('class', m.length > 2 ? 'sm' : '');
-  const no = $$('.fq.no', el).length; $('#czs', el).textContent = X.ready != null ? `Guardar un ${sh(X.ready)}` : no ? `Guardar, ${no === 1 ? 'falta 1' : `faltan ${no}`}` : 'Guardar'; $('#czs', el).classList.toggle('soft', X.ready == null);
+  const no = $$('.fq.no', el).length; $('#czs', el).textContent = (X.ready ?? shown(X)) != null ? `Guardar un ${sh(X.ready ?? shown(X))}` : no ? `Guardar, ${no === 1 ? 'falta 1' : `faltan ${no}`}` : 'Guardar'; $('#czs', el).classList.toggle('soft', (X.ready ?? shown(X)) == null);
 }
 act.czset = x => { const [id, l, w] = x.split('|'), o = w ? Z.rec.w[w] ||= {} : Z.rec.f; o[id] = o[id] === +l ? undefined : +l; if (o[id] === undefined) delete o[id]; navigator.vibrate?.(8); czdraw(); };
 act.czwhy = y => { Z.rec.why = Z.rec.why === y ? '' : y; czdraw(); };
@@ -184,10 +184,10 @@ if (!S.own) act.diaai = d => {
 
 /* ---------- Versiones pequeñas para otras pantallas ---------- */
 export function daysCard(D, s) {
-  const now = stamp(), W = Array.from({ length: 7 }, (_, i) => Q.score(D, s, addDays(now.date, i - 6), now)), X = W[6], Y = W[5], first = firstDay(D), late = now.min < 840 && !Y.closed && Y.any && first <= Y.d, on = !X.closed && (now.min >= 1200 || X.ready != null);
-  return h`<section class="scard dcard" data-f="dia" aria-label="Mis días">${land('dia')}<button class="dch" data-a="diago" data-x="${now.date}"><strong>Mis días</strong><span>Resumen y nota</span>${ico('next')}</button><div class="dw7">${coins(W, now.date, first, now)}</div>${(late || on || X.newer) && h`<div class="btns">${btn(late ? 'Poner nota a ayer' : X.newer ? 'Revisar la nota' : 'Poner nota a hoy', 'dianota', late ? Y.d : now.date, 'inv wide', 'check')}</div>`}</section>`;
+  const now = stamp(), W = Array.from({ length: 7 }, (_, i) => Q.score(D, s, addDays(now.date, i - 6), now)), X = W[6], Y = W[5], late = now.min < 840 && Y.total == null && Y.any, on = !X.closed && (now.min >= 1200 || X.ready != null);
+  return h`<section class="scard dcard" data-f="dia" aria-label="Mis días">${land('dia')}<button class="dch" data-a="diago" data-x="${now.date}"><strong>Mis días</strong><span>Resumen y nota</span>${ico('next')}</button><div class="dw7">${coins(W, now.date, now)}</div>${(late || on || X.newer) && h`<div class="btns">${btn(late ? 'Completar ayer' : X.newer ? 'Revisar la nota' : 'Cerrar el día', late ? 'diago' : 'dianota', late ? Y.d : now.date, 'inv wide', 'check')}</div>`}</section>`;
 }
 export function dayStrip(D, s, d, always) {
   const X = Q.score(D, s, d, stamp()); if (!X.any && !always) return '';
-  return h`<button class="strip" data-a="diago" data-x="${d}">${rings(X, 'sm')}<span class="dstx"><b>${X.closed ? X.word : 'Nota pendiente'}</b><small>${joinS(DIM.filter(([k]) => X[k].v != null).map(([k, n]) => `${k === 't' ? tName(X) : n} ${sh(X[k].v)}`)) || (d === today() ? 'Se cierra al final del día' : 'Sin cerrar')}</small></span>${ico('next')}</button>`;
+  return h`<button class="strip" data-a="diago" data-x="${d}">${rings(X, 'sm')}<span class="dstx"><b>${shown(X) == null ? 'Nota pendiente' : X.open && !X.closed ? 'De momento' : Q.WORD[Q.band(shown(X))]}</b><small>${joinS(DIM.filter(([k]) => val(X[k]) != null).map(([k, n]) => `${k === 't' ? tName(X) : n} ${sh(val(X[k]))}`)) || 'Sin anotar'}</small></span>${ico('next')}</button>`;
 }

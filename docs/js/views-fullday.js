@@ -5,7 +5,7 @@ import * as F from './food.js';
 import * as B from './balance.js';
 import { WHY, ready, call } from './myai.js';
 import { foodPic } from './dish.js';
-import { protRef } from './legacy.js';
+import { protRef } from './balance.js';
 import { act, $, sheet, closeSheet, toast, btn, tag } from './ui.js';
 import { db, save, st } from './core.js';
 import { rows, edit } from './fooded.js';

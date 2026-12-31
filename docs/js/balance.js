@@ -5,6 +5,8 @@ import { addDays, sum, num, plural, plain } from './util.js';
 import * as F from './food.js';
 import * as L from './logic.js';
 
+/** Proteína de referencia: la que eligió el usuario o 1,6 g por kilo si ha dado su peso. */
+export const protRef = (st, kg) => st.protGoal || (kg > 0 ? Math.round(kg * 1.6 / 5) * 5 : null);
 export const DAYF = 1.4, MARGIN = .15;
 const r10 = v => Math.round(v / 10) * 10;
 

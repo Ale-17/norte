@@ -4,7 +4,7 @@ import * as S from './store.js';
 import * as F from './food.js';
 import * as B from './balance.js';
 import { foodPic } from './dish.js';
-import { protRef } from './legacy.js';
+import { protRef } from './balance.js';
 import { act, frow, $, $$, sheet, closeSheet, toast, openForm, btn, row, empty, tag, bars, lineChart } from './ui.js';
 import { db, st, fhero, sec, more, ibtn, save } from './core.js';
 import { V, rerender } from './views-main.js';

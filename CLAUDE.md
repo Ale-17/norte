@@ -21,7 +21,7 @@ App personal instalable (PWA) para Android, en español. Se publica sola en http
 - Muy visual y rápida: lo importante se entiende de un vistazo y se apunta con uno o dos toques.
 - Gastos se centra en gastos y presupuesto. No pide ingresos.
 - El patrimonio (cuentas, aportaciones, sus objetivos y la proyección) solo existe dentro de la zona privada: ni Hoy, búsquedas, revisiones, IA, registros o copias legibles.
-- La nota del día solo se cierra con los tres pilares; lo que falta queda pendiente, nunca a cero. No premia comer de menos ni entrenar sin descanso. Nada de restricciones extremas ni diagnósticos.
+- La nota del día solo se cierra con los tres pilares; lo que falta queda pendiente, nunca a cero. Un día pasado sin confirmar enseña la nota calculada con los registros, marcada «Estimado». No premia comer de menos ni entrenar sin descanso. Nada de restricciones extremas ni diagnósticos.
 - Nada inventado: lo desconocido se muestra como desconocido y lo calculado lleva la marca «Estimado».
 - Los objetivos se proponen; se aceptan, cambian o descartan.
 - Borrar, mover fechas o tocar algo externo pide confirmación.
@@ -29,7 +29,7 @@ App personal instalable (PWA) para Android, en español. Se publica sola en http
 
 ## Mapa
 `ARQUITECTURA.md` explica cada módulo. Sin dependencias ni compilación: módulos ES y Python estándar.
-- `app/js/`: `views-*.js` pantallas, `score.js` nota del día (40 % comida, 40 % entreno, 20 % sueño; `legacy.js` es la anterior), `notebook.js` cuaderno, `vault.js` zona privada cifrada, `money.js` presupuesto, `food.js` comidas, `day.js` plan del día, `store.js` datos.
+- `app/js/`: `views-*.js` pantallas, `score.js` nota del día (40 % comida, 40 % entreno, 20 % sueño), `notebook.js` cuaderno, `vault.js` zona privada cifrada, `money.js` presupuesto, `food.js` comidas, `day.js` plan del día, `store.js` datos.
 - `movil_src/`: `own.js` almacenamiento local, `google.js` Gmail y Calendar, `sw.js` uso sin conexión.
 - `servidor/`: puente con WHOOP y permiso duradero de Google. Se despliega en Cloudflare; los cambios aquí no llegan solos al servidor ya creado.
 - Al añadir un módulo en `app/js/`, inclúyelo en la lista de `tests/fresh.html`.
