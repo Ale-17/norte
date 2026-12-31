@@ -1,12 +1,12 @@
 <!DOCTYPE html><meta charset="utf-8"><title>Preparar app propia</title><p id="o">…</p>
 <script type="module">
-// Abre docs/ desde cero con datos ficticios en IndexedDB. ?vacio sin datos, ?instalar enseña la portada, ?r= ruta
+// Abre docs/ desde cero con datos ficticios en IndexedDB. ?vacio sin datos, ?largo con cinco meses, ?instalar enseña la portada, ?r= ruta
 const q = new URLSearchParams(location.search), P = r => new Promise((ok, no) => { r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); r.onblocked = () => no('bloqueada'); });
 for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister();
 for (const k of await caches.keys()) if (k !== 'norte-fuentes') await caches.delete(k);
 await P(indexedDB.deleteDatabase('norte')); localStorage.clear(); sessionStorage.clear();
 if (!q.has('vacio')) {
-  (await import('/tests/seed.js')).seed();
+  (await import('/tests/seed.js')).seed(q.has('largo'));
   const r = indexedDB.open('norte', 1); r.onupgradeneeded = () => { r.result.createObjectStore('docs', { keyPath: 'k' }).createIndex('c', 'c'); r.result.createObjectStore('blobs', { keyPath: 'id' }); };
   const d = await P(r), t = d.transaction('docs', 'readwrite'), s = t.objectStore('docs');
   for (const k of Object.keys(localStorage)) if (k.startsWith('norte:c:')) { const c = k.slice(8); for (const x of JSON.parse(localStorage[k])) s.put({ k: `${c}/${x.id}`, c, id: x.id, d: x }); }

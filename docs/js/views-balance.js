@@ -6,6 +6,8 @@ import * as S from './store.js';
 import * as F from './food.js';
 import * as B from './balance.js';
 import * as Q from './score.js';
+import * as MO from './month.js';
+import * as WL from './wlive.js';
 import { act, $, $$, sheet, closeSheet, btn, ask, tag, toast, onHydrate, duo } from './ui.js';
 import { logo } from './brand.js';
 import { db, st, go, save, fhero, tabs, sec, more, ibtn } from './core.js';
@@ -21,7 +23,7 @@ act.diago = d => { tab = 'dia'; bd = d && d < today() ? d : null; location.hash 
 act.dianav = n => { const d = addDays(bd || today(), +n); bd = d >= today() ? null : d; rerender(); };
 act.diatab = k => { tab = k; wk = cm = 0; location.hash === '#dia' ? rerender() : go('dia'); };
 act.diawk = n => { wk = Math.min(0, wk + +n); rerender(); };
-act.diamon = n => { cm = Math.min(0, cm + +n); rerender(); };
+act.diamon = n => { cm = Math.min(0, cm + +n); vs = ''; rerender(); };
 
 /* ---------- La nota: un anillo en tres tramos, tan largos como lo que pesa cada pilar ---------- */
 const CIR = 2 * Math.PI * 65, SEG = { c: [0, .4], t: [.4, .4], s: [.8, .2] }, LG = 17, MI = 21;
@@ -96,6 +98,7 @@ function day(D, s, now) {
   const body = h`<div class="btns lead-btns">${X.c.est == null ? btn('Contar lo que comí', 'fullday', d, 'hot', 'spark') : btn(sure ? 'Cambiar la nota' : X.newer ? 'Revisar la nota' : fix ? 'Ajustar la nota' : 'Cerrar el día', fix ? 'diaset' : 'dianota', d, sure || fix ? 'soft' : 'hot', sure || fix ? 'edit' : 'check')}</div>
     ${(v != null || X.any) && sec(v != null ? `Por qué un ${sh(v)}` : 'La nota', h`<div class="dims">${DIM.map(k => card(X, k))}</div>`)}
     ${v != null && X.gain.length > 0 && sec('Puntos perdidos', h`<div class="gns">${X.gain.slice(0, 4).map(g => h`<button data-a="diaset" data-x="${d}|${g.k}" class="d-${g.k}"><span class="ric">${ico(GI[g.id] || 'gym')}</span><span><b>${g.name}</b>${g.text && h`<small>${g.text}</small>`}<u style="--w:${(g.pts / X.gain[0].pts * 100).toFixed(0)}%"></u></span><strong>−${num(g.pts, 0)}</strong></button>`)}</div>`, h`<b class="gnt">−${num(100 - v, 0)}</b>`)}
+    ${monthRow(D, s, d, now)}
     ${mosaic(D, X, A, T, d)}
     <div class="btns addrow3">${btn('Comida', 'diameal', d, 'soft', 'food')}${btn('Entreno', 'diawork', d, 'soft', 'gym')}${btn('Estado', 'diabody', d, 'soft', 'heart')}</div>
     ${items.length > 0 && sec('Hora a hora', h`<ol class="hilo" id="ddet">${items.map(x => h`<li><time>${x.t || ''}</time><button data-a="${x.a}" data-x="${x.x}">${x.pic || h`<span class="ric" data-f="${x.f}">${ico(x.i)}</span>`}<span><b>${x.title}</b>${x.v && h`<small>${x.v}</small>`}</span></button></li>`)}</ol>`)}
@@ -114,20 +117,52 @@ function curve(all) {
   const end = () => { if (run.length > 1) { let s = `M${run[0].x.toFixed(1)} ${run[0].y.toFixed(1)}`; for (let i = 1; i < run.length; i++) { const p = run[i - 1], q = run[i], m = ((p.x + q.x) / 2).toFixed(1); s += `C${m} ${p.y.toFixed(1)} ${m} ${q.y.toFixed(1)} ${q.x.toFixed(1)} ${q.y.toFixed(1)}`; } d += s; a += `${s}L${run.at(-1).x.toFixed(1)} 112L${run[0].x.toFixed(1)} 112Z`; } run = []; }; for (const p of P) p ? run.push(p) : end(); end();
   return new Safe(`<svg class="crv" viewBox="0 0 360 118" role="img" aria-label="Notas del mes, la mejor ${top.v}"><defs><linearGradient id="crg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".34"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs><path class="ca" d="${a}"/><path class="cl" d="${d}"/>${P.filter(Boolean).map(p => `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${p === top ? 6 : 3}" class="${p === top ? 'tp' : ''}"/>`).join('')}<text x="${Math.min(344, Math.max(14, top.x)).toFixed(1)}" y="${(top.y - 12).toFixed(1)}">${top.v}</text></svg>`);
 }
-const dims = (P, dif) => h`<div class="dims mini">${DIM.map(([k, n, icon]) => h`<div class="dimc d-${k}"><header><span class="ric">${ico(icon)}</span><span><b>${n}</b>${dif && h`<small>${Math.abs(dif[k]) < .5 ? 'Igual que antes' : `${dif[k] > 0 ? '+' : '−'}${num(Math.abs(dif[k]), 0)} puntos`}</small>`}</span><strong>${sh(P[k])}</strong></header><div class="fx"><span><i><u style="width:${P[k] ?? 0}%"></u></i></span></div></div>`)}</div>`;
+const dims = (P, dif) => h`<div class="dims mini">${DIM.map(([k, n, icon]) => h`<div class="dimc d-${k}"><header><span class="ric">${ico(icon)}</span><span><b>${n}</b>${dif && h`<small>${Math.abs(dif[k]) < .5 ? 'Igual que antes' : `${dif[k] > 0 ? '+' : '−'}${num(Math.abs(dif[k]), 0)} ${Math.round(Math.abs(dif[k])) === 1 ? 'punto' : 'puntos'}`}</small>`}</span><strong>${sh(P[k])}</strong></header><div class="fx"><span><i><u style="width:${P[k] ?? 0}%"></u></i></span></div></div>`)}</div>`;
 const facts = (P, run) => (P.sessions > 0 || P.rests > 0 || run > 1) && h`<div class="stats">${run > 1 && h`<div><small>Días seguidos</small><b>${run}</b></div>`}<div><small>Entrenos</small><b>${P.sessions}</b></div><div><small>Descansos</small><b>${P.rests}</b></div>${P.quality != null && h`<div><small>Media de los entrenos</small><b>${sh(P.quality)}</b></div>`}</div>`;
 function week(D, s, now) {
   const a = addDays(weekStart(now.date), wk * 7), b = addDays(a, 6), P = Q.period(D, s, a, b, now), n = wk ? 7 : Math.max(1, P.of), R = Q.period(D, s, addDays(a, -7), addDays(a, n - 8), now), dif = Q.versus(P, R), todo = P.days.filter(x => !x.fut && x.total == null && x.any && x.d < now.date), m = x => monthName(x).slice(0, 3);
   const hero = h`${nav(wk ? `${+a.slice(8)}${ym(a) === ym(b) ? '' : ' ' + m(a)} – ${+b.slice(8)} ${m(b)}` : 'Esta semana', 'diawk', 1, wk < 0, 'Semana anterior', 'Semana siguiente')}${mean(P, dif, 'la anterior')}${stack(P.days, now)}`;
   return { hero, body: h`${dims(P, dif)}${facts(P, P.running && inRow(D, now))}${todo.length > 0 && sec('Por completar', h`<div class="chips">${todo.map(x => h`<button data-a="diago" data-x="${x.d}">${cap(DAYS[dow(x.d)])}</button>`)}</div>`)}` };
 }
+/* ---------- El mes: nota, qué mejorar y comparar ---------- */
+let vs = ''; const kept = new Map(); S.onChange(() => kept.clear());
+/** Cada mes se calcula una vez; cambia si cambia algún dato. */
+function look(D, s, m, now) { const k = [m, now.date, m === ym(now.date) ? Math.floor(now.min / 10) : '', D.daily.length, D.workouts.length].join(), L = kept.get(k); if (L) return L; if (kept.size > 40) kept.clear(); const x = MO.look(D, s, m, now); kept.set(k, x); return x; }
+const short = m => cap(monthName(m + '-01').slice(0, 3)), full = m => monthName(m + '-01').split(' ')[0], named = (m, now) => m.slice(0, 4) === now.date.slice(0, 4) ? full(m) : monthName(m + '-01');
+act.monthgo = m => { tab = 'mes'; wk = 0; vs = ''; const n = ym(today()); cm = m ? (+m.slice(0, 4) - +n.slice(0, 4)) * 12 + +m.slice(5) - +n.slice(5) : 0; location.hash === '#dia' ? rerender() : go('dia'); };
+act.monthvs = m => { vs = m; rerender(); };
+/** Seis meses en barras: lo que aporta cada pilar. */
+const strip = (L, m) => h`<div class="wks mos">${L.map(x => { const v = x.v.total; return h`<button data-a="monthgo" data-x="${x.m}" aria-current="${x.m === m}" aria-label="${cap(full(x.m))}: ${v != null ? sh(v) : 'sin nota'}"><small>${v != null ? sh(v) : ''}</small><span class="wbar ${v == null && 'nil'}">${v != null && DIM.map(([k]) => h`<i class="d-${k}" style="height:${((x.P[k] ?? v) * Q.PART[k] / 100).toFixed(1)}%"></i>`)}</span><em>${short(x.m)}</em></button>`; })}</div>`;
+/** Los días del mes en fila: cuanto más alta la barra, más puntos se fueron por ahí. */
+const sky = (f, X) => { const M = new Map(f.days.map(y => [y.d, y.pts])), top = Math.max(f.days[0].pts, 4); return h`<span class="skl" aria-hidden="true">${X.P.days.map(x => { const p = M.get(x.d) || 0; return h`<i class="${x.fut && 'fut'} ${p >= 1 && 'on'}" style="height:${p >= 1 ? Math.max(18, p / top * 100).toFixed(0) : 10}%"></i>`; })}</span>`; };
+const better = X => { const [a, ...R] = X.fix; if (!a) return ''; const gi = f => ico(f.icon);
+  return sec('Qué mejorar', h`<button class="mfa d-${a.k}" data-a="monthfix" data-x="${X.m}|${a.id}"><span class="mfh1"><span class="ric">${gi(a)}</span><b>${a.title}</b><em>+${num(Math.max(1, a.pts), 0)}</em></span><span class="mfn"><strong>${a.big}</strong><span>${a.unit}${a.sub && h`<small>${a.sub}</small>`}</span></span>${sky(a, X)}</button>
+  ${R.length > 0 && h`<div class="gns mfl">${R.slice(0, 4).map(f => h`<button data-a="monthfix" data-x="${X.m}|${f.id}" class="d-${f.k}"><span class="ric">${gi(f)}</span><span><b>${f.title}</b><small>${f.big} ${f.unit}</small><u style="--w:${(f.pts / a.pts * 100).toFixed(0)}%"></u></span><strong>+${num(Math.max(1, f.pts), 0)}</strong></button>`)}</div>`}`, h`<b class="gnt">puntos</b>`); };
+act.monthfix = x => {
+  const [m, id] = x.split('|'), now = stamp(), X = look(db(), st(), m, now), f = X.fix.find(y => y.id === id); if (!f) return;
+  sheet(f.title, h`<div class="mfs d-${f.k}"><div class="mfn"><strong>${f.big}</strong><span>${f.unit}${f.sub && h`<small>${f.sub}</small>`}</span></div>${sky(f, X)}</div><h3 class="mfd">Los días que más restan</h3><div class="gns">${f.days.slice(0, 7).map(y => h`<button class="d-${f.k}" data-a="monthday" data-x="${y.d}"><span><b>${cap(longDate(y.d))}</b>${y.text && h`<small>${y.text}</small>`}</span><strong>−${num(Math.max(1, y.pts), 0)}</strong></button>`)}</div>`, { sec: 'dia' });
+};
+act.monthday = d => { closeSheet(true); act.diago(d); };
+/** Dos meses cara a cara. */
+function versus(D, s, X, L, now) {
+  const O = L.filter(m => m !== X.m); if (!O.length) return ''; const prev = ym(addMonths(X.a, -1)), o = O.includes(vs) ? vs : O.includes(prev) ? prev : O.find(m => m < X.m) || O[0], Y = look(D, s, o, now), R = MO.duel(X, Y), d = MO.gap(X, Y), r = d == null ? null : Math.round(d), g = R.filter(x => x.ok > 0).length, b = R.filter(x => x.ok < 0).length;
+  const side = (Z, c) => h`<div class="${c}">${rings({ closed: Z.v.total != null, total: Z.v.total, c: { v: Z.v.c }, t: { v: Z.v.t }, s: { v: Z.v.s } })}<b>${cap(named(Z.m, now))}</b><small>${Z.P.ok ? `${plural(Z.P.ok, 'nota', 'notas')}` : 'Sin notas'}</small></div>`;
+  return sec('Comparar', h`${O.length > 1 && h`<div class="chips mvc" role="radiogroup" aria-label="Comparar con">${O.map(m => h`<button role="radio" aria-checked="${m === o}" data-a="monthvs" data-x="${m}">${cap(named(m, now))}</button>`)}</div>`}
+  <div class="mvb"><div class="mvt">${side(Y, 'old')}<span class="mvd ${r > 0 ? 'g' : r < 0 ? 'b' : ''}">${r == null ? 'vs' : r ? `${r > 0 ? '+' : '−'}${Math.abs(r)}` : '='}</span>${side(X, '')}</div>
+  ${g + b > 0 && h`<div class="mvk"><span class="g">${ico('up')}${plural(g, 'mejora', 'mejoras')}</span><span class="b">${ico('down')}${plural(b, 'baja', 'bajan')}</span></div>`}</div>
+  ${R.length ? DIM.map(([k, n, icon]) => { const Z = R.filter(x => x.k === k); return Z.length > 0 && h`<div class="mvg d-${k}"><header><span class="ric">${ico(icon)}</span><b>${n}</b></header>${Z.map(x => h`<div class="mvr"><span>${x.id === k ? 'Nota' : x.name}</span><i class="${x.ok > 0 ? 'g' : x.ok < 0 ? 'b' : ''}" role="img" aria-label="${x.ok > 0 ? 'Mejor' : x.ok < 0 ? 'Peor' : 'Igual'}">${ico(x.ok ? x.up ? 'up' : 'down' : 'minus')}</i><div><u class="old" style="width:${x.pw.toFixed(0)}%"></u><em>${x.was}</em></div><div><u style="width:${x.pn.toFixed(0)}%"></u><em>${x.now}</em></div></div>`)}</div>`; }) : h`<p class="mvn">${WL.asking().busy ? 'Leyendo WHOOP' : 'Aún sin datos en los dos meses'}</p>`}`);
+}
 function month(D, s, now) {
-  const m = ym(addMonths(ym(now.date) + '-01', cm)), a = m + '-01', P = Q.period(D, s, a, monthEnd(a), now), prev = Q.period(D, s, addMonths(a, -1), cm ? addDays(a, -1) : addDays(addMonths(a, -1), Math.max(1, P.of) - 1), now), dif = Q.versus(P, prev);
-  const hero = h`${nav(cap(monthName(a)), 'diamon', 1, cm < 0, 'Mes anterior', 'Mes siguiente')}${mean(P, dif, 'el mes pasado')}${curve(P.days)}`;
-  const best = P.days.filter(x => x.total != null).sort((p, q) => q.total - p.total)[0];
-  const body = h`<div class="dcal"><header>${DAY1.map(x => h`<span>${x}</span>`)}</header><div>${Array.from({ length: dow(a) }, () => h`<i></i>`)}${coins(P.days, '', now)}</div></div>${best && P.ok > 1 && h`<button class="strip dbest" data-a="diago" data-x="${best.d}">${rings(best, 'sm')}<span class="dstx"><small>El mejor día</small><b>${cap(longDate(best.d))}</b></span>${ico('next')}</button>`}${dims(P, dif)}${facts(P, P.running && inRow(D, now))}`;
+  const n0 = ym(now.date), m = ym(addMonths(n0 + '-01', cm)), a = m + '-01'; WL.reach([ym(addMonths(a, -1)) + '-01', vs ? vs + '-01' : '9999'].sort()[0], now.date);
+  const X = look(D, s, m, now), P = X.P, M = MO.months(D, now.date), end = cm < -5 ? ym(addMonths(a, 0)) : n0, six = Array.from({ length: 6 }, (_, i) => ym(addMonths(end + '-01', i - 5))).filter(x => x >= M.at(-1)), L = six.length > 1 ? six.map(x => look(D, s, x, now)) : [], pv = M.includes(ym(addMonths(a, -1))) ? look(D, s, ym(addMonths(a, -1)), now) : null, d = pv && MO.gap(X, pv), many = L.filter(x => x.v.total != null).length > 1;
+  const hero = h`${nav(cap(monthName(a)), 'diamon', 1, cm < 0, 'Mes anterior', 'Mes siguiente')}${mean(P, d != null && { total: d }, full(pv?.m || m))}${many ? strip(L, m) : curve(P.days)}`;
+  const ok = P.days.filter(x => x.total != null).sort((p, q) => q.total - p.total), ends = ok.length > 2 ? [['El mejor día', ok[0]], ['El peor día', ok.at(-1)]] : ok.length ? [['El mejor día', ok[0]]] : [];
+  const body = h`${(X.v.c ?? X.v.t ?? X.v.s) != null && dims(X.v, d != null && Object.fromEntries(['c', 't', 's'].map(k => [k, P[k] != null && pv.P[k] != null ? sh(P[k]) - sh(pv.P[k]) : 0])))}${better(X)}${versus(D, s, X, M, now)}
+    ${sec('Día a día', h`<div class="dcal"><header>${DAY1.map(x => h`<span>${x}</span>`)}</header><div>${Array.from({ length: dow(a) }, () => h`<i></i>`)}${coins(P.days, '', now)}</div></div>${ends.length > 0 && h`<div class="mbw">${ends.map(([t, x]) => h`<button data-a="diago" data-x="${x.d}">${rings(x, 'sm')}<span><small>${t}</small><b>${cap(DAYS[dow(x.d)])} ${+x.d.slice(8)}</b></span></button>`)}</div>`}${facts(P, P.running && inRow(D, now))}`)}`;
   return { hero, body };
 }
+/** El mes en una fila, para llegar desde el resumen del día. */
+function monthRow(D, s, d, now) { const X = look(D, s, ym(d), now), v = X.v.total; return v != null && h`<button class="strip mrow" data-a="monthgo" data-x="${X.m}">${rings({ closed: true, total: v, c: { v: X.P.c }, t: { v: X.P.t }, s: { v: X.P.s } }, 'sm')}<span class="dstx"><small>Nota de ${full(X.m)}</small><b>${X.fix[0] ? X.fix[0].title : Q.WORD[Q.band(v)]}</b></span>${ico('next')}</button>`; }
 
 /* ================= Poner la nota ================= */
 let Z = null;
@@ -189,8 +224,8 @@ if (!S.own) act.diaai = d => {
 
 /* ---------- Versiones pequeñas para otras pantallas ---------- */
 export function daysCard(D, s) {
-  const now = stamp(), W = Array.from({ length: 7 }, (_, i) => Q.score(D, s, addDays(now.date, i - 6), now)), X = W[6], Y = W[5], late = now.min < 840 && Y.total == null && Y.any, on = !X.closed && (now.min >= 1200 || X.ready != null);
-  return h`<section class="scard dcard" data-f="dia" aria-label="Mis días">${land('dia')}<button class="dch" data-a="diago" data-x="${now.date}"><strong>Mis días</strong><span>Resumen y nota</span>${ico('next')}</button><div class="dw7">${coins(W, now.date, now)}</div>${(late || on || X.newer) && h`<div class="btns">${btn(late ? 'Completar ayer' : X.newer ? 'Revisar la nota' : 'Cerrar el día', late ? 'diago' : 'dianota', late ? Y.d : now.date, 'inv wide', 'check')}</div>`}</section>`;
+  const now = stamp(), W = Array.from({ length: 7 }, (_, i) => Q.score(D, s, addDays(now.date, i - 6), now)), X = W[6], Y = W[5], late = now.min < 840 && Y.total == null && Y.any, on = !X.closed && (now.min >= 1200 || X.ready != null), mv = look(D, s, ym(now.date), now).v.total;
+  return h`<section class="scard dcard" data-f="dia" aria-label="Mis días">${land('dia')}<button class="dch" data-a="diago" data-x="${now.date}"><strong>Mis días</strong><span>${mv == null && 'Resumen y nota'}</span>${ico('next')}</button>${mv != null && h`<button class="dcm" data-a="monthgo" data-x="" aria-label="Nota del mes, ${sh(mv)}">${short(ym(now.date))}<b>${sh(mv)}</b></button>`}<div class="dw7">${coins(W, now.date, now)}</div>${(late || on || X.newer) && h`<div class="btns">${btn(late ? 'Completar ayer' : X.newer ? 'Revisar la nota' : 'Cerrar el día', late ? 'diago' : 'dianota', late ? Y.d : now.date, 'inv wide', 'check')}</div>`}</section>`;
 }
 export function dayStrip(D, s, d, always) {
   const X = Q.score(D, s, d, stamp()); if (!X.any && !always) return '';

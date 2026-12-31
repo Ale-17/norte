@@ -51,7 +51,7 @@ function eaten(meals, d, ref, full) {
     if (low) add(-1, 'Muy poca comida'); else if (e != null && e < 90) add(e < 70 ? -1 : 0, gap < 0 ? `Faltan ${num(-gap, 0)} kcal` : `${num(gap, 0)} kcal de más`);
     if (full && meals3 < 3) add(meals3 === 2 ? 0 : -1, meals3 === 1 ? 'Solo una comida principal' : meals3 ? 'Dos comidas principales' : 'Solo picoteo');
   }
-  return { T, why, bad, enough: rich, v: { c1: good == null ? null : fix(line(good, HARD)), c5: p, c2: full || v2 >= 90 ? v2 : null, c4: treat, c3: e }, text: { c1: J.length ? plural(J.length, 'comida', 'comidas') : '', c5: T.prot != null && ref.prot > 0 ? `${num(T.prot, 0)} de ${num(ref.prot, 0)} g` : '', c2: J.length ? `${num(Math.round(green / 10) * 10, 0)} de 500 g` : '', c3: T.kcal != null && ref.kcal > 0 && rich ? `${num(T.kcal, 0)} de ${num(Math.round(ref.kcal / 10) * 10, 0)} kcal` : '', c4: junk > 0 ? `${num(junk, 0)} kcal` : '' } };
+  return { T, why, bad, enough: rich, raw: J.length ? { green, junk, booze, prot: known ? T.prot ?? null : null, need: ref.prot || null } : null, v: { c1: good == null ? null : fix(line(good, HARD)), c5: p, c2: full || v2 >= 90 ? v2 : null, c4: treat, c3: e }, text: { c1: J.length ? plural(J.length, 'comida', 'comidas') : '', c5: T.prot != null && ref.prot > 0 ? `${num(T.prot, 0)} de ${num(ref.prot, 0)} g` : '', c2: J.length ? `${num(Math.round(green / 10) * 10, 0)} de 500 g` : '', c3: T.kcal != null && ref.kcal > 0 && rich ? `${num(T.kcal, 0)} de ${num(Math.round(ref.kcal / 10) * 10, 0)} kcal` : '', c4: junk > 0 ? `${num(junk, 0)} kcal` : '' } };
 }
 /** Estimación de un pilar con lo que se sabe de él; lo desconocido no pesa. */
 const guess = (k, v) => { const L = FACT[k].filter(([f]) => v[f] != null), w = sum(L, f => f[2]); return w ? fix(sum(L, ([f, , x]) => x * v[f]) / w) : null; };
@@ -109,7 +109,7 @@ function gains(c, t, s, wt) {
 /** Un día entero. `rec` es lo que la persona ha confirmado; sin cerrar, la nota sigue pendiente. */
 export function score(db, st, d, now, rec = (db.scores || []).find(x => x.id === d)) {
   const full = d < now.date || now.min >= 1320 || (db.meals || []).some(x => x.date === d && x.type === 'cena'), E = eaten(db.meals || [], d, fuel(db, st || {}, d), full), m = rec?.f || {}, cv = { c1: m.c1 ?? E.v.c1, c2: m.c2 ?? E.v.c2, c3: m.c3 ?? E.v.c3, c4: m.c4 ?? E.v.c4, c5: m.c5 ?? E.v.c5 }, T = trained(db, rec, d), dy = db.daily.find(x => x.id === d), S = slept(dy, rec), closed = !!rec?.closed;
-  const c = { v: whole('c', cv), f: cv, text: E.text, part: part('c', cv), T: E.T, bad: E.bad }, s = { v: whole('s', S.v), f: S.v, text: S.text, part: part('s', S.v), live: S.live }, t = { ...T };
+  const c = { v: whole('c', cv), f: cv, text: E.text, part: part('c', cv), T: E.T, bad: E.bad, raw: E.raw }, s = { v: whole('s', S.v), f: S.v, text: S.text, part: part('s', S.v), live: S.live }, t = { ...T };
   // El sueño leído de WHOOP no se guarda: si ahora no está, vale el resultado que se confirmó al cerrar.
   const old = closed && (rec.v || 1) < VER, gone = c.v == null;
   if (old) for (const [x, k] of [[c, 'C'], [t, 'T'], [s, 'S']]) if (rec[k] != null) { x.v = rec[k]; x.part = rec[k]; }   // las notas cerradas con las reglas de antes se quedan como estaban

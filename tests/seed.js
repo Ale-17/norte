@@ -2,7 +2,17 @@
 import { addDays, today } from '../app/js/util.js';
 import { estimate, total, tagsOf } from '../app/js/food.js';
 const r = today(), d = n => addDays(r, n), ms = n => Date.parse(d(n) + 'T09:00:00Z');
-export function seed() {
+/** Cinco meses inventados, cada uno con su flaqueza, para mirar el mes y las comparaciones. */
+function long(D) {
+  const rnd = i => (Math.sin(i * 12.9898) * 43758.5453 % 1 + 1) % 1, GOOD = ['Salmón con verduras', 'Lentejas con ensalada', 'Pechuga de pollo con arroz y brócoli'], BAD = ['Pizza y cerveza', 'Hamburguesa con patatas fritas', 'Kebab con patatas fritas'], has = new Set(D.meals.map(m => m.date)), day = new Set(D.daily.map(x => x.id));
+  for (let n = -150; n < 0; n++) {
+    const id = d(n), k = Math.floor((n + 150) / 30), q = rnd(n), z = rnd(n * 3 + 1), dow = (new Date(id).getDay() + 6) % 7;
+    if (!day.has(id)) D.daily.push({ id, date: id, sleep: +(5.9 + k * .22 + q * 1.8).toFixed(1), eff: Math.round(82 + z * 12), cons: Math.round(52 + k * 5 + z * 20), nBase: 7.6, steps: Math.round(3500 + z * 9000), recovery: Math.round(30 + q * 60), createdAt: ms(n) });
+    if (dow < 5 && z > .62 - k * .1) D.workouts.push({ id: 'lw' + n, title: ['Funcional', 'Carrera', 'Dominadas'][Math.floor(q * 3)], kind: 'hibrido', date: id, startedAt: '18:30', min: Math.round(35 + q * 40), strain: +(8 + q * 7).toFixed(1), kcal: 480, hrAvg: 138, hrMax: 176, state: 'done', ex: [], createdAt: ms(n) });
+    if (n > -115 && !has.has(id)) for (const [time, type, title] of [['09:00', 'desayuno', '2 huevos, tostada integral y café con leche'], ['14:30', 'comida', (q > .35 + k * .12 ? BAD : GOOD)[Math.floor(z * 3)]], ['21:15', 'cena', (z > .8 ? BAD : GOOD)[Math.floor(q * 3)]]]) { const e = estimate(title).items; D.meals.push({ id: `l${n}${type}`, date: id, time, type, title, ...total(e), items: e, tags: tagsOf(e), src: 'estimado', createdAt: ms(n) }); }
+  }
+}
+export function seed(more) {
   const D = {
     goals: [{ id: 'g4', title: 'Media maratón', level: 'anual', area: 'cuerpo', mode: 'hitos', milestones: [{ t: '10 km', d: true }, { t: '15 km', d: true }, { t: '21 km', d: false }], status: 'activo', due: '2027-12-31', createdAt: ms(-8) }, { id: 'g5', title: 'Certificarme', level: 'anual', area: 'trabajo', mode: 'hitos', milestones: [{ t: 'Examen', d: false }], status: 'activo', due: '2027-12-31', createdAt: ms(-8) }, { id: 'g6', title: 'Tres viajes', level: 'anual', area: 'vida', mode: 'hitos', milestones: [{ t: 'Uno', d: false }], status: 'activo', due: '2027-12-31', createdAt: ms(-8) }, { id: 'g7', title: 'Correr 15 km', level: 'trimestral', area: 'cuerpo', mode: 'hitos', milestones: [{ t: 'x', d: true }, { t: 'y', d: false }], parent: 'g4', status: 'activo', due: '2027-03-31', createdAt: ms(-8) }, { id: 'g8', title: 'Tres salidas por semana', level: 'mensual', area: 'cuerpo', mode: 'hitos', milestones: [{ t: 'x', d: false }], parent: 'g4', status: 'activo', due: '2027-01-31', createdAt: ms(-8) }, { id: 'g1', title: 'Objetivo de peso', level: 'trimestral', area: 'cuerpo', mode: 'num', start: 82, current: 81, target: 80, unit: 'kg', status: 'activo', due: d(60), why: 'Prueba', history: [{ d: d(-20), v: 82 }, { d: d(-9), v: 81.4 }, { d: d(-2), v: 81 }], createdAt: ms(-30) }, { id: 'g2', title: 'Lanzar la app de recetas', level: 'anual', area: 'proyectos', mode: 'hitos', milestones: [{ t: 'Demo', d: true }, { t: 'Primer cliente', d: false }], status: 'activo', createdAt: ms(-50) }, { id: 'g3', title: 'Doce entrenos al mes', level: 'mensual', area: 'cuerpo', mode: 'auto', auto: 'entrenosMes', start: 0, target: 12, status: 'activo', createdAt: ms(-5) }],
     projects: [{ id: 'p1', title: 'App de recetas', status: 'activo', area: 'proyectos', prio: 2, desc: 'Prueba de concepto', next: '', budget: 500, costs: [{ d: d(-3), t: 'Dominio', v: 12.5 }], decisions: [{ d: d(-30), t: 'Usar web', why: 'Más rápido' }], links: [{ t: 'Repositorio', u: 'https://example.com/x' }], milestones: [{ t: 'MVP', d: false }], log: [], blocked: 'Falta feedback', createdAt: ms(-60) }, { id: 'p2', title: 'Blog', status: 'pausado', area: 'proyectos', createdAt: ms(-90) }],
@@ -28,5 +38,6 @@ export function seed() {
     scores: [-12, -11, -10, -9, -7, -6, -5, -4, -2, -1].map((n, i) => ({ id: d(n), date: d(n), v: 2, f: {}, w: {}, rest: i % 4 === 2 && ![-16, -9, -2].includes(n) ? 'adapt' : '', C: [82, 91, 74, 88, 66][i % 5], T: i % 4 === 2 ? 100 : [90, 78, 95, 55][i % 4], S: [70, 84, 92, 61, 88][i % 5], closed: ms(n), createdAt: ms(n) })),
     meta: [{ id: 'settings', mBudget: 900, budgets: [{ cat: 'Supermercado', v: 120 }, { cat: 'Restaurantes', v: 40 }, { cat: 'Transporte', v: 60 }, { cat: 'Suscripciones', v: 20 }, { cat: 'Ropa', v: 65 }, { cat: 'Viajes', v: 300 }], bSex: 'h', bCm: 185, bYear: 1986, protGoal: 120, pMonth: 300, pRate: 4, pYears: 10, cPrice: 180000, cDown: 40000, cRate: 3, cYears: 30, createdAt: ms(-6) }]
   };
+  if (more) long(D);
   for (const [c, l] of Object.entries(D)) localStorage.setItem('norte:c:' + c, JSON.stringify(l.map(x => ({ updatedAt: x.createdAt, ...x }))));
 }

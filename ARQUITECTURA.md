@@ -40,6 +40,7 @@ Alternativa descartada por ahora: app nativa (APK) con servidor propio. Daría p
 | `js/money.js` | Presupuesto por categorías, medias, atajos, cobros previstos y detección de suscripciones. Funciones puras |
 | `js/whoop.js` | Lectura del ZIP o los CSV de la exportación oficial de WHOOP. Funciones puras |
 | `js/wlive.js` | WHOOP en directo a través del servidor propio |
+| `js/month.js` | El mes: nota, qué mejorar (puntos perdidos por tema y día) y comparación entre dos meses |
 | `js/chrome.js` | Barra que aparece arriba al bajar, color de la barra del sistema y pestaña que se desliza |
 | `js/sport.js` | Dibujo, color y familia de cada deporte |
 | `js/media.js`, `js/poster.js`, `js/catalog.js`, `js/views-media.js` | Ver y leer: avance, carteles, catálogos y pantalla |
