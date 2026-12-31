@@ -1120,6 +1120,8 @@ details.fhand{display:block;margin-top:10px}.fhand summary{display:flex;align-it
 /* La nota: qué suma y qué resta */
 .dbar{display:block;height:8px;margin-top:13px;border-radius:4px;overflow:hidden;background:color-mix(in srgb,var(--d) 18%,transparent)}.dbar u{display:block;height:100%;border-radius:4px;background:var(--d)}.dwhy{list-style:none;display:flex;flex-wrap:wrap;gap:7px;margin:13px 0 0;padding:0}.dwhy li{display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:3px 13px 3px 9px;border-radius:17px;font-size:14.5px;font-weight:600;line-height:1.2;background:color-mix(in srgb,var(--ink) 7%,transparent)}.dwhy i{display:grid;flex:none}.dwhy .i{width:16px;height:16px}.dwhy .g{background:light-dark(#d3edd9,#173c29);color:light-dark(#0f5a30,#93e0b0)}.dwhy .b{background:light-dark(#fbdccb,#4a2413);color:light-dark(#8a3207,#ffb78f)}
 .fh[data-f=dia] .eqn:not(#x){display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:0}.fh[data-f=dia] .eqn:empty{display:none}
-.sbody .bhead:not(#x){top:0;box-shadow:0 -16px 0 var(--bg);z-index:4}.btot2:not(#x){align-items:flex-start}.btot2 .ib{margin-top:4px}.bauto:not(#x){display:grid;grid-template-columns:1fr 1fr;gap:8px}.bauto .btn{justify-content:center;width:100%;min-height:46px}.bce em{font-style:normal}.bcq .off:not(#x){justify-content:center}
+.sbody .bhead:not(#x){top:0;box-shadow:none;z-index:4}.btot2:not(#x){align-items:flex-start}.btot2 .ib{margin-top:4px}.bauto:not(#x){display:grid;grid-template-columns:1fr 1fr;gap:8px}.bauto .btn{justify-content:center;width:100%;min-height:46px}.bce em{font-style:normal}.bcq .off:not(#x){justify-content:center}
 .fh[data-f=dia] .eqn .tag:not(#x){background:#ffffff2e;color:#fff}
 .bauto .btn:not(#x){padding-inline:8px;white-space:nowrap}
+.sbody:has(>.bhead):not(#x){padding-top:0}.sbody>.bhead:not(#x){padding-top:16px}
+.sbody>.bhead:not(#x){margin-inline:-20px;padding-inline:20px}
