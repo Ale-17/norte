@@ -15,6 +15,8 @@ import { budget } from './money.js';
 import { land } from './land.js';
 import { stepsCard } from './steps.js';
 import { debtCard } from './debt.js';
+import { tile } from './brand.js';
+import * as WL from './wlive.js';
 import { tripCard } from './views-trip.js';
 import { ideas, QUICK, quickOf } from './views-week.js';
 import { modeOf, shape } from './modes.js';
@@ -26,6 +28,8 @@ import { sunTimes, phaseOf, place, FULL } from './scene.js';
 const rest = (P, now) => { const n = P.items.filter(x => ['event', 'task', 'train'].includes(x.k) && (x.e ?? x.m) >= now.min).length; return n > 1 ? `${cap(['', '', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete', 'ocho'][n] || String(n))} cosas por delante` : 'Una cosa por delante'; };
 /** Pasos y sueño: uno al lado del otro o, si solo hay uno, a lo ancho. */
 const bodyPair = (L, ref) => { const b = debtCard(L, ref), a = stepsCard(L, ref, !!String(b)); return a && b ? h`<div class="bpr">${a}${b}</div>` : h`${a}${b}`; };
+/** Solo sale cuando WHOOP pide otra vez el permiso. */
+const whoopDue = () => WL.need() && h`<button class="strip whd" data-a="whperm">${tile('whoop', 'sm')}<span class="dstx"><b>WHOOP sin permiso</b><small>${WL.state.at ? `Hasta el ${shortDate(stamp(WL.state.at).date)}` : 'Sin datos'}</small></span><i>Renovar</i></button>`;
 let skip = 0, arc = null, old = false;
 V.hoy = () => {
   const D0 = db(), now = stamp(), ref = now.date, s0 = st(), ln = lens(), mode = modeOf(D0, s0, ref), { D, s, blocks } = shape(D0, s0, mode, ref), H = L.headline(D, now, ln), sun = sunTimes(ref), P = D2.plan(D, now, s, ln), N = D2.next(D, now, s, ln);
@@ -34,7 +38,7 @@ V.hoy = () => {
   const me = ln !== 'trabajo', first = N[0].id === 'live';                          // un entreno en curso va siempre arriba
   return h`<header class="hero ${s.compact && 'cmp'}" data-scene="hoy"><div class="top">${ibtn('incog', 'zona', '', 'Zona privada')}<span class="date">${cap(longDate(ref).split(' ')[0])} ${shortDate(ref)}</span><span class="sp"></span>${tools()}</div>
     <h1>${['ev', 'cur'].includes(N[0].id) ? rest(P, now) : H.head}</h1>${H.sub && h`<p class="sub">${H.sub}</p>`}${pills(mode)}<div id="arc" role="img" aria-label="Línea del día: ${arc.items.length ? arc.items.map(x => `${toTime(x.m)} ${x.title}`).join(', ') : 'sin horas ocupadas'}"></div></header>
-    ${syncBar(true)}${first && nowCard(N)}${storyDue(D0, ref)}${me && tripCard(D, s, now)}${!S.own && brief(ref)}${blocks.map(k => parts[k]?.())}
+    ${syncBar(true)}${me && whoopDue()}${first && nowCard(N)}${storyDue(D0, ref)}${me && tripCard(D, s, now)}${!S.own && brief(ref)}${blocks.map(k => parts[k]?.())}
     ${props().length > 0 && h`<div class="rows" style="margin-top:28px">${row({ a: 'go', x: 'propuestas', icon: 'spark', title: `${plural(props().length, 'propuesta', 'propuestas')} para ti` })}</div>`}${copyBar()}`;
 };
 act.dayold = () => { old = !old; rerender(); };

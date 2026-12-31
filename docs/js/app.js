@@ -57,7 +57,7 @@ const links = s => {
   const g = G.conf(), m = M.conf(), n = g.cals.filter(x => x.on);
   return sec('Conexiones', h`<div class="rows">${S.own ? conn('google', 'Gmail y Google Calendar', g.on || m.on ? window.claude.google.on() ? joinS([m.on && 'Gmail', g.on && plural(n.length, 'calendario', 'calendarios')]) : 'Por actualizar' : '', btn(g.on || m.on ? 'Gestionar' : 'Conectar', g.on || m.on ? 'gown' : 'gauth', '', 'sm soft')) : conn('gcal', 'Google Calendar', g.on ? G.warning() || n.map(x => x.name).join(', ') : 'Solo lectura', btn(g.on ? 'Gestionar' : 'Conectar', g.on ? 'gman' : 'gcon', '', 'sm soft'))}
     ${!S.own && conn('gmail', 'Gmail', m.on ? M.warning() || (M.state.at ? `Leído a las ${stamp(M.state.at).time}` : 'Conectado') : 'Solo lectura', btn(m.on ? 'Desconectar' : 'Conectar', m.on ? 'moff' : 'mcon', '', 'sm soft'))}
-    ${conn('whoop', 'WHOOP', WL.on() ? WL.line() : s.whoopAt ? `Al día hasta el ${shortDate(s.whoopTo || s.whoopAt)}` : '', btn(WL.on() ? 'Gestionar' : s.whoopAt ? 'Actualizar' : 'Conectar', 'whoop', '', 'sm soft'))}
+    ${conn('whoop', 'WHOOP', WL.on() ? WL.line() : s.whoopAt ? `Al día hasta el ${shortDate(s.whoopTo || s.whoopAt)}` : '', WL.need() ? btn('Renovar', 'whperm', '', 'sm hot') : btn(WL.on() ? 'Gestionar' : s.whoopAt ? 'Actualizar' : 'Conectar', 'whoop', '', 'sm soft'))}
     ${conn('bank', 'Banco', 'CSV', file('i-bank', 'Importar', '.csv,text/csv,.txt'))}
     ${!S.own && conn('chatgpt', 'ChatGPT y Meta AI', '', btn('Abrir', 'go', 'ias', 'sm soft'))}</div>`);
 };

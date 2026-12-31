@@ -1,7 +1,7 @@
 // WHOOP en directo, a través del servidor propio del usuario (carpeta «servidor»).
-// Los datos viven en memoria: no van a la base de datos, a la copia local, a las copias de seguridad ni al asistente.
+// Los datos se guardan solo en este móvil, aparte: no van a la base de datos, a las copias de seguridad ni al asistente.
 // En la app instalada lee de /datos; dentro de Claude, mediante un conector y solo con <html data-whoop="directo">.
-import { stamp, toMin, cap, addDays, monthEnd } from './util.js';
+import { stamp, toMin, cap, addDays, monthEnd, shortDate } from './util.js';
 import { sport } from './whoop.js';
 import * as S from './store.js';
 
@@ -10,7 +10,7 @@ const DENY = new Set(['needs_reauth', 'server_not_connected', 'server_not_found'
 const F = ['recovery', 'rhr', 'hrv', 'strain', 'sleep', 'sleepPerf', 'deep', 'rem', 'need', 'eff', 'cons', 'steps', 'nBase', 'nDebt', 'nLoad', 'nNap'], isN = x => typeof x === 'number' && isFinite(x), isD = x => /^\d{4}-\d\d-\d\d$/.test(x || '');
 
 export const state = { status: 'off', code: '', at: 0, partial: false };   // off | loading | ok | stale | denied
-let data = null, mcp = null, gen = 0, busy = null, was = false;
+let tried = 0, mcp = null, gen = 0, busy = null, was = false;
 /* ---------- Dirección y clave del servidor: solo en este móvil, fuera de la base de datos y de las copias ---------- */
 const BOX = 'norte:whoop', ABC = 'abcdefghijkmnpqrstuvwxyz23456789';
 export const conf = () => { try { return JSON.parse(localStorage.getItem(BOX)) || {}; } catch { return {}; } };
@@ -52,7 +52,7 @@ export function overlay(daily, workouts, L) {
   alone.forEach((w, k) => { const c = pairs[k]; if (c.length === 1 && pairs.filter(p => p.includes(c[0])).length === 1) put(c[0], w); else W.push({ ...w, state: 'done', ex: [], src: 'whoop', createdAt: Date.parse(w.date), live: true, raw: null }); });
   return { daily: [...M.values()], workouts: W };
 }
-export const apply = D => on() && data ? { ...D, ...overlay(D.daily, D.workouts, all()) } : D;
+export const apply = D => !on() ? D : { ...D, ...(bank.days.size + bank.workouts.size ? overlay(D.daily, D.workouts, all()) : {}), blind };
 /** Devuelve la lista sin nada que venga de la lectura en directo. */
 export const real = list => list.some(d => d.live === true) ? list.flatMap(d => d.live === true ? (d.raw ? [d.raw] : []) : [d]) : list;
 
@@ -67,45 +67,79 @@ async function read() {
   const r = await mcp.callTool(SERVER, TOOL, { dias: SPAN }, { cache: false }), p = r?.payload ?? r?.structuredContent, o = typeof p === 'string' ? JSON.parse(p) : p, d = tidy(o);
   if (!d) throw { code: 'whoop' }; return { ...d, partial: !!o.partial };
 }
-/* ---------- Histórico: se pide a WHOOP por meses y vive en memoria mientras la app está abierta ---------- */
-const past = new Map(), ask = { busy: false, err: '', at: 0, more: false }; let ver = 0, memo = {};
+/* ---------- Lo leído se queda en este móvil: si WHOOP falla o el permiso caduca, sigue ahí ---------- */
+const SAFE = 'norte:whoop-datos', seen = new Set();
+const blank = () => ({ days: new Map(), workouts: new Map(), got: {}, at: 0 });
+let bank = blank(), ver = 0, memo = {};
+/** Abre lo guardado. Pasa por `tidy` como lo que llega de fuera. */
+export function unpack(t) {
+  let o; try { o = JSON.parse(t); } catch { return blank(); } const d = o?.v === 1 && Array.isArray(o.workouts) && Array.isArray(o.days) ? o : null; if (!d) return blank();
+  const days = d.days.filter(x => isD(x?.date)), W = d.workouts.filter(x => isD(x?.date) && typeof x.id === 'string');
+  return { days: new Map(days.map(x => [x.date, x])), workouts: new Map(W.map(x => [x.id, x])), got: o.got && typeof o.got === 'object' ? o.got : {}, at: isN(o.at) ? o.at : 0 };
+}
+export const pack = b => JSON.stringify({ v: 1, at: b.at, got: b.got, days: [...b.days.values()], workouts: [...b.workouts.values()] });
+/** Mete lo leído de un periodo completo. Lo que WHOOP ya no tiene se quita; una respuesta vacía o a medias no borra nada. */
+export function merge(b, d, from, to) {
+  if (!d.partial && d.days.length + d.workouts.length) for (const M of [b.days, b.workouts]) for (const [k, x] of M) if (x.date >= from && x.date <= to) M.delete(k);
+  for (const x of d.days) b.days.set(x.date, x); for (const x of d.workouts) b.workouts.set(x.id, x); return b;
+}
+/** De un mes solo entra lo anterior a la última lectura: en los días recientes manda ella. */
+export const older = (d, e) => ({ ...d, days: d.days.filter(x => x.date < e), workouts: d.workouts.filter(x => x.date < e) });
+const store = () => { ver++; if (S.own) try { localStorage.setItem(SAFE, pack(bank)); } catch (e) { console.error('WHOOP sin guardar', e?.name); } };
+if (S.own) { bank = unpack(localStorage.getItem(SAFE)); state.at = bank.at; }
+
+/* ---------- Histórico: se pide a WHOOP por meses ---------- */
+const ask = { busy: false, err: '', at: 0, more: false };
 export const asking = () => ask;
+/** Un mes queda leído del todo si se pidió cuatro días después de acabar; antes, vale mientras la app está abierta. */
+const whole = m => bank.got[m] > 0 && (seen.has(m) || bank.got[m] > Date.parse(monthEnd(m + '-01')) + 5 * 864e5);
+const edge = () => bank.at ? addDays(stamp(bank.at).date, 2 - SPAN) : '9999';
 /** Meses que faltan por leer para cubrir esos periodos. */
-function missing(spans, ref) {
-  const need = new Set(), edge = data ? addDays(ref, 1 - SPAN) : '9999';
-  for (const [a, b] of spans) for (let m = a.slice(0, 7); m <= b.slice(0, 7); m = addDays(monthEnd(m + '-01'), 1).slice(0, 7)) if ((m === a.slice(0, 7) ? a : m + '-01') < edge && !past.has(m)) need.add(m);
+function missing(spans) {
+  const need = new Set(), e = edge();
+  for (const [a, b] of spans) for (let m = a.slice(0, 7); m <= b.slice(0, 7); m = addDays(monthEnd(m + '-01'), 1).slice(0, 7)) if ((m === a.slice(0, 7) ? a : m + '-01') < e && !whole(m)) need.add(m);
   return [...need];
 }
-export async function history(spans, ref) {
-  if (!S.own || !on()) return; const L = missing(spans, ref), g = gen, one = async () => { for (let m; (m = L.shift());) { const to = monthEnd(m + '-01'), d = await direct(`desde=${m}-01&hasta=${to}`); if (d.to !== to) throw { code: 'version' }; if (g === gen) { past.set(m, d); ver++; } } };
+export async function history(spans) {
+  if (!S.own || !on()) return; const L = missing(spans), g = gen, one = async () => { for (let m; (m = L.shift());) { const to = monthEnd(m + '-01'), d = await direct(`desde=${m}-01&hasta=${to}`); if (d.to !== to) throw { code: 'version' }; if (g === gen) { merge(bank, older(d, edge()), m + '-01', [to, addDays(edge(), -1)].sort()[0]); if (!d.partial) bank.got[m] = Date.now(); seen.add(m); store(); } } };
   await Promise.all([one(), one()]);
 }
 /** Pide lo que falte entre dos fechas y repinta al llegar. Tras un fallo espera un minuto antes de insistir. */
-export function reach(from, to, ref) {
-  if (!S.own || !on() || !data) return; if (ask.busy) { ask.more = true; return; } if (!missing([[from, to]], ref).length) { ask.err = ''; return; } if ( ask.err && Date.now() - ask.at < 6e4) return; const before = ver, g = gen; ask.busy = true; ask.more = false;
-  history([[from, to]], ref).then(() => { ask.err = ''; }, e => { ask.err = e?.code || 'whoop'; ask.at = Date.now(); if (!e?.code) console.error('Histórico', e); }).finally(() => { ask.busy = false; if (g === gen && (ver !== before || ask.err || ask.more)) paint(); });
+export function reach(from, to) {
+  if (!S.own || !on() || !bank.at || state.status === 'denied') return; if (ask.busy) { ask.more = true; return; } if (!missing([[from, to]]).length) { ask.err = ''; return; } if (ask.err && Date.now() - ask.at < 6e4) return; const before = ver, g = gen; ask.busy = true; ask.more = false;
+  history([[from, to]]).then(() => { ask.err = ''; }, e => { ask.err = e?.code || 'whoop'; ask.at = Date.now(); if (!e?.code) console.error('Histórico', e); }).finally(() => { ask.busy = false; if (g === gen && (ver !== before || ask.err || ask.more)) paint(); });
 }
-/** Todo lo leído de WHOOP, sin repetir. Lo último manda. */
-function all() {
-  if (memo.data === data && memo.ver === ver) return memo.v;
-  const days = new Map(), W = new Map(); for (const p of [...past.values(), ...(data ? [data] : [])]) { for (const d of p.days) days.set(d.date, d); for (const w of p.workouts) W.set(w.id, w); }
-  memo = { data, ver, v: { days: [...days.values()], workouts: [...W.values()] } }; return memo.v;
+/** Tras cada lectura guarda, de tres en tres, los meses del último año que falten. */
+async function fill() {
+  if (!S.own || ask.busy) return; const t = stamp().date, L = missing([[addDays(t, -365), t]]).sort().reverse().slice(0, 3); if (!L.length) return; const g = gen, before = ver;
+  try { await history(L.map(m => [m + '-01', monthEnd(m + '-01')])); } catch (e) { if (!e?.code) console.error('Histórico', e); } if (g === gen && ver !== before) paint();
+}
+/** Días de los que WHOOP aún no ha contado nada: no haber entrenado no se puede dar por hecho. */
+const blind = d => { const r = bank.at ? stamp(bank.at).date : ''; return !(d >= edge() && (d < r || d === r && state.status === 'ok') || bank.got[d.slice(0, 7)] > 0 && stamp(bank.got[d.slice(0, 7)]).date > d); };
+/** Todo lo leído de WHOOP, sin repetir. */
+function all() { if (memo.ver !== ver || memo.b !== bank) memo = { ver, b: bank, v: { days: [...bank.days.values()], workouts: [...bank.workouts.values()] } }; return memo.v; }
+/** El permiso de WHOOP hay que volver a darlo. */
+export const need = () => S.own && on() && state.status === 'denied' && ['reconectar', 'sin_conectar'].includes(state.code);
+/** Enlace de un solo uso para dar el permiso sin pegar la clave. Con un servidor sin actualizar, la página de siempre. */
+export async function permit() {
+  const { url, key } = conf(), old = url + '/conectar';
+  try { const r = await fetch(url + '/permiso', { method: 'POST', headers: { Authorization: 'Bearer ' + key }, cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(4000) }), o = r.ok ? await r.json() : null; return String(o?.url || '').startsWith(old + '?') ? o.url : old; } catch { return old; }
 }
 const codeOf = e => e?.code && e.code !== 'tool_error' ? e.code : /\b(sin_conectar|reconectar|limite|config|whoop)\b/.exec(String(e?.message || ''))?.[1] || 'whoop';
 export function refresh() {
   return busy ||= (async g => {
-    if (!data) state.status = 'loading';
-    try { const d = await read(); if (g !== gen) return; data = d; Object.assign(state, { status: 'ok', code: '', at: Date.now(), partial: d.partial }); }
-    catch (e) { if (g !== gen) return; const c = codeOf(e); if (DENY.has(c)) { data = null; state.at = 0; } Object.assign(state, { status: DENY.has(c) ? 'denied' : 'stale', code: c }); }
-    finally { if (g === gen) { busy = null; paint(); } }
+    tried = Date.now(); if (!bank.at) state.status = 'loading';
+    try { const d = await read(); if (g !== gen) return; merge(bank, d, addDays(stamp().date, 2 - SPAN), '9999'); bank.at = Date.now(); store(); Object.assign(state, { status: 'ok', code: '', at: bank.at, partial: d.partial }); }
+    catch (e) { if (g !== gen) return; const c = codeOf(e); if (DENY.has(c) && !S.own) { bank = blank(); state.at = 0; } Object.assign(state, { status: DENY.has(c) ? 'denied' : 'stale', code: c }); }
+    finally { if (g === gen) { busy = null; paint(); if (state.status === 'ok') fill(); } }
   })(gen);
 }
-const reset = () => { gen++; data = null; past.clear(); ver++; Object.assign(ask, { err: '', at: 0 }); busy = null; Object.assign(state, { status: 'off', code: '', at: 0, partial: false }); };
+const reset = () => { gen++; Object.assign(ask, { err: '', at: 0 }); busy = null; if (!S.own) bank = blank(); Object.assign(state, { status: 'off', code: '', at: bank.at, partial: false }); };
 export async function connect() { reset(); await refresh(); if (state.status !== 'ok') return false; was = true; S.setSettings({ wlive: { on: true } }); return true; }
-export function disconnect() { reset(); was = false; S.setSettings({ wlive: { on: false } }); }
+export function disconnect() { bank = blank(); seen.clear(); ver++; if (S.own) localStorage.removeItem(SAFE); reset(); was = false; S.setSettings({ wlive: { on: false } }); }
 
 export function explain(c = state.code) {
-  if (S.own) { const T = { sin_servidor: 'Falta tu servidor.', sin_montar: 'Al servidor le falta la clave o la base de datos.', clave: 'La clave del servidor no coincide.', sin_conectar: 'Falta tu permiso de WHOOP.', reconectar: 'El permiso de WHOOP ha caducado.', servidor: navigator.onLine ? 'Tu servidor no responde.' : 'Sin conexión.', origen: 'Tu servidor no acepta esta web.', version: 'Actualiza tu servidor.' }[c]; if (T) return T; }
+  if (S.own) { const T = { sin_servidor: 'Falta tu servidor.', sin_montar: 'Al servidor le falta la clave o la base de datos.', clave: 'La clave del servidor no coincide.', sin_conectar: 'Falta tu permiso de WHOOP.', reconectar: 'Permiso caducado.', servidor: navigator.onLine ? 'Tu servidor no responde.' : 'Sin conexión.', origen: 'Tu servidor no acepta esta web.', version: 'Actualiza tu servidor.' }[c]; if (T) return T; }
   switch (c) {
     case 'sin_conectar': case 'reconectar': return 'Tu servidor necesita permiso de WHOOP. Entra en su página y pulsa Conectar.';
     case 'config': return 'WHOOP rechaza las credenciales de tu servidor.';
@@ -116,11 +150,12 @@ export function explain(c = state.code) {
   }
   return DENY.has(c) ? 'WHOOP en directo solo funciona con Norte abierto dentro de Claude.' : 'WHOOP no responde.';
 }
-export const line = () => { const at = state.at ? `Leído a las ${stamp(state.at).time}` : ''; return state.status === 'ok' ? at + (state.partial ? '. Faltan los días más antiguos.' : '') : state.status === 'loading' ? 'Leyendo WHOOP…' : state.status === 'off' ? '' : `${explain()}${at ? ` ${at}.` : ''}`; };
+export const line = () => { const w = state.at && stamp(state.at), at = w ? w.date === stamp().date ? `Leído a las ${w.time}` : `Leído el ${shortDate(w.date)}` : ''; return state.status === 'ok' ? at + (state.partial ? '. Faltan los días más antiguos.' : '') : state.status === 'loading' ? 'Leyendo WHOOP…' : state.status === 'off' ? '' : `${explain()}${at ? ` ${at}.` : ''}`; };
 export function start() {
   if (!offered()) return;
   const follow = () => { const o = on(); if (o === was) return; was = o; o ? refresh() : (reset(), paint()); };
   S.onChange(follow); follow();
-  const due = () => document.visibilityState === 'visible' && on() && state.status !== 'denied' && Date.now() - state.at > STALE && refresh();
-  setInterval(due, STALE); document.addEventListener('visibilitychange', due); addEventListener('online', due);
+  // Al volver de dar el permiso se lee enseguida, sin tocar nada.
+  const due = () => document.visibilityState === 'visible' && on() && (need() ? Date.now() - tried > 4000 : state.status !== 'denied' && Date.now() - Math.max(tried, state.status === 'ok' ? state.at : 0) > (state.status === 'ok' ? STALE : 6e4)) && refresh();
+  setInterval(due, 6e4); document.addEventListener('visibilitychange', due); addEventListener('online', due);
 }

@@ -1,5 +1,5 @@
 // Servidor propio de WHOOP y su lectura en Norte, contra un WHOOP simulado.
-import { hit, rpc, form, login, reset, sample, rows, w, env, KEY, HOST } from './whoop-sim.js';
+import { hit, tick, rpc, form, login, reset, sample, rows, w, env, KEY, HOST } from './whoop-sim.js';
 import { tidy, overlay, real } from '../app/js/wlive.js';
 import { allowed, context } from '../app/js/ai.js';
 
@@ -61,6 +61,18 @@ export async function run(eq) {
     w.fail = q => q.pathname.endsWith('/cycle') && 429; eq('límite de consultas', code(await read()), 'limite'); w.fail = () => 'red'; eq('sin red', code(await read()), 'whoop'); w.fail = null;
     eq('secreto cambiado: pide reconectar', code(await read(5, { ...env, WHOOP_SECRETO: 'nuevo' })), 'reconectar');
     w.access = 'z'; w.refresh = 'z'; const b1 = code(await read()); w.calls.length = 0; eq('permiso retirado en WHOOP: pide reconectar y no insiste', [b1, code(await read()), w.calls.length], ['reconectar', 'reconectar', 0]);
+    // Se mantiene solo
+    await login(); w.calls.length = 0; await tick(); eq('solo: con el pase recién hecho no lo cambia', tok(), 0);
+    w.ttl = 600; await login(); w.ttl = 3600; const was = w.refresh; w.calls.length = 0; await tick(6e4 * 7); eq('solo: mira cada cinco minutos', tok(), 0); await tick(6e4 * 10); await tick(6e4 * 15); eq('solo: renueva antes de que caduque, sin abrir Norte y una vez', [tok(), w.refresh !== was, code(await read())], [1, true, 'sin error']);
+    const shaky = async () => { w.ttl = 30; await login(); w.ttl = 3600; w.fail = q => q.pathname.endsWith('/token') && 400; }, later = async () => { const n = Date.now; Date.now = () => n() + 3 * 6e4; return () => { Date.now = n; }; };
+    await shaky(); const c1 = code(await read()), n1 = tok(), c2 = code(await read()), n2 = tok(); w.fail = null; const back1 = await later(); try { eq('solo: un rechazo sin motivo no pierde el permiso', [c1, c2, n2 - n1, code(await read())], ['whoop', 'whoop', 0, 'sin error']); } finally { back1(); }
+    await shaky(); const real0 = Date.now; let out = []; try { for (let i = 0; i < 4; i++) { Date.now = () => real0() + i * 3 * 6e4; out.push(code(await read())); } } finally { Date.now = real0; w.fail = null; } eq('solo: al tercero sí lo pide', out, ['whoop', 'whoop', 'reconectar', 'reconectar']);
+    const kept = [], NEAR = { origin: 'https://ale-17.github.io', authorization: 'Bearer ' + KEY }; w.ttl = 30; await login(); w.ttl = 3600; const got = await hit('/datos', { headers: NEAR }, env, { waitUntil: p => kept.push(p) }); eq('solo: la renovación sigue aunque se cierre Norte', [got.status, kept.length], [200, 1]);
+    // Permiso con un toque
+    const ask = h => hit('/permiso', { method: 'POST', headers: h }), one = (await body(await ask(NEAR))).url, path = one.slice(HOST.length); eq('toque: sin clave o desde otra web no hay enlace', [(await ask({ ...NEAR, authorization: 'Bearer x' })).status, (await ask({ ...NEAR, origin: 'https://malo.example' })).status], [401, 403]);
+    const p1 = await hit(path), to = new URL(p1.sent.refresh.slice(6)), jr1 = p1.sent['set-cookie'].split(';')[0]; w.codes.add('codigo-bueno'); const done = await hit(`/vuelta?code=codigo-bueno&state=${to.searchParams.get('state')}`, { headers: { cookie: jr1 } }), txt = await done.text();
+    eq('toque: el enlace lleva a WHOOP y vuelve a Norte', [to.hostname, done.status, txt.includes('https://ale-17.github.io/norte/?app'), code(await read())], ['api.prod.whoop.com', 200, true, 'sin error']); eq('toque: solo vale una vez', [(await hit(path)).sent.refresh, /name="clave"/.test(await (await hit(path)).text())], [undefined, true]);
+    const old1 = (await body(await ask(NEAR))).url.slice(HOST.length); for (const [k, r] of rows) if (k.startsWith('pase:')) r.t = Date.now() - 1; eq('toque: caduca', (await hit(old1)).sent.refresh, undefined);
     // Desconectar
     await login(); eq('desconectar: necesita la clave', [(await form({ clave: 'x', que: 'desconectar' })).status, rows.has('tokens')], [403, true]);
     const off = await form({ clave: KEY, que: 'desconectar' }); eq('desconectar: retira el permiso y borra', [off.status, w.revoked, rows.has('tokens'), code(await read())], [200, true, false, 'sin_conectar']);

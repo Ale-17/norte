@@ -13,7 +13,7 @@ const DB = { prepare: sql => { let a = []; const run = async () => {
   if (/^CREATE/.test(sql)) return null; if (/^SELECT/.test(sql)) return cur ? { ...cur } : null;
   if (/'lock'/.test(sql) && /^INSERT/.test(sql)) { const l = rows.get('lock'); if (l && !(l.t < a[2])) return null; rows.set('lock', { v: a[0], t: a[1] }); return { v: a[0] }; }
   if (/'lock'/.test(sql)) { if (rows.get('lock')?.v === a[0]) rows.delete('lock'); return null; }
-  if (/LIKE 'state:%'/.test(sql)) { for (const [k, r] of rows) if (k.startsWith('state:') && r.t < a[0]) rows.delete(k); return null; }
+  if (/LIKE 'state:%'/.test(sql)) { for (const [k, r] of rows) if (/^(state|pase):/.test(k) && r.t < a[0]) rows.delete(k); return null; }
   if (/DO NOTHING/.test(sql)) { if (!cur) rows.set(a[0], { v: a[1], t: a[2] }); return null; } if (/^UPDATE/.test(sql)) { if (cur?.v !== a[3]) return null; rows.set(a[0], { v: a[1], t: a[2] }); return { k: a[0] }; } if (/AND v = \?2/.test(sql)) { if (cur?.v === a[1]) rows.delete(a[0]); return null; }
   if (/^INSERT/.test(sql)) { rows.set(a[0], { v: a[1], t: a[2] }); return null; }
   if (/^DELETE/.test(sql)) { rows.delete(a[0]); return cur || null; } throw new Error('SQL no previsto: ' + sql);
@@ -30,7 +30,7 @@ async function whoop(url, o) {
   if (u.pathname === '/oauth/oauth2/token') {
     const b = new URLSearchParams(o.body); if (b.get('client_id') !== env.WHOOP_ID || b.get('client_secret') !== env.WHOOP_SECRETO) return res({}, 401);
     if (b.get('grant_type') === 'authorization_code') return w.codes.delete(b.get('code')) && b.get('redirect_uri') === HOST + '/vuelta' ? issue() : res({}, 400);
-    return b.get('grant_type') === 'refresh_token' && b.get('refresh_token') === w.refresh && w.refresh ? issue() : res({}, 400);     // rota: la anterior deja de valer
+    return b.get('grant_type') === 'refresh_token' && b.get('refresh_token') === w.refresh && w.refresh ? issue() : res({ error: 'invalid_grant' }, 400);     // rota: la anterior deja de valer
   }
   if (o.headers?.authorization !== 'Bearer ' + w.access) return res({}, 401);
   if (u.pathname.endsWith('/user/access') && o.method === 'DELETE') { w.revoked = true; w.access = w.refresh = ''; return res(null, 204); }
@@ -45,8 +45,8 @@ globalThis.fetch = (u, o = {}) => String(u?.url || u).startsWith('https://api.pr
 globalThis.Response = class extends Real { constructor(b, i) { super(b, i); this.sent = i?.headers || {}; } };
 
 /* ---------- Peticiones ---------- */
-export const hit = (path, { method = 'GET', headers = {}, body = '' } = {}, e = env) => worker.fetch({ url: HOST + path, method, headers: new Headers(headers), text: async () => body }, e);
-export const tick = () => worker.scheduled({}, env);
+export const hit = (path, { method = 'GET', headers = {}, body = '' } = {}, e = env, ctx) => worker.fetch({ url: HOST + path, method, headers: new Headers(headers), text: async () => body }, e, ctx);
+export const tick = at => worker.scheduled(at ? { scheduledTime: at } : { scheduledTime: 6e4 }, env);
 export const rpc = (method, params, { headers = {}, id = 1, e = env } = {}) => hit('/mcp', { method: 'POST', headers: { authorization: 'Bearer ' + KEY, 'content-type': 'application/json', ...headers }, body: JSON.stringify({ jsonrpc: '2.0', ...(id === null ? {} : { id }), method, ...(params ? { params } : {}) }) }, e);
 export const form = (o, headers = {}) => hit('/conectar', { method: 'POST', headers, body: new URLSearchParams(o).toString() });
 export async function login() {

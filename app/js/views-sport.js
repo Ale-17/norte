@@ -86,7 +86,7 @@ function fBody(D, ref) {
     <div class="cols rec" role="group" aria-label="Recuperación de los últimos catorce días">${days.map(d => { const r = M.get(d)?.recovery; return h`<button data-a="wday" data-x="${d}" class="z-${W.zone(r) || 'no'}" aria-pressed="${cur.id === d}" aria-label="${longDate(d)}: ${r != null ? `${num(r, 0)} %, ${ZN[W.zone(r)]}` : 'sin dato'}" ${!M.has(d) && new Safe('disabled')}><i style="height:${r != null ? Math.max(6, r).toFixed(0) : 0}%"></i></button>`; })}</div><div class="axis"><span>${shortDate(days[0])}</span><span>Hoy</span></div>`
     : h`<div class="whoop">${ring(0, '', '—', 'recuperación')}<div class="wfacts">${cell('Sueño', 'sleep', '')}${cell('VFC', 'hrv', '')}${cell('Pulso en reposo', 'rhr', '')}${cell('Esfuerzo', 'strain', '')}</div></div>`;
   const stale = s.whoopAt && diffDays(s.whoopAt, ref) >= 7;
-  const body = h`<div class="btns lead-btns">${WL.on() ? btn('Actualizar', 'wlref', '', 'soft', 'loop') : btn(s.whoopAt ? 'Actualizar WHOOP' : 'Conectar WHOOP', 'whoop', '', s.whoopAt && !stale ? 'soft' : 'hot', 'loop')}${btn('Comparar', 'cmp', '', 'soft', 'swap')}</div>${WL.on() ? h`<p class="mute" style="margin-top:8px" role="status">${WL.line()}</p>` : s.whoopAt && h`<p class="mute" style="margin-top:8px">WHOOP al día hasta el ${shortDate(s.whoopTo || s.whoopAt)}</p>`}
+  const body = h`<div class="btns lead-btns">${WL.need() ? btn('Renovar WHOOP', 'whperm', '', 'hot', 'loop') : WL.on() ? btn('Actualizar', 'wlref', '', 'soft', 'loop') : btn(s.whoopAt ? 'Actualizar WHOOP' : 'Conectar WHOOP', 'whoop', '', s.whoopAt && !stale ? 'soft' : 'hot', 'loop')}${btn('Comparar', 'cmp', '', 'soft', 'swap')}</div>${WL.on() ? h`<p class="mute" style="margin-top:8px" role="status">${WL.line()}</p>` : s.whoopAt && h`<p class="mute" style="margin-top:8px">WHOOP al día hasta el ${shortDate(s.whoopTo || s.whoopAt)}</p>`}
     ${debtCard(B, ref)}${sleepBars(B, ref)}${(x => x.length > 0 && sec('Tendencias', h`<div class="mets">${x}</div>`))(CMP.filter(x => ['hrv', 'rhr', 'strain', 'steps', 'weight'].includes(x[0])).map(tile).filter(Boolean))}
     ${sec('Fotos', photos())}`;
   return { hero, body };
@@ -132,7 +132,7 @@ act.cmp = () => {
 };
 
 /* ---------- Traer los datos de WHOOP ---------- */
-act.whoop = () => S.own && !WL.on() ? act.whset() : WL.on() ? sheet('WHOOP', h`<div class="rows">${[['wlref', 'loop', 'Actualizar ahora', WL.line()], ['wzip', 'up', 'Subir la exportación', ''], ...(S.own ? [['whperm', 'heart', 'Permiso de WHOOP', ''], ['whset', 'edit', 'Servidor', '']] : []), ['wloff', 'x', 'Desconectar', '']].map(([a, icon, title, sub]) => row({ a: 'wl1', x: a, icon, title, sub }))}</div>`, { cls: 'small' })
+act.whoop = () => S.own && !WL.on() ? act.whset() : WL.on() ? sheet('WHOOP', h`<div class="rows">${[WL.need() ? ['whperm', 'loop', 'Renovar permiso', WL.line()] : ['wlref', 'loop', 'Actualizar ahora', WL.line()], ['wzip', 'up', 'Subir la exportación', ''], ...(S.own ? [...(WL.need() ? [] : [['whperm', 'heart', 'Permiso de WHOOP', '']]), ['whset', 'edit', 'Servidor', '']] : []), ['wloff', 'x', 'Desconectar', '']].map(([a, icon, title, sub]) => row({ a: 'wl1', x: a, icon, title, sub }))}</div>`, { cls: 'small' })
   : WL.offered() ? sheet('WHOOP', h`<p class="lead">Solo lectura.</p>`, { cls: 'small', foot: h`${btn('Subir ZIP', 'wzip', '', 'ghost')}${btn('Conectar', 'wlon', '', 'hot wide')}` }) : act.wzip();
 const DEPLOY = 'https://deploy.workers.cloudflare.com/?url=https://github.com/Ale-17/norte/tree/main/servidor';
 act.whset = () => {
@@ -143,14 +143,16 @@ act.whset = () => {
 };
 act.whsave = () => true;
 act.whkey = async () => { try { await navigator.clipboard.writeText(WL.secret()); toast('Clave copiada'); } catch { toast('No se pudo copiar'); } };
-act.whperm = () => { if (act.whsave()) window.open(WL.conf().url + '/conectar', '_blank', 'noopener'); };
+act.whperm = async () => {
+  if (!act.whsave()) return; if (!navigator.onLine) return toast('Sin conexión'); toast('Abriendo WHOOP…'); const u = await WL.permit(), w = window.open(u, '_blank'); if (!w) location.href = u; else try { w.opener = null; } catch { /* ya está en otra web */ }
+};
 act.whgo = async (x, b) => {
   if (!act.whsave()) return; if (!navigator.onLine) return toast('Sin conexión'); b.disabled = true; b.textContent = 'Leyendo…'; const ok = await WL.connect();
   if (!ok) { if (b.isConnected) { b.disabled = false; b.textContent = 'Conectar'; } return toast(WL.explain()); }
   closeSheet(true); sv = 'cuerpo'; go('deporte'); toast('WHOOP conectado');
 };
 act.wl1 = a => { closeSheet(true); act[a](); };
-act.wlref = async () => { toast('Leyendo WHOOP…'); await WL.refresh(); toast(WL.state.status === 'ok' ? 'WHOOP actualizado' : WL.explain()); };
+act.wlref = async () => { if (WL.need()) return act.whperm(); toast('Leyendo WHOOP…'); await WL.refresh(); toast(WL.state.status === 'ok' ? 'WHOOP actualizado' : WL.explain()); };
 act.wlon = async (x, b) => { b.disabled = true; b.textContent = 'Leyendo…'; const ok = await WL.connect(); closeSheet(true); if (!ok) return sheet('No se pudo conectar', h`<p class="lead">${WL.explain()}</p>`, { cls: 'small', foot: btn('Entendido', 'close') }); sv = 'cuerpo'; go('deporte'); toast('WHOOP conectado'); };
 act.wloff = () => ask('Desconectar WHOOP', 'Norte deja de leer tus datos.', 'Desconectar', () => { WL.disconnect(); toast('WHOOP desconectado'); });
 act.wzip = () => sheet('WHOOP', h`<ol class="steps"><li><b>Pide tus datos</b><p>App de WHOOP, Más, Data Export</p></li><li><b>Descarga el ZIP</b><p>Llega a tu correo</p></li><li><b>Súbelo aquí</b></li></ol>`, { sec: 'whoop', foot: h`<label class="btn hot wide">${ico('up')}Elegir archivo<input type="file" id="i-whoop" accept=".zip,.csv,application/zip,text/csv" multiple hidden></label>` });

@@ -1203,3 +1203,6 @@ details.fhand{display:block;margin-top:10px}.fhand summary{display:flex;align-it
 @media(max-width:380px){.mfree button{gap:7px;padding:8px}.mfree .ric{width:34px;height:34px}.mfree b{font-size:15px;letter-spacing:-.01em}.mfree>button>.i{width:18px;height:18px}}
 @media(max-width:345px){.prog:has(button:nth-child(5)) button span{font-size:11px;letter-spacing:-.05em}.envs button{padding-inline:12px}.eh{gap:5px}.eh small{font-size:12.500px;letter-spacing:-.035em}.eh .ric.s:not(#x){width:22px;height:22px}.btns.par2 .btn{padding-inline:8px;font-size:13.500px}.fx2>b{font-size:15px;letter-spacing:-.02em}.fx2 .aimp{padding:0 9px;font-size:14px}}
 .rto button:not([aria-checked=true]){background:#2a0f33a6}.rto button:not([aria-checked=true]) b{text-shadow:0 1px 6px #0006}.fsc input.big::placeholder{opacity:.82;text-shadow:0 1px 8px #0000004d}
+
+.whd .dstx{text-align:left}.whd>i{font-style:normal;font-weight:650;font-size:15px;padding:10px 16px;border-radius:99px;background:var(--act);color:var(--onact)}
+@media(max-width:380px){.whd{gap:10px;padding:12px}.strip.whd .dstx b{font-size:16px}.whd>i{padding:10px 14px}}
