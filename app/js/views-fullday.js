@@ -35,7 +35,7 @@ act.mealfix = id => { const m = S.get('meals', id); if (m) { closeSheet(true); e
 const paint = (x, f) => { const a = $('#fd'), b = $('#fdf'); if (a) a.innerHTML = String(x); if (b) b.innerHTML = String(f || ''); };
 /* ---------- Escribir: lo reconocido se dibuja según se escribe ---------- */
 function write() {
-  paint(h`<div class="capt fdw"><textarea id="fdt" rows="5" maxlength="2000" placeholder="Café con leche y tostada con tomate. Lentejas y una manzana a mediodía. Para cenar, tortilla y ensalada." aria-label="Todo lo que has comido"></textarea></div><div id="fds" class="sugs"></div><div id="fdv" class="fdv"></div>`, h`${W.olds && btn('Volver', 'fdres', '', 'ghost')}${btn(W.olds ? 'Recalcular' : 'Calcular', 'fdgo', '', 'hot wide', 'spark')}`);
+  paint(h`<div class="capt fdw"><textarea id="fdt" rows="5" maxlength="2000" placeholder="Café con leche y tostada con tomate. Lentejas y una manzana a mediodía. Para cenar, tortilla y ensalada." aria-label="Todo lo que has comido"></textarea></div><div id="fds" class="sugs"></div><div id="fdv" class="fdv"></div>`, h`${W.olds && W.list && btn('Volver', 'fdres', '', 'ghost')}${btn(W.olds ? 'Recalcular' : 'Calcular', 'fdgo', '', 'hot wide', 'spark')}`);
   const t = $('#fdt'); let clock; t.value = W.text; t.oninput = () => { W.text = t.value; clearTimeout(clock); clock = setTimeout(() => { live(); if (W && t.isConnected) suggest(t, 'fds'); }, 140); }; t.focus(); live();
 }
 const split = () => (F.remember(S.all('meals')), F.splitDay(W.text, W.type || F.typeAt(stamp().min)).map(m => F.again(m, S.all('meals'), W.day)));
@@ -59,7 +59,15 @@ async function run(ai) {
 act.fdback = () => { W.stop?.abort(); write(); };
 act.fdtry = () => run(true);
 act.fdres = () => { if (W.list) result(); };
-act.fdredo = () => { W.text = F.dayText(W.list); write(); };
+act.fdredo = () => { const I = new Set(W.olds.map(m => m.id)); W.text = W.list.some(m => m.touched) || W.gone ? F.dayText(W.list) : F.saidOf(W.olds, S.all('meals').filter(m => m.date === W.day || I.has(m.id))); write(); };
+/** Recalcular directo: se abre lo que se escribió, listo para corregir y volver a calcular. */
+const redo = M => { if (!M.length) return; start(M[0].date, { olds: M, text: F.saidOf(M, S.all('meals').filter(m => m.date === M[0].date)) }, 'Recalcular'); };
+act.dayredo = d => redo(sorted(S.all('meals').filter(m => m.date === d)));
+act.mealredo = id => { const m = S.get('meals', id); if (m) { closeSheet(true); redo([m]); } };
+/** Borrar pide confirmación y se puede deshacer. */
+const wipe = (M, title) => { if (!M.length) return; sheet(title, h`<div class="rows">${M.map(m => h`<div class="row">${foodPic(m.title)}<span class="rt"><b>${F.MTYPE[m.type]}</b><small>${m.title}</small></span><span class="rr">${m.kcal != null ? `${num(m.kcal, 0)} kcal` : ''}</span></div>`)}</div>`, { sec: 'comida', cls: 'small', foot: h`${btn('Cancelar', 'close', '', 'ghost')}${btn('Borrar', 'wipego', '', 'danger wide', 'trash')}` }); act.wipego = () => { closeSheet(true); M.forEach(m => S.del('meals', m.id)); toast(M.length > 1 ? 'Comidas borradas' : 'Comida borrada', 'Deshacer', () => M.forEach(m => S.put('meals', m.id, m))); }; };
+act.daywipe = d => wipe(sorted(S.all('meals').filter(m => m.date === d)), d === today() ? '¿Borrar lo de hoy?' : '¿Borrar lo de ese día?');
+act.mealwipe = id => { const m = S.get('meals', id); if (m) { closeSheet(true); wipe([m], '¿Borrar esta comida?'); } };
 
 /* ---------- Resultado: el día arriba y cada comida con sus alimentos ---------- */
 const tags = m => m.tags || (m.tags = F.tagsOf(m.items)), doc = m => ({ ...m, tags: tags(m), ...(m.items.length ? F.total(m.items) : { kcal: null, prot: null, carb: null, fat: null }) });
@@ -93,7 +101,7 @@ act.fdsave = () => {
     took.push([m, o]);
   }
   for (const t of took) if (!t[1]) { const k = free.findIndex(o => o.type === t[0].type); if (k >= 0) t[1] = free.splice(k, 1)[0]; }
-  for (const [m, o] of took) { const raw = m.items.length === 1 && m.items[0].g == null; made.push(save('meal', o?.id || null, { title: (o && raw && plain(m.items[0].n) === plain(o.title) ? o.title : F.nameOf([...m.items, ...m.unknown.map(n => ({ n }))])).slice(0, 300), type: m.type, date: me.day, time: o?.time || '', tags: tags(m), src: me.src, items: m.items.map(lean), miss: m.unknown, lo: null, hi: null, out: false, ...(m.items.length ? F.total(m.items) : { kcal: null, prot: null, carb: null, fat: null }) }, true)); }
+  for (const [m, o] of took) { const raw = m.items.length === 1 && m.items[0].g == null; made.push(save('meal', o?.id || null, { title: (o && raw && plain(m.items[0].n) === plain(o.title) ? o.title : F.nameOf([...m.items, ...m.unknown.map(n => ({ n }))])).slice(0, 300), type: m.type, date: me.day, time: o?.time || '', tags: tags(m), src: me.src, said: m.id ? '' : me.text.trim(), items: m.items.map(lean), miss: m.unknown, lo: null, hi: null, out: false, ...(m.items.length ? F.total(m.items) : { kcal: null, prot: null, carb: null, fat: null }) }, true)); }
   free.forEach(o => S.del('meals', o.id)); me.done = true; closeSheet(true); if (!made.length && !free.length) return;
   const back = new Set(olds.map(o => o.id)); toast(made.length ? `${me.olds ? 'Guardado' : plural(made.length, 'comida', 'comidas')}, ${num(sum([...made, ...same], m => m.kcal || 0), 0)} kcal aprox.` : 'Comida quitada', 'Deshacer', () => { made.forEach(m => back.has(m.id) || S.del('meals', m.id)); olds.forEach(o => S.put('meals', o.id, o)); });
 };

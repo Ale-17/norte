@@ -285,6 +285,7 @@ Norte también funciona fuera de Claude como app instalable. `python construir.p
 - Recuperar pasa por la misma vista previa que un archivo. Un móvil nuevo estrena llave, para no pisar las copias del anterior.
 
 - **Ingredientes y aclaraciones**: `bundle` (`foodtext.js`) junta cada pizza con lo que lleva antes de leer el texto; lo que va entre paréntesis detrás de un ingrediente lo explica y no cuenta aparte. `refine` quita de la respuesta de la IA lo que ya está dentro de un plato o repetido con otra escritura. «0 %», «light» y «desnatado» se leen igual y nunca se corrigen con los valores del alimento entero. Una pizza con sus ingredientes dichos pesa 400 g.
+- **Recalcular**: cada comida guarda el mensaje del que salió (`said`) y `saidOf` lo recupera, para volver a calcular desde lo escrito y no desde la lista. Al editar a mano se olvida. Editar, recalcular y borrar están encima de la lista del día y dentro de cada comida; borrar pide confirmación y se deshace.
 
 ## Avisos del móvil
 

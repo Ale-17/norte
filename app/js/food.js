@@ -189,6 +189,11 @@ export function refine(list, own) {
 }
 /** El día anotado, otra vez en palabras: lleva piezas o gramos para que recalcular respete lo corregido. */
 export const dayText = list => Object.entries(MTYPE).map(([k, n]) => [n, list.filter(m => m.type === k)]).filter(x => x[1].length).map(([n, M]) => `${n}: ${M.map(m => m.items?.length ? [...m.items.map(i => i.ud > 1 && Number.isInteger(i.ud) || i.ud === .5 ? `${i.ud === .5 ? 'medio' : i.ud} ${i.n}` : i.ud === 1 || !i.g ? i.n : `${i.g} g de ${i.n}`), ...(m.miss || m.unknown || [])].join(', ') : m.title).join(', ')}.`).join('\n');
+/** Lo que se escribió aquel día, para recalcular desde ahí. Lo que no vino de un mensaje se añade en palabras. `all` son todas las comidas del día. */
+export function saidOf(list, all = list) {
+  const ids = new Set(list.map(m => m.id)), ok = m => m.said && all.every(x => x.said !== m.said || ids.has(x.id)), T = [...new Set(list.filter(ok).map(m => m.said))].map(t => { const L = list.filter(m => m.said === t); return moments(t) ? t : L.length === 1 ? `${MTYPE[L[0].type]}: ${t}` : dayText(L); }), rest = list.filter(m => !ok(m));
+  return [...T, rest.length && dayText(rest)].filter(Boolean).join('\n');
+}
 const many = w => /s$/i.test(w) ? w : /[áéíóú]n$/.test(w) ? w.slice(0, -2) + { á: 'a', é: 'e', í: 'i', ó: 'o', ú: 'u' }[w.at(-2)] + 'nes' : /z$/.test(w) ? w.slice(0, -1) + 'ces' : /[nlrd]$/.test(w) ? w + 'es' : w + 's';
 /** Nombre de una comida a partir de lo que lleva. */
 export const nameOf = items => { const L = items.map(i => i.ud > 1 && Number.isInteger(i.ud) && !/^\d/.test(i.n) ? `${i.ud} ${i.n.replace(/^\p{L}+/u, many)}` : i.n); return cap1(L.length > 1 ? L.slice(0, -1).join(', ') + ' y ' + L.at(-1) : L[0] || ''); };
