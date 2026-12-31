@@ -23,15 +23,16 @@ export function health(it) {
 /** Lo que pesa cada cosa en el plato: sus calorías, y en la verdura también los gramos, que casi no lleva calorías. */
 const heft = it => it.tags?.includes('verdura') ? Math.max(it.kcal || 0, Math.min(it.g || 0, 300) * .7) : it.kcal || 0;
 const HOMEMADE = /\b(hamburguesas?|pizzas?)( de \w+)? (caser[oa]s?|a la plancha|hech[oa]s? en casa)\b/;
+const treatOf = (v, T) => v < JUNK || T.includes('alcohol') || T.includes('azucar') ? 1 : v < 51 ? .4 : 0;   // un frito o una carbonara cuentan como medio capricho
 const greens = L => sum(L, x => x.tags?.includes('verdura') ? x.g || 0 : 0), JUNK = 45;
 /** Una comida: `v` de 0 a 100, las calorías que vienen de cosas poco sanas y cuáles son. Sin nada que mirar, null. */
 export function meal(m) {
   const L = (m.items || []).filter(x => x.kcal > 0), T = m.tags || [], h = t => T.includes(t), all = m.kcal > 0 ? m.kcal : 500;
   if (!L.length) {
     if (!T.length) return null; const good = 48 + (h('verdura') ? 20 : 0) + (h('proteina') ? 18 : 0) + (h('integral') ? 14 : 0) + (h('grasa') ? 6 : 0), v = Math.max(0, Math.min(100, cap(m.title || '', T), good - (h('ultra') ? 50 : 0) - (h('azucar') ? 28 : 0) - (h('alcohol') ? 25 : 0)));
-    return { v, veg: h('verdura') && !h('ultra'), kcal: all, junk: v < JUNK ? all : 0, bad: v < JUNK ? [m.title || ''] : [] };
+    const q = h('ultra') || h('azucar') || h('alcohol') || v < JUNK; return { v, veg: h('verdura') && !h('ultra'), kcal: all, junk: q ? v < JUNK ? all : all * .35 : 0, bad: q ? [m.title || ''] : [] };
   }
-  const W = sum(L, heft) || 1, k = sum(L, x => x.kcal), own = HOMEMADE.test(plain(m.title || '')), S = L.map(x => ({ x, v: own && /hamburguesa|pizza/.test(plain(x.n)) ? Math.max(health(x), 62) : health(x) })), low = S.filter(s => s.v < JUNK).sort((a, b) => b.x.kcal - a.x.kcal), junk = sum(low, s => s.x.kcal), veg = greens(L) >= 60, p = sum(L, x => x.p || 0);
+  const W = sum(L, heft) || 1, k = sum(L, x => x.kcal), own = HOMEMADE.test(plain(m.title || '')), S = L.map(x => ({ x, v: own && /hamburguesa|pizza/.test(plain(x.n)) ? Math.max(health(x), 62) : health(x) })), low = S.map(s => ({ ...s, j: treatOf(s.v, s.x.tags || []) })).filter(s => s.j).sort((a, b) => b.x.kcal * b.j - a.x.kcal * a.j), junk = sum(low, s => s.x.kcal * s.j), veg = greens(L) >= 60, p = sum(L, x => x.p || 0);
   const v = sum(S, s => s.v * heft(s.x)) / W + (junk / k < .15 ? (veg ? 7 : 0) + (p >= 15 ? 5 : 0) : 0) - (m.type !== 'snack' && !veg && k > 250 && junk / k < .5 && m.type !== 'desayuno' ? 8 : 0);
-  return { v: Math.max(0, Math.min(100, v)), veg, kcal: k, junk, bad: low.filter(s => s.x.kcal >= 60).map(s => s.x.n) };
+  return { v: Math.max(0, Math.min(100, v)), veg, kcal: k, junk, bad: low.filter(s => s.x.kcal >= 25).map(s => s.x.n) };
 }

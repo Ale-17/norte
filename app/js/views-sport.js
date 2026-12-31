@@ -7,7 +7,8 @@ import * as L from './logic.js';
 import * as W from './whoop.js';
 import * as WL from './wlive.js';
 import { loads, progress } from './day.js';
-import { act, $, $$, sheet, closeSheet, toast, openForm, empty, btn, row, lineChart, spark, tag, ask } from './ui.js';
+import { act, $, $$, sheet, closeSheet, toast, openForm, empty, btn, row, lineChart, spark, tag, ask, duo as pair } from './ui.js';
+import { effort, join, reasons } from './effort.js';
 import { db, st, go, fhero, tabs, ibtn, sec, more, lost } from './core.js';
 import { V, rerender } from './views-main.js';
 import { dayStrip } from './views-balance.js';
@@ -213,11 +214,12 @@ const unit = e => /(s|min|m|km)$/.exec(e.u || '')?.[1] || 'reps', setText = (s, 
 const load = (S, kg) => sum(S, s => (kg ? (s.kg || 0) : 1) * (s.reps || 0));
 function wDone(D, w, own) {
   const id = w.id, PR = L.newRecords(D, w), n = sum(w.ex, e => ok(e).length), V0 = L.volume(w), T = [[w.min, 'minutos', 0], [n, n === 1 ? 'serie' : 'series', 0], [V0, 'kg movidos', 0], [w.km, 'km', 2], [w.strain, 'esfuerzo WHOOP', 1], [w.hrAvg, 'pulso medio', 0], [w.hrMax, 'pulso máximo', 0], [w.kcal, 'kcal', 0]].filter(x => x[0]), pick = own && !w.wid ? D.workouts.filter(x => x.src === 'whoop' && x.live && !x.raw && x.date === w.date) : [];
-  const top = T.shift();
+  const top = T.shift(), rec = D.scores?.find(x => x.id === w.date), said = rec && (rec.v || 1) > 2 ? rec.w?.[w.id] : null, eff = { ...effort(w, D.workouts), ...said }; if (eff.t1 != null && eff.t2 != null) eff.v = join(eff.t1, eff.t2);
   return h`${fhero('Entreno', own && h`${ibtn('edit', 'edit', 'workout|' + id, 'Editar entreno')}${ibtn('trash', 'wdel', id, 'Eliminar entreno')}`, h`<p class="kick">${joinS([cap(relDate(w.date)), PLACE[w.place]])}</p><h2 class="say">${w.title}</h2>${w.rpe && h`<p class="under">Esfuerzo ${w.rpe} de 10</p>`}`, 'entrenos')}
     <div class="btns lead-btns">${btn('Copiar para WHOOP', 'towhoop', id, 'hot', 'copy')}${btn('Poner nota', 'diaset', w.date + '|t', 'soft', 'check')}</div>
     ${PR.length > 0 && h`<div class="prs">${ico('star')}<div><b>Nueva marca</b><span>${PR.join(', ')}</span></div></div>`}
     ${top && h`<div class="wsum"><div><b>${num(top[0], top[2])}</b><small>${top[1]}</small></div>${w.km && w.min ? h`<div><b>${pace(w)}</b><small>por km</small></div>` : ''}${T.map(([v, l, d]) => h`<div><b>${num(v, d)}</b><small>${l}</small></div>`)}</div>`}
+    ${eff.v != null && sec('Nota del entreno', h`<div class="dimc d-t still"><header><span class="ric">${ico('gym')}</span><span><b>${eff.v >= 85 ? 'Gran entreno' : eff.v >= 65 ? 'Buen entreno' : eff.v >= 40 ? 'Entreno corto o suave' : 'Actividad ligera'}</b></span><strong>${Math.round(eff.v)}</strong></header>${pair([['Cantidad', eff.t1], ['Calidad', eff.t2]].filter(x => x[1] != null))}<ul class="dwhy">${reasons(eff).map(x => h`<li class="${x.ok > 0 ? 'g' : x.ok < 0 ? 'b' : ''}"><i>${ico(x.ok > 0 ? 'up' : x.ok < 0 ? 'down' : 'minus')}</i>${x.text}</li>`)}</ul></div>`, tag('est'))}
     ${n > 0 && sec('Ejercicios', h`<div class="hcards">${w.ex.filter(e => ok(e).length).map(e => { const S1 = ok(e), kg = S1.some(s => s.kg), p = L.exHistory(D, e.name, id).filter(x => x.date <= w.date).at(-1), d = p ? load(S1, kg) - load(p.sets, kg) : 0; return h`<button class="exd" data-a="exo" data-x="${e.name}"><header><b>${e.name}</b>${p && h`<em class="${d > 0 ? 'gup' : ''}">${d ? `${d > 0 ? '+' : '−'}${num(Math.abs(d), 0)} ${kg ? 'kg' : unit(e)}` : 'Igual'}</em>`}</header><span>${S1.map(s => h`<i>${setText(s, e)}</i>`)}</span></button>`; })}</div>`)}
     ${bodyCard([w], { fix: [w.date, w.date], title: 'Músculos' })}
     ${w.notes && sec('Sensaciones', h`<div class="panel"><p>${w.notes}</p></div>`)}

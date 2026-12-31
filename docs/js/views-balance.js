@@ -5,7 +5,7 @@ import * as S from './store.js';
 import * as F from './food.js';
 import * as B from './balance.js';
 import * as Q from './score.js';
-import { act, $, $$, sheet, closeSheet, btn, ask, tag, toast, onHydrate } from './ui.js';
+import { act, $, $$, sheet, closeSheet, btn, ask, tag, toast, onHydrate, duo } from './ui.js';
 import { logo } from './brand.js';
 import { db, st, go, save, fhero, tabs, sec, more, ibtn } from './core.js';
 import { V, rerender } from './views-main.js';
@@ -82,7 +82,7 @@ const nav = (title, a, back, fwd, wb, wf) => h`<div class="mnav">${ibtn('back', 
 /** Un pilar con lo que ha sumado y lo que ha restado. */
 function card(X, [k, n, icon]) {
   const P = X[k], v = val(P), rest = k === 't' && P.off, W = (P.why || []).filter(x => x.text), none = k === 's' ? 'Sin datos de sueño' : k === 'c' ? P.T.n ? 'Faltan comidas' : 'Sin anotar' : 'Sin anotar';
-  return h`<button class="dimc d-${k}" data-a="${k === 'c' && v == null ? 'fullday' : 'diaset'}" data-x="${k === 'c' && v == null ? X.d : `${X.d}|${k}`}"><header><span class="ric">${ico(rest ? 'moon' : icon)}</span><span><b>${k === 't' ? tName(X) : n}</b><small>${rest ? 'No cuenta para la nota' : v == null ? none : X.open && !X.closed ? `${Q.PART[k]} % de la nota` : `${num(v * Q.PART[k] / X.wt, 0)} de ${num(Q.PART[k] * 100 / X.wt, 0)} puntos`}</small></span>${rest ? h`<strong class="libre">Libre</strong>` : v != null ? h`<strong>${sh(v)}</strong>` : h`<span class="ponme">${ico('plus')}</span>`}</header>${v != null && h`<i class="dbar"><u style="width:${v.toFixed(0)}%"></u></i>`}
+  return h`<button class="dimc d-${k}" data-a="${k === 'c' && v == null ? 'fullday' : 'diaset'}" data-x="${k === 'c' && v == null ? X.d : `${X.d}|${k}`}"><header><span class="ric">${ico(rest ? 'moon' : icon)}</span><span><b>${k === 't' ? tName(X) : n}</b><small>${rest ? 'No cuenta para la nota' : v == null ? none : X.open && !X.closed ? `${Q.PART[k]} % de la nota` : `${num(v * Q.PART[k] / X.wt, 0)} de ${num(Q.PART[k] * 100 / X.wt, 0)} puntos`}</small></span>${rest ? h`<strong class="libre">Libre</strong>` : v != null ? h`<strong>${sh(v)}</strong>` : h`<span class="ponme">${ico('plus')}</span>`}</header>${v != null && h`<i class="dbar"><u style="width:${v.toFixed(0)}%"></u></i>`}${k === 't' && P.duo && duo(P.duo)}
     ${W.length > 0 && h`<ul class="dwhy">${[...W].sort((a, b) => a.ok - b.ok).map(x => h`<li class="${x.ok > 0 ? 'g' : x.ok < 0 ? 'b' : ''}"><i>${ico(x.ok > 0 ? 'up' : x.ok < 0 ? 'down' : 'minus')}</i>${x.text}</li>`)}</ul>`}</button>`;
 }
 function day(D, s, now) {

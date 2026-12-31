@@ -21,7 +21,7 @@ App personal instalable (PWA) para Android, en español. Se publica sola en http
 - Muy visual y rápida: lo importante se entiende de un vistazo y se apunta con uno o dos toques.
 - Gastos se centra en gastos y presupuesto. No pide ingresos.
 - El patrimonio (cuentas, aportaciones, sus objetivos y la proyección) solo existe dentro de la zona privada: ni Hoy, búsquedas, revisiones, IA, registros o copias legibles.
-- La nota del día solo se cierra con los tres pilares; lo que falta queda pendiente, nunca a cero. Un día pasado sin confirmar enseña la nota calculada con los registros, marcada «Estimado». La comida puntúa por lo sana que es y el entreno por cuánto se ha hecho; no entrenar baja la nota y un descanso que tocaba no cuenta. No premia comer de menos ni entrenar sin descanso. Nada de restricciones extremas ni diagnósticos.
+- La nota del día solo se cierra con los tres pilares; lo que falta queda pendiente, nunca a cero. Un día pasado sin confirmar enseña la nota calculada con los registros, marcada «Estimado». La comida puntúa por lo sana que es y el entreno por cuánto se ha hecho y con qué calidad; no entrenar baja la nota y un descanso que tocaba no cuenta. No premia comer de menos ni entrenar sin descanso. Nada de restricciones extremas ni diagnósticos.
 - Nada inventado: lo desconocido se muestra como desconocido y lo calculado lleva la marca «Estimado».
 - Los objetivos se proponen; se aceptan, cambian o descartan.
 - Borrar, mover fechas o tocar algo externo pide confirmación.
