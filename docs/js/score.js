@@ -124,7 +124,7 @@ export function score(db, st, d, now, rec = (db.scores || []).find(x => x.id ===
   if (!open && !closed && !E.T.n && !T.n && !T.rest && s.est == null) { t.est = null; t.why = []; t.off = false; }   // un día sin ningún registro no enseña nada
   // Con descanso, la comida y el sueño se reparten su parte.
   const all = t.off ? c.v == null || s.v == null ? null : fix((c.v * PART.c + s.v * PART.s) / (PART.c + PART.s)) : total(c.v, t.v, s.v), known = [c, t, s].map((x, i) => [x.est, [PART.c, PART.t, PART.s][i]]).filter(x => x[0] != null), wt = sum(known, x => x[1]), sofar = c.est == null || (!open && t.est == null && !t.off) ? null : fix(sum(known, x => x[0] * x[1]) / wt), miss = [c.v == null && 'comida', t.v == null && !t.off && 'entreno', s.v == null && 'sueño'].filter(Boolean), tot = closed ? old && rec.N != null ? rec.N : all : open ? null : sofar;
-  const gain = old ? [] : gains(c, t, s, wt);
+  const gain = old ? [] : gains(c, t, s.v == null ? { ...s, f: S.v } : s, wt);
   return { d, open, closed, newer, gain, ready: all, est: !closed && tot != null, live: open && !closed ? sofar : null, wt: closed && !t.off ? 100 : wt, total: tot, band: band(tot), word: WORD[band(tot)], miss, c, t, s, any: E.T.n > 0 || T.n > 0 || T.rest != null || Object.values(s.f).some(v => v != null) };
 }
 /** Lo que se guarda al confirmar: las respuestas y los resultados, no las cifras de WHOOP. */
