@@ -166,4 +166,11 @@ export async function run5(eq) {
   eq('comida: lo que sí es un capricho sigue restando', ['pizza', 'donut', 'patatas fritas', 'cerveza', 'nuggets'].filter(n => !PQ.meal({ type: 'comida', items: kept(n) }).bad.length), []);
   const bday = items => SQ.score({ workouts: [], sessions: [], daily: [], scores: [], meals: [{ id: 'a', date: '2027-02-16', type: 'comida', items, kcal: 700, tags: [] }, { id: 'b', date: '2027-02-16', type: 'cena', items, kcal: 700, tags: [] }] }, {}, '2027-02-16', { date: '2027-02-17', min: 600 }).c;
   eq('nota: el alcohol guardado se reconoce y la fruta cuenta', [bday(kept('salmon, ensalada, cerveza')).raw.booze, bday(kept('salmon, ensalada, manzana')).raw.booze, bday(kept('salmon, ensalada, manzana')).raw.green > 400], [true, false, true]);
+  const one0 = t => FQ.estimate(t).items[0], hh = i => PQ.meal({ type: 'comida', items: [{ n: i.n, g: i.g, kcal: i.kcal, p: i.p, c: i.c, f: i.f }] });
+  eq('comida: lo casero no puntúa como comida rápida', [hh(one0('hamburguesa casera')).bad, hh(one0('pizza casera de verduras')).bad, hh(one0('hamburguesa')).bad, hh(one0('croquetas caseras')).bad.length], [[], [], ['hamburguesa'], 1]);
+  eq('comida: sin azúcar sigue siendo sin azúcar al guardarla', ['mermelada sin azúcar', 'cola cao sin azúcar'].map(t => hh(one0(t)).bad), [[], []]);
+  eq('comida: en un plato mixto solo una parte es verdura', [hh(one0('300 g de pollo con brócoli')).grams < 160, hh(one0('300 g de brócoli')).grams, hh(one0('un plátano')).grams >= 100], [true, 300, true]);
+  eq('comida: en plural y sin cantidad, una ración', ['croquetas de pollo', 'empanadillas', 'croqueta de pollo'].map(t => one0(t).ud), [4, 4, 1]);
+  const names = [...new Set((await import('../app/js/foodtable.js')).TABLE.split('\n').map(l => l.split('|')[0].split(',')[0].replace(/^\*/, 'salsa ')))];
+  eq('comida: toda la tabla puntúa igual recién calculada que guardada', names.filter(n => { const L = FQ.estimate(n).items; return L.length === 1 && L[0].kcal > 0 && Math.abs(PQ.health(L[0]) - PQ.health(PQ.foods({ items: [{ ...L[0], tags: undefined }] })[0])) > 1; }), []);
 }

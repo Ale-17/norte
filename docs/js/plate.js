@@ -1,6 +1,6 @@
 // Lo sano que es lo que se come, de 0 a 100. Puro: mira cada alimento, su peso en el plato y cómo viene hecho. Siempre es una ESTIMACIÓN.
 import { plain, sum } from './util.js';
-import { estimate, tagFor, MTAG } from './food.js';
+import { estimate, signsOf, MTAG } from './food.js';
 
 /** Lo que baja el techo de un alimento por cómo es, aunque lleve proteína: de lo peor a lo menos malo. */
 const CAP = [
@@ -16,7 +16,7 @@ const FAIR = [
 const cap = (name, tags, base) => {
   const n = plain(name); if (/huevos? fritos?/.test(n)) return 74; if (/tomate frito|cebolla frita/.test(n)) return 62; if (SAUCE.test(n)) return OKSAUCE.test(n) ? 55 : 15;
   // Lo que solo acompaña («lentejas con chorizo») baja el plato una parte; no lo condena entero.
-  const L = CAP.map(([r, c]) => { const m = r.exec(n); return m ? /\s(?:con|y)\s/.test(n.slice(0, m.index)) ? base * .6 + c * .4 : c : 100; }), c = Math.min(...L); return c === 100 ? 100 : tags.includes('integral') ? Math.max(c, 72) : HOME.test(n) && !/chorizo|salchich|patatas? frit/.test(n) ? Math.max(c, 58) : c;
+  const L = CAP.map(([r, c]) => { const m = r.exec(n); return m ? /\s(?:con|y)\s/.test(n.slice(0, m.index)) ? base * .6 + c * .4 : c : 100; }), c = Math.min(...L); return c === 100 ? 100 : tags.includes('integral') ? Math.max(c, 72) : HOME.test(n) && !/chorizo|salchich|frit|croquet|rebozad|nugget/.test(n) ? Math.max(c, 58) : c;
 };
 const HOMEMADE = /\b(hamburguesas?|pizzas?)( de \w+)? (caser[oa]s?|a la plancha|hech[oa]s? en casa|sin pan)\b/;
 /** Un alimento. Las señales dan el punto de partida, los macros lo afinan y la forma de hacerlo pone el techo. */
@@ -32,10 +32,12 @@ export function health(it) {
 /** Lo que pesa cada cosa en el plato: sus calorías, y en la verdura también los gramos, que casi no lleva calorías. */
 const heft = it => it.tags?.includes('verdura') ? Math.max(it.kcal || 0, Math.min(it.g || 0, 300) * .7) : it.kcal || 0;
 const treatOf = (v, T) => v < JUNK || T.includes('alcohol') || T.includes('azucar') ? 1 : v < 51 ? .4 : 0;   // un frito o una carbonara cuentan como medio capricho
-const greens = L => sum(L, x => x.tags?.includes('verdura') ? x.g || 0 : 0), JUNK = 45;
+/** Gramos de verdura y fruta. En un plato mixto («pollo con brócoli») o en una tosta solo lo es una parte. */
+const PURE = /^(aguacate|guacamole|platanos?|bananas?|datil(es)?|pasas|higos?|chirimoya|mango|coco|aceitunas|edamame|guisantes|maiz|salmorejo|pisto|habas)\b/, share = x => { const T = x.tags || [], k = x.g ? x.kcal / x.g : 0; return PURE.test(plain(x.n || '')) || k <= .85 && !['proteina', 'integral'].some(t => T.includes(t)) ? 1 : k <= 1.1 || /^ensalada/.test(plain(x.n || '')) ? .5 : .3; };
+const greens = L => sum(L, x => x.tags?.includes('verdura') ? (x.g || 0) * share(x) : 0), JUNK = 45;
 /* Lo guardado no lleva las señales de cada alimento: se buscan por su nombre. Lo escrito junto («tortilla, aguacate, empanada») se separa y se reparten sus calorías. */
 const KNOW = new Map(), once = (k, f) => { if (!KNOW.has(k)) { if (KNOW.size > 3000) KNOW.clear(); KNOW.set(k, f()); } return KNOW.get(k); };
-const signs = x => { if (x.tags?.length) return x.tags; const T = once('t|' + x.n, () => tagFor(x.n || '')); return T.length ? T : x.p >= 8 && 4 * x.p / (x.kcal || 1) >= .17 ? ['proteina'] : []; };
+const signs = x => { if (x.tags?.length) return x.tags; const T = once('t|' + x.n, () => signsOf(x.n)); return T || (x.p >= 8 && 4 * x.p / (x.kcal || 1) >= .17 ? ['proteina'] : []); };
 const split = (text, x) => { const L = once('s|' + text, () => estimate(text).items.filter(i => i.kcal > 0)), k = x.kcal / (sum(L, i => i.kcal) || 1); return L.map(i => ({ n: i.n, tags: i.tags, g: (i.g || 0) * k, kcal: i.kcal * k, p: (i.p || 0) * k, c: (i.c || 0) * k, f: (i.f || 0) * k })); };
 /** Los alimentos de una comida, cada uno con sus señales. */
 export const foods = m => (m.items || []).filter(x => x.kcal > 0).flatMap(x => { const P = /[,;+\n]/.test(x.n || '') ? split(x.n, x) : []; return P.length > 1 ? P : [{ ...x, tags: signs(x) }]; });

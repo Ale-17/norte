@@ -829,8 +829,8 @@ bocadillo de jamon y queso|16|31|12|180|p
 bocadillo de salchichas,bocadillo de albondigas|11|29|12|220|
 bocadillo de mortadela,bocadillo de pavo|12|34|7|160|
 pan con jamon,pan con queso,tosta de jamon,tostada de jamon|15|31|9|100|p
-tosta de aguacate,tostada de aguacate,avocado toast,tostada con aguacate|6|24|12|120|g
-tostada con aguacate y huevo,tosta de aguacate y huevo,tostada de aguacate y huevo|9|18|13|170|pg
+tosta de aguacate,tostada de aguacate,avocado toast,tostada con aguacate|6|24|12|120|gv
+tostada con aguacate y huevo,tosta de aguacate y huevo,tostada de aguacate y huevo|9|18|13|170|pgv
 tostada con jamon y tomate,tostada con tomate y jamon|12|27|7|130|p
 tostada con mermelada,tostada con mantequilla y mermelada,tostada con mantequilla|6|46|12|70|s
 tostada con queso fresco,tostada con pavo|11|28|5|110|p
@@ -900,7 +900,7 @@ cerdo char siu,cerdo asado chino|22|12|11|150|p
 gambas agridulces,gambas con salsa|11|15|8|250|p
 tofu con verduras,tofu salteado|9|6|7|250|v
 nasi goreng,mie goreng|7|24|7|350|
-poke de salmon,poke de atun,poke de pollo,poke bowl|9|18|5|450|p
+poke de salmon,poke de atun,poke de pollo,poke bowl|9|18|5|450|pv
 bowl de quinoa,buddha bowl,bowl vegano|6|17|7|400|vi
 acai bowl,bowl de acai|2.5|22|6|350|v
 hamburguesa casera,burger casera,burger|18|14|12|220|p

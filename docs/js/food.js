@@ -39,11 +39,13 @@ const ACC = Object.fromEntries('plátano plátanos brócoli jamón ibérico salm
 export const accent = (s, own) => s.replace(/[a-z]+/g, w => w === 'mediopollo' ? 'medio pollo' : w === 'cuartopollo' ? 'cuarto de pollo' : own?.get(w) || (Object.hasOwn(ACC, w) ? ACC[w] : w));
 const written = text => new Map((String(text || '').normalize('NFC').toLowerCase().match(/\p{L}+/gu) || []).filter(w => plain(w) !== w).map(w => [plain(w), w]));
 const calc = (x, g) => { const k = g / 100; return { kcal: Math.round(x.kcal * k), p: +(x.p * k).toFixed(1), c: +(x.c * k).toFixed(1), f: +(x.f * k).toFixed(1) }; };
-const FILL = /\b(?:enter[oa]s?|median[oa]s?|normal(?:es)?|variad[oa]s?|(?<!chocolate )calientes?|de (?:la|el|lo|los|las) de (?:ayer|anoche|siempre)|de (?:ayer|anoche|siempre)|que (?:sobro|habia|quedaba)|caser[oa]s?|muy|tambien|grandes?|pequen[oa]s?|mas o menos|aprox(?:imadamente)?)\b/g;
+const FILL = /\b(?:enter[oa]s?|median[oa]s?|normal(?:es)?|variad[oa]s?|(?<!chocolate )calientes?|de (?:la|el|lo|los|las) de (?:ayer|anoche|siempre)|de (?:ayer|anoche|siempre)|que (?:sobro|habia|quedaba)|(?<!\b(?:hamburguesas?|burgers?|pizzas?|croquetas?) )caser[oa]s?|muy|tambien|grandes?|pequen[oa]s?|mas o menos|aprox(?:imadamente)?)\b/g;
 /** Una ración de un alimento de la tabla; `one` es lo que pesa una pieza. */
 const pieceOf = h => { const alt = PIECE[h.n]; return alt ? INDEX.find(([n]) => n === alt)[1].g : ONE[h.n] || h.x.g; };
 // En plural y sin número: lo que se suele tomar.
 const SOME = new Map(Object.entries({ huevos: 2, 'huevos fritos': 2, galletas: 4, oreo: 3, 'galletas principe': 3, digestive: 3, quesito: 2, 'kinder bueno': 1, chicle: 1, croquetas: 4, gominola: 6, churros: 4, gyoza: 5, falafel: 4, turron: 2, 'tortitas de arroz': 2, bombon: 3, caramelo: 2, tequeno: 4, nem: 2, taco: 3, empanada: 2, 'empanada de cochinita': 2, 'empanada de carne': 2, 'empanada de pollo': 2, 'empanada de queso': 2, tostada: 2, 'tostada integral': 2, donette: 3, torrezno: 1, montadito: 2, magdalena: 2 }));
+// Lo que nunca se come de uno en uno: si solo se dice en plural, una ración corriente.
+for (const [n, L] of [[4, 'croquetas de pollo,croquetas de cocido,croquetas de setas,croquetas de espinacas,croqueta de jamon y queso,galletas integrales,galletas de avena,galletas sin azucar,empanadillas,wantanes,crackers,huevos de codorniz'], [3, 'salchichas de pollo,rollitos de primavera,biscotes,tortitas de maiz inflado,palmeritas,ostras,barquillos,samosas,pakoras,rosquillas,rosquillas de anis,rosquillas fritas,pestinos,bunuelos,donettes,mochis'], [2, 'salchichas,sobaos,mantecados,cookies,tostas,huesitos']]) for (const w of L.split(',')) { const x = F.find(y => y.n.includes(w)); if (x && !SOME.has(x.n[0])) SOME.set(x.n[0], n); }
 const CARRY = /^(?:tostad|tosta|pan\b|barra de pan|bocad|sandwich|tortitas|wrap|bagel|mollete|yogur|skyr|kefir|avena|gachas|porridge|queso batido|queso fresco|cereales|muesli|granola)/;
 /** Rebozado, empanado o frito añade aceite y, si lleva, pan. */
 const RAW = [[/^(?:arroz|risotto)/, { kcal: 355, p: 7, c: 79, f: .7 }], [/^(?:pasta|macarron|espagueti|tallarin|fideo|lazo|noquis)/, { kcal: 356, p: 12.5, c: 72, f: 1.5 }], [/^(?:lenteja|garbanzo|alubia|judias (?:pintas|blancas)|soja)/, { kcal: 330, p: 22, c: 48, f: 1.8 }], [/^(?:quinoa|cuscus|bulgur)/, { kcal: 365, p: 13, c: 68, f: 4 }]];
@@ -92,7 +94,7 @@ export function estimate(text, own = written(text)) {
     const inside = side ? items.at(-1)?.main || items.at(-1)?.n : items.at(-1)?.main;
     if (q == null && !each && inside && /^(?:poke|bowl|burrito|wrap|kebab|durum|fajita|taco|pizza)/.test(plain(inside)) && !/^(?:patata|cerveza|coca|refresco|agua\b|fanta)/.test(h.n)) ration *= .3;
     const plural = (D && /^(?:plat|racion)/.test(D[0]) && q == null ? 1 : q) ?? (/^\w+s\b/.test(h.m) ? SOME.get(h.x.n[0]) : 0) ?? 1, count = plural || 1, ug = unit ? 0 : Math.round(ration * 10) / 10, g = Math.min(5000, Math.max(1, Math.round(unit ? q * unit : count * ug)));
-    items.push({ n: accent(full.length > 42 && !pz ? h.m : full, own), ...(inside && (side || /^(?:poke|bowl)/.test(plain(inside))) ? { main: inside } : {}), g, guess: !unit, said: q != null, ...(unit ? {} : { ud: count, ug }), tags: sweet(h, full) ? h.x.t.filter(t => t !== 'azucar') : h.x.t, side, ...(pz ? { has: pz.has, ...calc(topped(h.x, pz.n), g) } : calc(cooked(h, full), g)) });
+    items.push({ n: accent(full.length > 42 && !pz ? h.m : full, own), ...(inside && (side || /^(?:poke|bowl)/.test(plain(inside))) ? { main: inside } : {}), g, guess: !unit, said: q != null, ...(unit ? {} : { ud: count, ug }), tags: sweet(h, full) ? signsOf(full) : h.x.t, side, ...(pz ? { has: pz.has, ...calc(topped(h.x, pz.n), g) } : calc(cooked(h, full), g)) });
     // «Ensalada de tomate, atún y huevo»: lo que sigue es de la ensalada mientras parezca un ingrediente.
     const it = items.at(-1); if (HOST.test(h.m)) dish = /\s(?:de|con)\s/.test(raw) || parts[k + 1] === 'con' ? it : null; else if (dish && q == null && !D && TOPS.test(full)) it.of = dish; else dish = null; if (CARRY.test(h.m)) base = h.m;
   } }
@@ -135,7 +137,9 @@ export function again(m, meals, date, type = m.type) {
 /** Cambiar los gramos dice lo que pesa cada pieza, no cuántas hay. */
 export const weigh = (it, g) => ({ ...scale(it, g), ...(it.ud > 0 ? { ud: it.ud, ug: Math.round(g / it.ud * 10) / 10 } : {}) });
 export const portion = (it, ud) => it.ug ? { ...scale(it, Math.max(1, Math.round(ud * it.ug))), ud } : { ...it, ud, ...Object.fromEntries(['kcal', 'p', 'c', 'f'].map(k => [k, k === 'kcal' ? Math.round(it[k] * ud / it.ud) : +(it[k] * ud / it.ud).toFixed(1)])) };
-export const tagFor = name => find(plain(name))?.x.t || [];
+/** Las señales de un alimento por su nombre; null si la tabla no lo tiene. */
+export const signsOf = name => { const s = plain(name || ''), h = find(s); return h ? sweet(h, s) ? h.x.t.filter(t => t !== 'azucar') : h.x.t : null; };
+export const tagFor = name => signsOf(name) || [];
 export const scale = (it, g) => { const k = it.g ? g / it.g : 0, f = v => +(v * k).toFixed(1); return { ...it, g, guess: false, ...(it.ug ? { ud: Math.round(g / it.ug * 100) / 100 } : {}), kcal: Math.round(it.kcal * k), p: f(it.p), c: f(it.c), f: f(it.f) }; };
 export const total = items => ({ kcal: Math.round(sum(items, x => x.kcal)), prot: Math.round(sum(items, x => x.p)), carb: Math.round(sum(items, x => x.c)), fat: Math.round(sum(items, x => x.f)) });
 /** Una señal cuenta si pesa algo en el plato: una cucharada de aceite no convierte una comida en otra cosa. */
