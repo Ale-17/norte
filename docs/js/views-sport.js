@@ -86,7 +86,7 @@ function fBody(D, ref) {
     : h`<div class="whoop">${ring(0, '', '—', 'recuperación')}<div class="wfacts">${cell('Sueño', 'sleep', '')}${cell('VFC', 'hrv', '')}${cell('Pulso en reposo', 'rhr', '')}${cell('Esfuerzo', 'strain', '')}</div></div>`;
   const stale = s.whoopAt && diffDays(s.whoopAt, ref) >= 7;
   const body = h`<div class="btns lead-btns">${WL.on() ? btn('Actualizar', 'wlref', '', 'soft', 'loop') : btn(s.whoopAt ? 'Actualizar WHOOP' : 'Conectar WHOOP', 'whoop', '', s.whoopAt && !stale ? 'soft' : 'hot', 'loop')}${btn('Comparar', 'cmp', '', 'soft', 'swap')}</div>${WL.on() ? h`<p class="mute" style="margin-top:8px" role="status">${WL.line()}</p>` : s.whoopAt && h`<p class="mute" style="margin-top:8px">WHOOP al día hasta el ${shortDate(s.whoopTo || s.whoopAt)}</p>`}
-    ${sleepBars(B, ref)}${(x => x.length > 0 && sec('Tendencias', h`<div class="mets">${x}</div>`))(CMP.filter(x => ['hrv', 'rhr', 'strain', 'weight'].includes(x[0])).map(tile).filter(Boolean))}
+    ${sleepBars(B, ref)}${(x => x.length > 0 && sec('Tendencias', h`<div class="mets">${x}</div>`))(CMP.filter(x => ['hrv', 'rhr', 'strain', 'steps', 'weight'].includes(x[0])).map(tile).filter(Boolean))}
     ${sec('Fotos', photos())}`;
   return { hero, body };
 }
@@ -97,7 +97,7 @@ act.slinfo = d => { const x = db().daily.find(y => y.id === d); toast(joinS([cap
 
 /* ---------- Comparar un periodo con otro ---------- */
 // clave, nombre, unidad, decimales y si subir es bueno (1), malo (-1) o ni una cosa ni otra (0)
-const CMP = [['recovery', 'Recuperación', '%', 0, 1], ['sleep', 'Sueño', 'h', 1, 1], ['hrv', 'VFC', 'ms', 0, 1], ['rhr', 'Pulso en reposo', 'ppm', 0, -1], ['strain', 'Esfuerzo', '', 1, 0], ['min', 'Minutos', 'min', 0, 0], ['n', 'Entrenos', '', 0, 0], ['weight', 'Peso', 'kg', 1, 0]];
+const CMP = [['recovery', 'Recuperación', '%', 0, 1], ['sleep', 'Sueño', 'h', 1, 1], ['hrv', 'VFC', 'ms', 0, 1], ['rhr', 'Pulso en reposo', 'ppm', 0, -1], ['strain', 'Esfuerzo', '', 1, 0], ['steps', 'Pasos', '', 0, 1], ['min', 'Minutos', 'min', 0, 0], ['n', 'Entrenos', '', 0, 0], ['weight', 'Peso', 'kg', 1, 0]];
 /** Dos líneas sobre el mismo eje: este periodo en coral y el otro en gris. */
 function duo(A, B, dec, join) {
   const V = [...A, ...B].filter(v => v != null); if (!V.length) return ''; let lo = Math.min(...V), hi = Math.max(...V); const p = (hi - lo) * .12 || Math.abs(hi) * .05 || 1; lo -= p; hi += p;

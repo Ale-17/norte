@@ -81,7 +81,7 @@ export const ENT = {
     ['rpe', 'Esfuerzo percibido, de 1 a 10', 'num'], ['startedAt', 'Hora', 'time', adv], ['place', 'Dónde', 'seg', { opts: PLACE, ...adv }], ['notes', 'Sensaciones', 'area', adv]] },
   daily: { col: 'daily', one: 'registro', art: 'el', icon: 'heart', fields: [
     ['date', 'Día', 'date', { req: 1 }], ['energy', 'Energía', 'scale'], ['mood', 'Ánimo', 'scale'], ['sleep', 'Sueño (horas)', 'num'], ['weight', 'Peso (kg)', 'num'],
-    ['recovery', 'Recuperación WHOOP (%)', 'num', adv], ['hrv', 'VFC (ms)', 'num', adv], ['rhr', 'Pulso en reposo', 'num', adv], ['strain', 'Esfuerzo WHOOP', 'num', adv], ['sleepPerf', 'Rendimiento del sueño (%)', 'num', adv],
+    ['recovery', 'Recuperación WHOOP (%)', 'num', adv], ['hrv', 'VFC (ms)', 'num', adv], ['rhr', 'Pulso en reposo', 'num', adv], ['strain', 'Esfuerzo WHOOP', 'num', adv], ['steps', 'Pasos', 'num', adv], ['sleepPerf', 'Rendimiento del sueño (%)', 'num', adv],
     ['waist', 'Cintura (cm)', 'num', adv], ['chest', 'Pecho (cm)', 'num', adv], ['arm', 'Brazo (cm)', 'num', adv], ['note', 'Sensaciones', 'area', adv]] },
   tx: { col: 'tx', one: 'movimiento', art: 'el', icon: 'money', fields: [
     ['amount', 'Importe (€)', 'money', { req: 1, big: 1 }], 

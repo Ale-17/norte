@@ -71,6 +71,12 @@ function moved(db, st, d, T, day) {
   if (T.isRest) return { v: 25 + fix(40 * week / goal), why: [{ ok: -1, text: 'Descanso con la semana a medias' }, { ok: 0, text: `${week} de ${plural(goal, 'entreno', 'entrenos')}` }] };
   return { v: none, why: [{ ok: -1, text: T.skip.length ? `${T.skip.map(x => x.title).join(', ')}, sin hacer` : gap > 14 ? 'Dos semanas sin entrenar' : gap > 2 ? `${gap} días sin entrenar` : 'Sin entrenar' }, ...(week && !T.skip.length ? [{ ok: 0, text: `${plural(week, 'entreno', 'entrenos')} esos días` }] : [])] };
 }
+/** Lo que uno se mueve el resto del día: una décima parte del entreno. Diez mil pasos es estar bien; el 100 pide más. Un descanso ganado sigue fuera. */
+const WALK = [[2000, 0], [5000, 28], [7500, 58], [10000, 84], [12500, 100]];
+function stroll(mv, steps, kept) {
+  const walk = steps != null ? fix(line(steps, WALK)) : kept; if (walk == null || mv.off || mv.v == null) return mv;
+  return { ...mv, walk, steps, v: fix(mv.v * .9 + walk * .1), why: [...mv.why, ...(steps != null ? [{ ok: walk >= 80 ? 1 : walk >= 45 ? 0 : -1, text: `${num(Math.round(steps / 10) * 10, 0)} pasos` }] : [])] };
+}
 /** Fracción de series hechas, si el entreno llevaba series. Pasarse no suma. */
 export function done(w) { const S = (w.ex || []).flatMap(e => e.sets || []), n = S.filter(s => s.d).length; return S.length ? { n, of: S.length, v: n >= S.length ? 100 : n / S.length >= .75 ? 75 : n ? 50 : null } : null; }
 function trained(db, rec, d) {
@@ -95,7 +101,7 @@ const LOST = { c4: 'Caprichos', c3: 'Energía', s1: 'Horas de sueño', s2: 'Cali
 function gains(c, t, s, wt) {
   if (!wt) return []; const L = [], put = (k, id, name, text, pts) => pts >= 1 && L.push({ k, id, name, text, pts: fix(pts) });
   for (const [k, X] of [['c', c], ['s', s]]) if (X.est != null) { const F1 = FACT[k].filter(([f]) => X.f[f] != null), W = sum(F1, f => f[2]); for (const [f, n, w] of F1) put(k, f, LOST[f] || n, f === 'c1' ? '' : f === 'c4' && c.bad?.length ? cap(c.bad.slice(0, 2).join(', ')) : X.text[f] || '', (100 - X.f[f]) * w / W * PART[k] / wt); }
-  if (!t.off && t.est != null) { if (t.duo) { const [a, b] = t.duo.map(x => x[1]), full = Math.max(0, 100 - t.est) * PART.t / wt, da = 100 - a, dq = 100 - b; if (da + dq > 0) { put('t', 't1', 'Cantidad de entreno', t.list.map(x => x.text.t1).filter(Boolean).join(' y '), full * da / (da + dq)); put('t', 't2', 'Calidad del entreno', '', full * dq / (da + dq)); } } else put('t', 't', 'Entreno', t.why[0]?.text || '', (100 - t.est) * PART.t / wt); }
+  if (!t.off && t.est != null) { const foot = t.walk == null ? 0 : (100 - t.walk) * .1; put('t', 'p', 'Pasos', t.steps != null ? num(t.steps, 0) : '', foot * PART.t / wt); if (t.duo) { const [a, b] = t.duo.map(x => x[1]), full = Math.max(0, 100 - t.est - foot) * PART.t / wt, da = 100 - a, dq = 100 - b; if (da + dq > 0) { put('t', 't1', 'Cantidad de entreno', t.list.map(x => x.text.t1).filter(Boolean).join(' y '), full * da / (da + dq)); put('t', 't2', 'Calidad del entreno', '', full * dq / (da + dq)); } } else put('t', 't', 'Entreno', t.why[0]?.text || '', Math.max(0, 100 - t.est - foot) * PART.t / wt); }
   return L.sort((a, b) => b.pts - a.pts);
 }
 /** Un día entero. `rec` es lo que la persona ha confirmado; sin cerrar, la nota sigue pendiente. */
@@ -109,12 +115,12 @@ export function score(db, st, d, now, rec = (db.scores || []).find(x => x.id ===
   if (S.v.s1 == null && dy?.sleep > 0) S.v = { ...S.v, s1: hours(dy.sleep, 8) };   // sin saber cuánto necesita, ocho horas; solo para estimar
   // Sin confirmar: cada pilar con lo que se sabe. Hoy, no haber entrenado no cuenta hasta las diez de la noche.
   const free = moved(db, st, d, T, dy).off, newer = closed && (gone || T.v == null && T.rest !== 'no' && !free);
-  const open = d === now.date, late = !open || now.min >= 1320, mv = moved(db, st, d, T, dy), said = Object.keys(m).some(k => k[0] === 'c');
+  const open = d === now.date, late = !open || now.min >= 1320, mv = stroll(moved(db, st, d, T, dy), old || !late ? null : dy?.steps != null ? dy.steps : null, old || !late ? null : rec?.P ?? null), said = Object.keys(m).some(k => k[0] === 'c');
   // Con todo sabido, el pilar es el mismo que se estima: cuentan todos los entrenos del día.
   if (!old && T.n && T.v != null) t.v = mv.off ? null : mv.v;
   // Decir «No entrené» da lo mismo que se había estimado; una nota ya cerrada conserva la suya.
   if (!T.n && T.rest === 'no') t.v = t.part = closed && rec.T != null ? rec.T : mv.v;
-  c.est = c.v != null && said ? c.v : (open || E.enough) ? guess('c', cv) : null; c.why = E.why; t.duo = !old && !mv.off && mv.duo; t.off = (old ? rec.T == null && rec.N != null : !!mv.off) && !(closed && t.v != null) && (T.n > 0 || T.rest != null || late); t.est = t.v ?? (T.n || T.rest || late ? mv.v : null); t.why = closed && !T.n && !T.rest ? [] : T.n || T.rest || late ? mv.why : []; s.est = s.v ?? (S.v.s1 == null && S.v.s2 == null ? null : guess('s', S.v)); s.why = rested(dy, S.v);
+  c.est = c.v != null && said ? c.v : (open || E.enough) ? guess('c', cv) : null; c.why = E.why; t.duo = !old && !mv.off && mv.duo; t.walk = mv.walk ?? null; t.steps = mv.steps ?? null; t.off = (old ? rec.T == null && rec.N != null : !!mv.off) && !(closed && t.v != null) && (T.n > 0 || T.rest != null || late); t.est = t.v ?? (T.n || T.rest || late ? mv.v : null); t.why = closed && !T.n && !T.rest ? [] : T.n || T.rest || late ? mv.why : []; s.est = s.v ?? (S.v.s1 == null && S.v.s2 == null ? null : guess('s', S.v)); s.why = rested(dy, S.v);
   if (!open && !closed && !E.T.n && !T.n && !T.rest && s.est == null) { t.est = null; t.why = []; t.off = false; }   // un día sin ningún registro no enseña nada
   // Con descanso, la comida y el sueño se reparten su parte.
   const all = t.off ? c.v == null || s.v == null ? null : fix((c.v * PART.c + s.v * PART.s) / (PART.c + PART.s)) : total(c.v, t.v, s.v), known = [c, t, s].map((x, i) => [x.est, [PART.c, PART.t, PART.s][i]]).filter(x => x[0] != null), wt = sum(known, x => x[1]), sofar = c.est == null || (!open && t.est == null && !t.off) ? null : fix(sum(known, x => x[0] * x[1]) / wt), miss = [c.v == null && 'comida', t.v == null && !t.off && 'entreno', s.v == null && 'sueño'].filter(Boolean), tot = closed ? old && rec.N != null ? rec.N : all : open ? null : sofar;
@@ -124,7 +130,7 @@ export function score(db, st, d, now, rec = (db.scores || []).find(x => x.id ===
 /** Lo que se guarda al confirmar: las respuestas y los resultados, no las cifras de WHOOP. */
 export function seal(X, rec, at) {
   // Solo se guarda lo contestado: lo que sale de los registros se vuelve a calcular si cambian.
-  const f = { ...(rec.f || {}) }, w = Object.fromEntries(X.t.list.map(x => [x.w.id, Object.fromEntries(Object.entries(x.v).filter(e => e[1] != null))])), out = { date: X.d, v: VER, f, w, rest: rec.rest || (X.t.rest === 'plan' ? 'plan' : ''), ...(rec.why && ['adapt', 'no'].includes(rec.rest) ? { why: rec.why } : {}), C: X.c.v, T: X.t.v, S: X.s.v };
+  const f = { ...(rec.f || {}) }, w = Object.fromEntries(X.t.list.map(x => [x.w.id, Object.fromEntries(Object.entries(x.v).filter(e => e[1] != null))])), out = { date: X.d, v: VER, f, w, rest: rec.rest || (X.t.rest === 'plan' ? 'plan' : ''), ...(rec.why && ['adapt', 'no'].includes(rec.rest) ? { why: rec.why } : {}), C: X.c.v, T: X.t.v, S: X.s.v, ...(X.t.walk != null ? { P: X.t.walk } : {}) };
   return X.ready == null ? { ...out, closed: 0 } : { ...out, N: X.ready, closed: at };
 }
 

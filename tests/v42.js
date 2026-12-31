@@ -79,4 +79,7 @@ export async function run5(eq) {
   eq('puntos perdidos: suman lo que falta para 100', [top, mid].map(x => Math.abs(x.gain.reduce((a, g) => a + g.pts, 0) + x.total - 100) < 3), [true, true]); eq('puntos perdidos: de más a menos', mid.gain.every((g, i, L) => !i || L[i - 1].pts >= g.pts), true);
   eq('nota cerrada con las reglas anteriores: no cambia', go(OK, [], { scores: [{ id: R, closed: 1, v: 3, f: {}, C: 80, S: 90, N: 83.3 }] }).total, 83.3);
   const lo = go('Desayuno: manzana. Comida: ensalada. Cena: brocoli', [pro(0)]); eq('exigente: comer muy poco no se premia', [lo.c.f.c3, lo.c.est < 75], [0, true]);
+  const wk = (steps, W = [pro(0)], o = {}, at = now) => go(TOP, W, { daily: [{ ...night, steps }], ...o }, at).t, base = go(TOP, [pro(0)]).t.est; eq('pasos: pocos restan un poco, muchos ayudan y sin dato no cambia nada', [wk(2000).est < base, wk(2000).est > base - 12, wk(13000).est > base, wk(undefined).est === base], [true, true, true, true]);
+  eq('pasos: andar no sustituye al entreno', wk(20000, [pro(1)]).est < 40, true); eq('pasos: el descanso ganado sigue fuera', wk(1000, [1, 2, 4, 5].map(pro), { sessions: [{ id: 'd', date: R, kind: 'descanso' }] }).off, true);
+  eq('pasos: a media tarde no se juzgan', wk(1500, [pro(0)], {}, { date: R, min: 900 }).walk, null);
 }

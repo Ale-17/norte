@@ -57,7 +57,7 @@ export function spans(ref, n, back = 0, year = false) { const b = addDays(ref, -
 /** Medias de un periodo. Solo cuentan los días con dato; `days` dice cuántos son. */
 export function period({ daily, workouts }, [a, b]) {
   const D = daily.filter(d => d.date >= a && d.date <= b), W = workouts.filter(w => w.state === 'done' && w.date >= a && w.date <= b), avg = k => { const L = D.filter(d => d[k] != null); return L.length ? sum(L, d => d[k]) / L.length : null; };
-  const o = Object.fromEntries(['recovery', 'sleep', 'hrv', 'rhr', 'strain', 'weight'].map(k => [k, avg(k)])), any = D.length || W.length;
+  const o = Object.fromEntries(['recovery', 'sleep', 'hrv', 'rhr', 'strain', 'steps', 'weight'].map(k => [k, avg(k)])), any = D.length || W.length;
   return { ...o, n: any ? W.length : null, min: any ? sum(W, w => w.min) : null, days: D.filter(d => ['recovery', 'sleep', 'strain'].some(k => d[k] != null)).length };
 }
 /** Un punto por día, o por semana en periodos de más de cuatro. Entrenos y minutos se acumulan. */
