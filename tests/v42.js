@@ -153,4 +153,7 @@ export async function run5(eq) {
   eq('comida: desnatado de todas las formas', ['yogur griego 0%', 'yogur 0% griego', 'yogur griego natural 0 % materia grasa', 'yogur griego desnatado', 'yogurt griego light'].map(t => FE.estimate(t).items[0].kcal), [71, 71, 71, 71, 71]);
   const sm = (id, type, said) => ({ id, type, said, date: '2027-02-01', title: 'x', items: FE.estimate('pan').items }), SA = [sm('a', 'desayuno', 'Desayuno pan y ceno sopa'), sm('b', 'cena', 'Desayuno pan y ceno sopa'), sm('c', 'comida', 'arroz'), sm('d', 'snack', '')];
   eq('recalcular: parte de lo que se escribió', [FE.saidOf(SA), FE.saidOf([SA[0]], SA), FE.saidOf([SA[2]], SA)], ['Desayuno pan y ceno sopa\nComida: arroz\nEntre horas: pan.', 'Desayuno: pan.', 'Comida: arroz']);
+  const SQ = await import('../app/js/score.js'), pw = (id, title, min, o) => ({ id, title, min, date: '2027-02-16', state: 'done', ex: [], ...o }), pday = W => SQ.score({ workouts: W, sessions: [], daily: [], scores: [], meals: [] }, {}, '2027-02-16', { date: '2027-02-17', min: 600 }).t, fu = pw('f', 'Funcional', 60, { kind: 'hibrido' }), ca = pw('c', 'Caminata', 15, { kind: 'caminar' }), solo = pday([fu]), con = pday([ca, fu]), paseo = pday([ca]);
+  eq('entreno: un paseo suma al entreno y no se señala como malo', [con.est >= solo.est, con.duo[1][1] >= solo.duo[1][1], con.duo[0][1] >= solo.duo[0][1], con.why[0].text, con.why.find(x => /Caminata/.test(x.text)).ok >= 0], [true, true, true, 'Funcional, 60 min', true]);
+  eq('entreno: si solo hay un paseo, se dice', paseo.why[0].ok, -1);
 }
