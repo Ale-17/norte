@@ -13,6 +13,7 @@ import { db, st, go, fhero, tabs, ibtn, sec, more, lost } from './core.js';
 import { V, rerender } from './views-main.js';
 import { dayStrip } from './views-balance.js';
 import { land } from './land.js';
+import { debtCard } from './debt.js';
 import { strip, whoopState } from './views-note.js';
 
 const J = JSON.stringify, joinS = a => a.filter(Boolean).join(' · ');
@@ -86,7 +87,7 @@ function fBody(D, ref) {
     : h`<div class="whoop">${ring(0, '', '—', 'recuperación')}<div class="wfacts">${cell('Sueño', 'sleep', '')}${cell('VFC', 'hrv', '')}${cell('Pulso en reposo', 'rhr', '')}${cell('Esfuerzo', 'strain', '')}</div></div>`;
   const stale = s.whoopAt && diffDays(s.whoopAt, ref) >= 7;
   const body = h`<div class="btns lead-btns">${WL.on() ? btn('Actualizar', 'wlref', '', 'soft', 'loop') : btn(s.whoopAt ? 'Actualizar WHOOP' : 'Conectar WHOOP', 'whoop', '', s.whoopAt && !stale ? 'soft' : 'hot', 'loop')}${btn('Comparar', 'cmp', '', 'soft', 'swap')}</div>${WL.on() ? h`<p class="mute" style="margin-top:8px" role="status">${WL.line()}</p>` : s.whoopAt && h`<p class="mute" style="margin-top:8px">WHOOP al día hasta el ${shortDate(s.whoopTo || s.whoopAt)}</p>`}
-    ${sleepBars(B, ref)}${(x => x.length > 0 && sec('Tendencias', h`<div class="mets">${x}</div>`))(CMP.filter(x => ['hrv', 'rhr', 'strain', 'steps', 'weight'].includes(x[0])).map(tile).filter(Boolean))}
+    ${debtCard(B, ref)}${sleepBars(B, ref)}${(x => x.length > 0 && sec('Tendencias', h`<div class="mets">${x}</div>`))(CMP.filter(x => ['hrv', 'rhr', 'strain', 'steps', 'weight'].includes(x[0])).map(tile).filter(Boolean))}
     ${sec('Fotos', photos())}`;
   return { hero, body };
 }

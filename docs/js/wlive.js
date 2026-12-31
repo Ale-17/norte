@@ -7,7 +7,7 @@ import * as S from './store.js';
 
 const SERVER = 'WHOOP Norte', TOOL = 'leer_whoop', SPAN = 30, STALE = 15 * 6e4;
 const DENY = new Set(['needs_reauth', 'server_not_connected', 'server_not_found', 'selection_required', 'not_in_manifest', 'blocked_by_policy', 'approval_required', 'consent_required', 'user_changed', 'not_granted', 'capability_disabled', 'capability_removed', 'held_export', 'sin_conectar', 'reconectar', 'config', 'sin_servidor', 'sin_montar', 'clave', 'origen']);
-const F = ['recovery', 'rhr', 'hrv', 'strain', 'sleep', 'sleepPerf', 'deep', 'rem', 'need', 'eff', 'cons', 'steps'], isN = x => typeof x === 'number' && isFinite(x), isD = x => /^\d{4}-\d\d-\d\d$/.test(x || '');
+const F = ['recovery', 'rhr', 'hrv', 'strain', 'sleep', 'sleepPerf', 'deep', 'rem', 'need', 'eff', 'cons', 'steps', 'base'], isN = x => typeof x === 'number' && isFinite(x), isD = x => /^\d{4}-\d\d-\d\d$/.test(x || '');
 
 export const state = { status: 'off', code: '', at: 0, partial: false };   // off | loading | ok | stale | denied
 let data = null, mcp = null, gen = 0, busy = null, was = false;
