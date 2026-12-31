@@ -7,7 +7,7 @@ import { db, st } from './core.js';
 import { land } from './land.js';
 import { DIM, rings, pills3, paint, keep, versusUsual } from './views-balance.js';
 
-const ASK = { c1: '¿Has comido sano?', c2: '¿Cuánta verdura y fruta?', c3: '¿Comida suficiente para el día?', c4: '¿Algún capricho?', t1: '¿Cuánto has entrenado?', t2: '¿Qué calidad ha tenido?', s1: '¿Sueño suficiente?', s2: '¿Qué tal el sueño?', s3: '¿A las horas de siempre?', s4: '¿Qué tal al despertar?', rest: '¿Y el entreno?' };
+const ASK = { c1: '¿Has comido sano?', c2: '¿Cuánta verdura y fruta?', c3: '¿Comida suficiente para el día?', c4: '¿Algún capricho?', c5: '¿Proteína suficiente?', t1: '¿Cuánto has entrenado?', t2: '¿Qué calidad ha tenido?', s1: '¿Sueño suficiente?', s2: '¿Qué tal el sueño?', s3: '¿A las horas de siempre?', s4: '¿Qué tal al despertar?', rest: '¿Y el entreno?' };
 const SAY = { s1: ['Nada', 'Poco', 'Casi', 'Suficiente'] }, still = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
 let R = null;
 const X = () => Q.score(db(), st(), R.d, stamp(), { ...R.rec, id: R.d, closed: 0 });
