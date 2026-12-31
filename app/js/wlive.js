@@ -33,7 +33,7 @@ export function tidy(p) {
   if (!Array.isArray(p?.days) || !Array.isArray(p?.workouts)) return null;
   return {
     days: p.days.filter(d => isD(d?.date)).map(d => ({ date: d.date, ...Object.fromEntries(F.filter(k => isN(d[k])).map(k => [k, d[k]])) })),
-    workouts: p.workouts.filter(w => isD(w?.date) && w.id).map(w => { const [title, kind] = sport(String(w.sport || '')); return { id: 'wl' + String(w.id).replace(/[^\w-]/g, '').slice(0, 60), title: cap(title).slice(0, 80), kind, date: w.date, startedAt: /^\d\d:\d\d$/.test(w.time || '') ? w.time : '', ...Object.fromEntries(['min', 'km', 'strain', 'kcal', 'hrAvg', 'hrMax'].map(k => [k, isN(w[k]) ? w[k] : null])) }; })
+    workouts: p.workouts.filter(w => isD(w?.date) && w.id).map(w => { const [title, kind] = sport(String(w.sport || '')); return { id: 'wl' + String(w.id).replace(/[^\w-]/g, '').slice(0, 60), title: cap(title).slice(0, 80), kind, date: w.date, startedAt: /^\d\d:\d\d$/.test(w.time || '') ? w.time : '', ...Object.fromEntries(['min', 'km', 'strain', 'kcal', 'hrAvg', 'hrMax'].map(k => [k, isN(w[k]) ? w[k] : null])), ...(isN(w.up) && w.up > 0 ? { up: w.up } : {}), ...(Array.isArray(w.zones) && w.zones.length === 6 && w.zones.every(v => isN(v) && v >= 0) ? { zones: w.zones } : {}) }; })
   };
 }
 /** Superpone los datos leídos a los guardados, sin tocarlos. `raw` conserva el original para quien no debe ver WHOOP. */
@@ -44,10 +44,14 @@ export function overlay(daily, workouts, L) {
     if (Object.keys(o).length) M.set(x.date, { createdAt: Date.parse(x.date), ...(cur || {}), id: x.date, date: x.date, ...o, live: true, raw: cur || null });
   }
   // Primero lo que la persona ha enlazado; después la hora más cercana; sin hora, solo si no hay duda.
-  const free = m => m.state === 'done' && !m.live && !m.wl, near = (m, w) => { const a = toMin(m.startedAt), b = toMin(w.startedAt); return m.date === w.date && a != null && b != null && Math.abs(a - b) <= 60 ? Math.abs(a - b) : null; }, loose = (m, w) => m.date === w.date && m.kind === w.kind && (toMin(m.startedAt) == null || toMin(w.startedAt) == null), took = new Set(), alone = [];
-  const put = (i, w) => { const m = W[i]; W[i] = { ...m, ...Object.fromEntries(['strain', 'kcal', 'hrAvg', 'hrMax', 'min', 'km'].map(k => [k, m[k] ?? w[k]])), wid: w.id, live: true, raw: m }; took.add(w.id); };
+  // Un paseo corto pegado al entreno no es el entreno: se mira también cuánto duró cada uno.
+  const alike = (m, w) => !(m.min > 0 && w.min > 0) || Math.min(m.min, w.min) / Math.max(m.min, w.min) >= .4, off = (m, w) => (m.kind === w.kind ? 0 : w.kind === 'otro' || m.kind === 'otro' ? 40 : 10) + (m.min > 0 && w.min > 0 ? Math.abs(m.min - w.min) / 2 : 0);
+  const free = m => m.state === 'done' && !m.live && !m.wl && !m.wid, near = (m, w) => { const a = toMin(m.startedAt), b = toMin(w.startedAt); return m.date === w.date && a != null && b != null && Math.abs(a - b) <= 60 && alike(m, w) ? Math.abs(a - b) + off(m, w) : null; }, loose = (m, w) => m.date === w.date && m.kind === w.kind && alike(m, w) && (toMin(m.startedAt) == null || toMin(w.startedAt) == null), took = new Set(), alone = [];
+  const put = (i, w) => { const m = W[i]; W[i] = { ...m, ...Object.fromEntries(['strain', 'kcal', 'hrAvg', 'hrMax', 'min', 'km', 'up', 'zones'].filter(k => (m[k] ?? w[k]) !== undefined).map(k => [k, m[k] ?? w[k]])), wid: w.id, live: true, raw: m }; took.add(w.id); };
   for (const w of L.workouts) { const i = W.findIndex(m => m.wl === w.id && m.state === 'done' && !m.live); if (i >= 0) put(i, w); }
-  for (const w of L.workouts) { if (took.has(w.id)) continue; const c = W.map((m, i) => ({ i, d: free(m) ? near(m, w) : null })).filter(x => x.d != null).sort((a, b) => a.d - b.d)[0]; c ? put(c.i, w) : alone.push(w); }
+  const near2 = L.workouts.filter(w => !took.has(w.id)).flatMap(w => W.flatMap((m, i) => { const d = free(m) ? near(m, w) : null; return d == null ? [] : [{ w, i, d }]; })).sort((a, b) => a.d - b.d);
+  for (const c of near2) if (!took.has(c.w.id) && free(W[c.i])) put(c.i, c.w);
+  for (const w of L.workouts) if (!took.has(w.id)) alone.push(w);
   const pairs = alone.map(w => W.flatMap((m, i) => free(m) && loose(m, w) ? [i] : []));
   alone.forEach((w, k) => { const c = pairs[k]; if (c.length === 1 && pairs.filter(p => p.includes(c[0])).length === 1) put(c[0], w); else W.push({ ...w, state: 'done', ex: [], src: 'whoop', createdAt: Date.parse(w.date), live: true, raw: null }); });
   return { daily: [...M.values()], workouts: W };

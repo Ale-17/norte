@@ -26,10 +26,10 @@ export const sport = n => NAMES[plain(n).replace(/[-_]+/g, ' ')] || [n || 'Activ
 const hash = s => { let x = 5381; for (const c of s) x = (x * 33 ^ c.codePointAt(0)) >>> 0; return x.toString(36); };
 export function parseWorkouts(text) {
   const R = parseCSV(text), H = (R[0] || []).map(plain), f = re => H.findIndex(x => re.test(x));
-  const c = { start: f(/workout start|inicio (del|de la) (entren|activ)/), min: f(/^duration|^duracion/), name: f(/activity name|nombre de la activ/), strain: f(/activity strain|esfuerzo/), kcal: f(/energy burned|energia/), max: f(/max hr|fc max/), avg: f(/average hr|fc media/), dist: f(/^distance|^distancia/) }; if (c.start < 0 || c.name < 0) return [];
+  const c = { start: f(/workout start|inicio (del|de la) (entren|activ)/), min: f(/^duration|^duracion/), name: f(/activity name|nombre de la activ/), strain: f(/activity strain|esfuerzo/), kcal: f(/energy burned|energia/), max: f(/max hr|fc max/), avg: f(/average hr|fc media/), dist: f(/^distance|^distancia/) }, Z = [1, 2, 3, 4, 5].map(n => f(new RegExp(`^(hr zone|zona( de)?( fc)?) ${n}`))); if (c.start < 0 || c.name < 0) return [];
   return R.slice(1).map(r => {
-    const s = String(r[c.start] || '').trim(), date = anyDate(s); if (!date) return null; const g = k => c[k] < 0 ? null : readNum(r[c[k]]), n = String(r[c.name] || '').trim(), [title, kind] = sport(n), m = g('dist'), t = s.match(/[ T](\d{1,2}:\d{2})/)?.[1] || '';
-    return { id: 'wh' + hash(s + n), title: title.slice(0, 80), kind, date, startedAt: t.padStart(5, '0').replace(/^0+$/, ''), min: Math.round(g('min')) || null, km: m > 0 ? Math.round(m / 10) / 100 : null, strain: g('strain'), kcal: Math.round(g('kcal')) || null, hrAvg: g('avg'), hrMax: g('max'), state: 'done', ex: [], src: 'whoop' };
+    const s = String(r[c.start] || '').trim(), date = anyDate(s); if (!date) return null; const g = k => c[k] < 0 ? null : readNum(r[c[k]]), n = String(r[c.name] || '').trim(), [title, kind] = sport(n), m = g('dist'), pc = Z.map(i => i < 0 ? null : readNum(r[i])), mn = g('min'), zs = pc.every(v => v != null) && mn > 0 && sum(pc, v => v) > 0 ? [Math.max(0, 100 - sum(pc, v => v)), ...pc].map(v => Math.round(v * mn / 10) / 10) : null, t = s.match(/[ T](\d{1,2}:\d{2})/)?.[1] || '';
+    return { id: 'wh' + hash(s + n), title: title.slice(0, 80), kind, date, startedAt: t.padStart(5, '0').replace(/^0+$/, ''), min: Math.round(g('min')) || null, km: m > 0 ? Math.round(m / 10) / 100 : null, strain: g('strain'), kcal: Math.round(g('kcal')) || null, hrAvg: g('avg'), hrMax: g('max'), state: 'done', ex: [], src: 'whoop', ...(zs ? { zones: zs } : {}) };
   }).filter(Boolean);
 }
 /** Añade al día lo que solo trae el archivo de ciclos: rendimiento y fases del sueño. */
