@@ -190,7 +190,7 @@ Norte también funciona fuera de Claude como app instalable. `python construir.p
 
 ## 3.2: nota de tres pilares, cuaderno y fiabilidad
 
-- `score.js`: N = 0,40 comida + 0,40 entreno + 0,20 sueño. Pesos por factor en `FACT`. Los registros proponen y la persona confirma; con algo sin contestar la nota queda pendiente. No puntúan calorías, peso, minutos, esfuerzo de WHOOP, recuperación, tareas ni dinero. Se redondea solo al mostrar.
+- `score.js`: N = 0,40 comida + 0,40 entreno + 0,20 sueño. Pesos por factor en `FACT`. Los registros proponen y la persona confirma; con algo sin contestar la nota queda pendiente. No puntúan calorías totales, peso, tareas ni dinero. Se redondea solo al mostrar.
 - Entreno: media de las sesiones previstas; una extra se enseña pero no sube la media. El descanso previsto o adaptado vale 100 y no cuenta como sesión. 
 - Colección `scores` (id = fecha): respuestas y resultado de cada pilar. Las cifras de sueño de WHOOP no se guardan; si están en memoria la nota se recalcula y, si no, vale el resultado confirmado. `scores` y `notes` nunca van a la IA.
 - `period()` da semana y mes con los días que tienen nota, confirmada o estimada; hoy abierto y el futuro no cuentan como ausentes. `versus()` calla si alguno de los periodos tiene menos del 70 % de días cerrados.
@@ -352,3 +352,4 @@ Norte también funciona fuera de Claude como app instalable. `python construir.p
 - `path.js`: `forecast(meta, hoy)` da la fecha a la que lleva el ritmo de tres meses, siempre marcada «Estimado»; sin dos valores separados una semana no dice nada. `projLand` da a cada proyecto su paisaje.
 - La concentración suma sus minutos al registro del día (`daily.foco`) y, si era de una preparación, a su estudio.
 - Agenda: los huecos de una hora o más se enseñan entre citas y al tocarlos se abre un evento a esa hora.
+- **Nota del día, reglas 3** (`VER` en `score.js`): la comida sale de `plate.js`, que da a cada alimento de 0 a 100 según señales, macros y cómo está hecho (`CAP` pone techo a hamburguesas, pizza, fritos, salsas y embutidos) y pondera por calorías; la verdura pesa además por gramos y la lechuga de una hamburguesa no cuenta. `mealQ()` usa la misma medida en Comida. El entreno sale de `load()`: minutos o series, esfuerzo percibido y esfuerzo de WHOOP; varias sesiones suman. Sin entrenar, 35 como mucho. Un descanso previsto, una recuperación baja o cinco días seguidos (`t.off`) dejan el pilar fuera y la nota sale de comida y sueño. Lo cerrado con reglas anteriores conserva su nota.

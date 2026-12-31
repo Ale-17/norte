@@ -1185,3 +1185,4 @@ details.fhand{display:block;margin-top:10px}.fhand summary{display:flex;align-it
 .gfc b{white-space:nowrap}@media(max-width:380px){.gfc>span:nth-child(2){flex:1 0 calc(100% - 64px)}}
 .gfc b{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px}.gfc em:not(#x){margin:0;padding:4px 10px;letter-spacing:0;font-family:inherit}
 .papers.wrap:has(>:last-child:nth-child(odd))>.new{justify-content:center}.papers.wrap:has(>:last-child:nth-child(odd))>.new b{flex:none}
+.libre:not(#x){font-size:15px;font-weight:750;letter-spacing:-.01em}

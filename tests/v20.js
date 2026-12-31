@@ -15,7 +15,7 @@ export async function run(eq) {
   eq('día: calorías que no cuadran', F.readDay({ comidas: [meal({ items: [it({ kcal: 900 })] }), meal({ tags: ['alcohol'], items: [it({ n: 'Vino', g: 150, kcal: 125, p: 0, c: 4, f: 0 })] })] }).map(m => m.items[0].kcal), [260, 125]);
   eq('día: cifras imposibles y basura fuera', [F.readDay({ comidas: [meal({ items: [it({ g: 10 }), it({ kcal: -4 }), it({ n: '' }), it({ p: 'x' }), null] })] }), F.readDay(null), F.readDay({ comidas: 'no' })], [[], [], []]);
   eq('día: momento desconocido', F.readDay({ comidas: [meal({ momento: '__proto__' })] })[0].type, 'snack');
-  const q = F.dayQuality([{ type: 'comida', tags: ['verdura', 'proteina', 'integral'] }, { type: 'cena', tags: ['ultra'] }]); eq('día: calidad media, con lo que falta', [q.q, q.miss, q.bad], [3, [], ['ultra']]); eq('día: sin señales no hay calidad', F.dayQuality([{ type: 'cena', tags: [] }]), null);
+  const q = F.dayQuality([{ type: 'comida', tags: ['verdura', 'proteina', 'integral'] }, { type: 'cena', tags: ['ultra'] }]); eq('día: calidad media, con lo que falta', [q.q, q.miss, q.bad], [2, [], ['ultra']]); eq('día: sin señales no hay calidad', F.dayQuality([{ type: 'cena', tags: [] }]), null);
 
   const con = console.error, log = []; console.error = (...a) => log.push(a.join(' ')); const O = 'https://ale-17.github.io', seen = [];
   const call = async (AI, body = JSON.stringify({ texto: 'cena: tortilla secreta' }), h = {}, method = 'POST') => { const r = await worker.fetch({ url: 'https://norte.example/comida', method, headers: new Headers({ origin: O, authorization: 'Bearer ' + KEY, ...h }), text: async () => body }, { DB: env.DB, NORTE_CLAVE: KEY, AI }); return [r.status, method === 'OPTIONS' ? null : await r.json()]; };

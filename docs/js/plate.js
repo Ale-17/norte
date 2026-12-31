@@ -1,0 +1,37 @@
+// Lo sano que es lo que se come, de 0 a 100. Puro: mira cada alimento, su peso en el plato y cómo viene hecho. Siempre es una ESTIMACIÓN.
+import { plain, sum } from './util.js';
+
+/** Lo que baja el techo de un alimento por cómo es, aunque lleve proteína: de lo peor a lo menos malo. */
+const CAP = [
+  [/\b(hamburguesas?|burgers?|cheeseburger|whopper|big mac|mc ?\w+|nuggets?|fingers?|kfc|perritos?|hot ?dogs?|menu de|donuts?|napolitanas?|bolleria|palmeras?|chuches?|gominolas?|golosinas?)\b/, 22], [/\b(pizzas?|kebabs?|durum|nachos?|croquetas?|empanadillas?|san jacobo|cachopo|flamenquin|alitas|torreznos?|panceta|bacon|chorizo|salchich\w*|frankfurt|longaniza|butifarra|morcilla|fuet|salami|pepperoni|mortadela|foie|pate)\b/, 34],
+  [/\b(patatas? (fritas?|bravas?|chips?|deluxe)|chips|churros?|porras?|gofres?|crepes?|tortitas? con|helados?|brownies?|tartas?|galletas?|chocolatinas?)\b/, 26], [/\b(frit[oa]s?|rebozad[oa]s?|empanad[oa]s?|tempura|crujientes?|carbonara|alfredo|lasana|canelones|burritos?|quesadillas?|tacos?|macarrones con queso|gratinad[oa]s?)\b/, 48],
+  [/\b(jamon (serrano|iberico|curado)|cecina|lomo embuchado|fabada|cocido|callos|chocolate negro|ensalada (cesar|rusa|de pasta))\b/, 74]
+], FLOOR = /\b(poke|sushi|sashimi|nigiris?|makis?|arroz con (pollo|verduras|atun|marisco)|paella|cuscus|fajitas?)\b/, SAUCE = /^(salsa|mayonesa|alioli|ketchup|barbacoa|nata|crema agria)\b/, OKSAUCE = /tomate|pico de gallo|yogur|tzatziki|soja|verde|guacamole/, HOME = /\b(caser[oa]s?|vegetal|vegan[oa]s?|fit|proteic[oa]s?|integral|de avena|de lentejas|a la plancha|al horno)\b/;
+const cap = (name, tags) => {
+  const n = plain(name); if (/huevos? fritos?/.test(n)) return 74; if (/tomate frito|cebolla frita/.test(n)) return 62; if (SAUCE.test(n)) return OKSAUCE.test(n) ? 55 : 15;
+  const c = CAP.find(([r]) => r.test(n))?.[1]; return c == null ? 100 : tags.includes('integral') ? Math.max(c, 72) : HOME.test(n) && !/chorizo|salchich|patatas? frit/.test(n) ? Math.max(c, 58) : c;
+};
+/** Un alimento. Las señales dan el punto de partida, los macros lo afinan y la forma de hacerlo pone el techo. */
+export function health(it) {
+  const T = it.tags || [], h = t => T.includes(t), k = it.kcal || 0, prot = k ? Math.min(1, 4 * (it.p || 0) / k) : 0, fat = k ? Math.min(1, 9 * (it.f || 0) / k) : 0; let v;
+  if (h('verdura')) v = 100; else if (h('integral')) v = 92; else if (h('grasa')) v = 90;
+  else if (h('proteina')) v = prot >= .45 ? 96 : prot >= .32 ? 88 : prot >= .24 ? 74 : prot >= .17 ? 60 : 55;
+  else v = fat > .5 ? 50 : 66;
+  if (h('ultra')) v = Math.min(v, h('proteina') && prot > .45 ? 55 : 24); if (h('azucar')) v = Math.min(v, h('integral') ? 50 : h('ultra') ? 12 : 30); if (h('alcohol')) v = Math.min(v, 15);
+  if (FLOOR.test(plain(it.n || '')) && !h('ultra')) v = Math.max(v, 74); return Math.min(v, cap(it.n || '', T));
+}
+/** Lo que pesa cada cosa en el plato: sus calorías, y en la verdura también los gramos, que casi no lleva calorías. */
+const heft = it => it.tags?.includes('verdura') ? Math.max(it.kcal || 0, Math.min(it.g || 0, 300) * .7) : it.kcal || 0;
+const HOMEMADE = /\b(hamburguesas?|pizzas?)( de \w+)? (caser[oa]s?|a la plancha|hech[oa]s? en casa)\b/;
+const greens = L => sum(L, x => x.tags?.includes('verdura') ? x.g || 0 : 0), JUNK = 45;
+/** Una comida: `v` de 0 a 100, las calorías que vienen de cosas poco sanas y cuáles son. Sin nada que mirar, null. */
+export function meal(m) {
+  const L = (m.items || []).filter(x => x.kcal > 0), T = m.tags || [], h = t => T.includes(t), all = m.kcal > 0 ? m.kcal : 500;
+  if (!L.length) {
+    if (!T.length) return null; const good = 48 + (h('verdura') ? 20 : 0) + (h('proteina') ? 18 : 0) + (h('integral') ? 14 : 0) + (h('grasa') ? 6 : 0), v = Math.max(0, Math.min(100, cap(m.title || '', T), good - (h('ultra') ? 50 : 0) - (h('azucar') ? 28 : 0) - (h('alcohol') ? 25 : 0)));
+    return { v, veg: h('verdura') && !h('ultra'), kcal: all, junk: v < JUNK ? all : 0, bad: v < JUNK ? [m.title || ''] : [] };
+  }
+  const W = sum(L, heft) || 1, k = sum(L, x => x.kcal), own = HOMEMADE.test(plain(m.title || '')), S = L.map(x => ({ x, v: own && /hamburguesa|pizza/.test(plain(x.n)) ? Math.max(health(x), 62) : health(x) })), low = S.filter(s => s.v < JUNK).sort((a, b) => b.x.kcal - a.x.kcal), junk = sum(low, s => s.x.kcal), veg = greens(L) >= 60, p = sum(L, x => x.p || 0);
+  const v = sum(S, s => s.v * heft(s.x)) / W + (junk / k < .15 ? (veg ? 7 : 0) + (p >= 15 ? 5 : 0) : 0) - (m.type !== 'snack' && !veg && k > 250 && junk / k < .5 && m.type !== 'desayuno' ? 8 : 0);
+  return { v: Math.max(0, Math.min(100, v)), veg, kcal: k, junk, bad: low.filter(s => s.x.kcal >= 60).map(s => s.x.n) };
+}

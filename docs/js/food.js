@@ -1,4 +1,5 @@
 // Comidas: estimación local, calidad y resúmenes. Funciones puras y sin conexión.
+import { meal as plateOf } from './plate.js';
 import { plain, sum, addDays, readNum } from './util.js';
 import { TABLE } from './foodtable.js';
 import { tidy, amount, speller } from './foodtext.js';
@@ -134,6 +135,9 @@ export const tagsOf = items => { const K = sum(items, x => x.kcal) || 1; return 
 
 /* ---------- Calidad: regla fija, sin caja negra ---------- */
 export const QL = ['', 'De capricho', 'Básica', 'Equilibrada', 'Completa', 'Muy completa'];
+const QCUT = [0, 34, 54, 72, 87];
+/** La calidad de una comida entera: la misma medida que usa la nota del día. */
+export const mealQ = m => { const x = plateOf(m); if (!x) return null; const q = quality(m.tags?.length ? m.tags : tagsOf(m.items || []), m.type) || { good: [], bad: [], miss: m.type === 'snack' ? [] : ['verdura', 'proteina', 'integral'] }; const n = QCUT.filter(c => x.v >= c).length; return { ...q, q: n, label: QL[n], v: x.v }; };
 export function quality(tags, type) {
   if (!tags?.length) return null; const h = t => tags.includes(t), good = ['verdura', 'proteina', 'integral', 'grasa'].filter(h), bad = ['ultra', 'azucar', 'alcohol'].filter(h);
   const s = (type === 'snack' ? 3 : 2) + (h('verdura') ? 1 : 0) + (h('proteina') ? 1 : 0) + (h('integral') ? 1 : 0) + (h('grasa') ? .5 : 0) - (h('ultra') ? 1.5 : 0) - (h('azucar') ? 1 : 0) - (h('alcohol') ? 1 : 0);
@@ -144,7 +148,7 @@ export const typeAt = min => min < 690 ? 'desayuno' : min < 1005 && min >= 750 ?
 
 /** Calidad del día: la media de sus comidas, con lo que ha tenido y lo que falta. */
 export function dayQuality(list) {
-  const Q = list.map(m => quality(m.tags, m.type)).filter(Boolean); if (!Q.length) return null; const all = new Set(list.flatMap(m => m.tags || [])), q = Math.max(1, Math.min(5, Math.round(sum(Q, x => x.q) / Q.length)));
+  const Q = list.map(mealQ).filter(Boolean); if (!Q.length) return null; const all = new Set(list.flatMap(m => m.tags || [])), mean = (L => sum(L, m => plateOf(m).v * (m.kcal > 0 ? m.kcal : 400)) / sum(L, m => m.kcal > 0 ? m.kcal : 400))(list.filter(m => mealQ(m))), q = QCUT.filter(c => mean >= c).length;
   return { q, label: QL[q], good: ['verdura', 'proteina', 'integral', 'grasa'].filter(t => all.has(t)), bad: ['ultra', 'azucar', 'alcohol'].filter(t => all.has(t)), miss: ['verdura', 'proteina', 'integral'].filter(t => !all.has(t)) };
 }
 
@@ -201,7 +205,7 @@ export function readDay(o) {
 
 /* ---------- Resúmenes: solo con lo registrado ---------- */
 export function day(meals, d) {
-  const M = meals.filter(m => m.date === d).sort((a, b) => (a.time || '') < (b.time || '') ? -1 : 1), k = M.filter(m => m.kcal != null), Q = M.map(m => quality(m.tags, m.type)).filter(Boolean);
+  const M = meals.filter(m => m.date === d).sort((a, b) => (a.time || '') < (b.time || '') ? -1 : 1), k = M.filter(m => m.kcal != null), Q = M.map(mealQ).filter(Boolean);
   return { list: M, n: M.length, kcal: k.length ? Math.round(sum(k, m => m.kcal)) : null, partial: k.length < M.length, prot: k.length ? Math.round(sum(M, m => m.prot)) : null, carb: Math.round(sum(M, m => m.carb)), fat: Math.round(sum(M, m => m.fat)), q: Q.length ? sum(Q, x => x.q) / Q.length : null, veg: M.filter(m => m.tags?.includes('verdura')).length, ultra: M.filter(m => m.tags?.includes('ultra')).length };
 }
 /** Un día cuenta para las medias si tiene al menos dos comidas con calorías. */

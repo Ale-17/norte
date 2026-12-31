@@ -69,7 +69,7 @@ const top = () => {
   const L = W.list.map(doc), base = W.swap ? [] : others(), T = F.day([...base, ...L].map(m => ({ ...m, date: W.day })), W.day), s = st(), A = B.analyse(db(), s, W.day, stamp()), K = A.target, pr = protRef(s, A.kg), G = F.macros(K, pr, A.kg, s.bAim) || (pr ? { prot: pr } : {}), n = lack();
   return h`<div class="fdtop">${plate(T, { kcalGoal: K })}<div class="mm">${[['Proteína', T.prot, G.prot], ['Hidratos', T.carb, G.carb], ['Grasa', T.fat, G.fat]].map(([t, v, g], i) => h`<div class="m${i}"><small>${t}</small><b>${num(v || 0, 0)}<em>${g ? ` / ${num(g, 0)}` : ''} g</em></b><i><u style="width:${Math.min(100, (v || 0) / (g || Math.max(T.prot, T.carb, T.fat, 1)) * 100).toFixed(0)}%"></u></i></div>`)}</div></div>${n > 0 && h`<p class="fdx">${n === 1 ? 'Falta 1 alimento' : `Faltan ${n} alimentos`} por contar</p>`}${dayQ([...base, ...L])}`;
 };
-const head = m => { const q = F.quality(tags(m), m.type); return h`${q ? h`${stars(q)}${q.label}` : ''}`; };
+const head = m => { const q = F.mealQ({ ...m, tags: tags(m) }); return h`${q ? h`${stars(q)}${q.label}` : ''}`; };
 function result() {
   const n = others().length; edit({ get list() { return W?.list || []; }, draw: (i, full) => { if (!W) return; if (full) { $('#fdr-' + i).innerHTML = String(rows(W.list[i], i)); } heads(i); } });
   paint(h`<div id="fdh">${top()}</div>${W.note && h`<div class="fderr">${ico('spark')}<b>${W.note}</b>${btn('Reintentar', 'fdtry', '', 'sm soft', 'loop')}</div>`}

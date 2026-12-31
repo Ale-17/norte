@@ -12,7 +12,7 @@ import { V, rerender } from './views-main.js';
 import { land } from './land.js';
 
 const joinS = a => a.filter(Boolean).join(' · '), sh = v => v == null ? '–' : Q.show(v);
-export const DIM = [['c', 'Comida', 'food'], ['t', 'Entreno', 'gym'], ['s', 'Sueño', 'moon']], tName = X => X.t.isRest ? 'Descanso' : 'Entreno';
+export const DIM = [['c', 'Comida', 'food'], ['t', 'Entreno', 'gym'], ['s', 'Sueño', 'moon']], tName = X => X.t.off ? 'Descanso' : 'Entreno';
 let bd = null, tab = 'dia', wk = 0, cm = 0;
 act.diago = d => { tab = 'dia'; bd = d && d < today() ? d : null; location.hash === '#dia' ? rerender() : go('dia'); };
 act.dianav = n => { const d = addDays(bd || today(), +n); bd = d >= today() ? null : d; rerender(); };
@@ -25,10 +25,10 @@ const CIR = 2 * Math.PI * 65, SEG = { c: [0, .4], t: [.4, .4], s: [.8, .2] }, LG
 const len = (k, w) => SEG[k][1] * CIR - w - 5, turn = (k, w) => ((SEG[k][0] * CIR + (w + 5) / 2) / CIR * 360 - 90).toFixed(1), dash = (k, v, w = LG) => `${(Math.max(0, Math.min(100, v || 0)) / 100 * len(k, w)).toFixed(1)} ${CIR.toFixed(1)}`;
 /** La nota que se enseña: la confirmada, la estimada o, hoy, la que se lleva. */
 export const shown = X => X.total ?? X.live ?? null;
-const val = P => P.v ?? P.est ?? null, mid = X => shown(X) != null ? String(sh(shown(X))) : '–';
+const val = P => P.off ? null : P.v ?? P.est ?? null, lab = P => P.off ? 'Libre' : sh(val(P)), mid = X => shown(X) != null ? String(sh(shown(X))) : '–';
 const arcs = (X, w) => DIM.map(([k]) => { const v = X[k] ? val(X[k]) ?? (X.open ? X[k].part : 0) : 0, a = `cx="80" cy="80" r="65" stroke-width="${w}" transform="rotate(${turn(k, w)} 80 80)"`; return `<circle class="rt0 r-${k}" ${a} stroke-dasharray="${dash(k, 100, w)}"/><circle class="r-${k} ${v > 0 ? '' : 'nil'}" data-k="${k}" ${a} stroke-dasharray="${dash(k, v, w)}"/>`; }).join('');
 export function rings(X, size = '') {
-  const m = mid(X), say = DIM.map(([k, n]) => `${n} ${val(X[k]) == null ? 'pendiente' : sh(val(X[k]))}`).join(', ');
+  const m = mid(X), say = DIM.map(([k, n]) => `${n} ${X[k].off ? 'libre' : val(X[k]) == null ? 'pendiente' : sh(val(X[k]))}`).join(', ');
   return new Safe(`<svg viewBox="0 0 160 160" class="rings ${size} ${shown(X) != null ? '' : 'soft'}" role="img" aria-label="Nota ${shown(X) != null ? m : 'pendiente'}${X.est ? ', estimada' : ''}. ${say}">${arcs(X, size === 'sm' ? MI : LG)}<text x="80" y="82" class="${m.length > 2 ? 'sm' : ''}">${m}</text></svg>`);
 }
 /** Un día en pequeño: su nota o un más si le falta algo. */
@@ -37,7 +37,7 @@ function coin(x, now) {
   return { say: x.fut ? 'aún no' : v != null ? `${n}, ${today1 && !x.closed ? 'de momento' : Q.WORD[Q.band(v)]}${x.est ? ', estimada' : ''}` : x.any || today1 ? 'pendiente' : 'sin datos', svg: new Safe(`<svg viewBox="0 0 160 160" class="rings mi ${x.fut ? 'fut' : v == null ? x.any || today1 ? 'soft' : 'none' : ''}" aria-hidden="true">${arcs(x, MI)}<text x="80" y="83" class="${String(n).length > 2 ? 'sm' : ''}">${n}</text></svg>`) };
 }
 const coins = (L, sel, now) => L.map(x => { const c = coin(x, now); return h`<button data-a="diago" data-x="${x.d}" class="${x.d === sel && 'sel'} ${x.d === now.date && 'now'}" ${x.fut && new Safe('disabled')} aria-current="${x.d === sel}" aria-label="${longDate(x.d)}: ${c.say}${x.t?.isRest ? ', descanso' : ''}"><em>${DAY1[dow(x.d)]}</em>${c.svg}<small>${+x.d.slice(8)}</small></button>`; });
-const lines = X => h`<span class="tri">${DIM.map(([k, n]) => h`<span class="d-${k}"><i></i><span>${k === 't' ? tName(X) : n}</span><b class="${val(X[k]) == null && 'no'}">${sh(val(X[k]))}</b></span>`)}</span>`;
+const lines = X => h`<span class="tri">${DIM.map(([k, n]) => h`<span class="d-${k}"><i></i><span>${k === 't' ? tName(X) : n}</span><b class="${val(X[k]) == null && 'no'}">${lab(X[k])}</b></span>`)}</span>`;
 /** Días apilados: cada tramo es lo que ese pilar aporta a la nota. */
 const stack = (D, now) => h`<div class="wks">${D.map(x => h`<button data-a="diago" data-x="${x.d}" class="${x.d === now.date && 'now'}" ${x.fut && new Safe('disabled')} aria-label="${longDate(x.d)}: ${x.total != null ? sh(x.total) : x.fut ? 'aún no' : 'pendiente'}${x.t?.isRest ? ', descanso' : ''}"><small>${x.total != null ? sh(x.total) : ''}</small><span class="wbar ${x.total == null && 'nil'}">${x.total != null && DIM.map(([k]) => h`<i class="d-${k}" style="height:${((val(x[k]) || 0) * Q.PART[k] / (x.wt || 100)).toFixed(1)}%"></i>`)}</span><em>${DAY1[dow(x.d)]}${x.t?.isRest && h`<u></u>`}</em></button>`)}</div>`;
 /* ================= Pantalla ================= */
@@ -61,7 +61,7 @@ function mosaic(D, X, A, T, d) {
   const y = D.daily.find(x => x.id === d) || {}, G = D.tx.filter(t => t.type === 'gasto' && t.date === d), K = D.tasks.filter(t => t.status === 'done' && t.doneAt === d), E = D.events.filter(e => e.date === d), w = A.works.map(o => o.w), C = [];
   const box = (f, icon, name, big, sub, a, x, art = '', wide) => C.push({ wide, el: (last) => h`<button class="${(wide || last) && 'wide'}" data-f="${f}" data-a="${a}" data-x="${x}">${land(f)}<small>${ico(icon)}${name}</small><strong>${big}</strong>${sub && h`<span>${sub}</span>`}${art}</button>` });
   if (T.list.length) box('comida', 'food', plural(T.list.length, 'comida', 'comidas'), T.kcal != null ? h`${num(T.kcal, 0)}<em> kcal</em>` : 'Anotada', T.kcal != null && tag('est'), 'diadet', '', h`<div class="plt">${T.list.slice(0, 4).map(m => foodPic(m.title))}</div>`, true);
-  if (w.length) { const min = sum(w, x => x.min), km = sum(w, x => x.km); box('entrenos', 'gym', w.length > 1 ? `${w.length} entrenos` : 'Entreno', km > 0 ? h`${num(km)}<em> km</em>` : min ? h`${min}<em> min</em>` : 'Hecho', w.map(x => x.title).join(', '), 'go', 'entreno-' + w[0].id); } else if (X.t.isRest) box('entrenos', 'moon', 'Entreno', 'Descanso', '', 'diaset', d + '|t');
+  if (w.length) { const min = sum(w, x => x.min), km = sum(w, x => x.km); box('entrenos', 'gym', w.length > 1 ? `${w.length} entrenos` : 'Entreno', km > 0 ? h`${num(km)}<em> km</em>` : min ? h`${min}<em> min</em>` : 'Hecho', w.map(x => x.title).join(', '), 'go', 'entreno-' + w[0].id); } else if (X.t.off) box('entrenos', 'moon', 'Entreno', 'Descanso', '', 'diaset', d + '|t');
   if (y.sleep > 0) box('whoop', 'moon', 'Sueño', hm(y.sleep), y.recovery != null && `Recuperación ${num(y.recovery, 0)}\u00a0%`, 'diabody', d);
   if (G.length) box('gastos', 'money', plural(G.length, 'gasto', 'gastos'), eur(sum(G, x => x.amount)), '', 'gomes', '', h`<div class="lgs">${G.slice(0, 4).map(t => logo(t.title || t.cat, 'sm', t.cat))}</div>`);
   if (K.length) box('tareas', 'check', 'Tareas', h`${K.length}<em> ${K.length > 1 ? 'hechas' : 'hecha'}</em>`, K.slice(0, 2).map(t => t.title).join(', '), 'go', 'tareas');
@@ -72,7 +72,7 @@ function mosaic(D, X, A, T, d) {
 act.diadet = () => $('#ddet')?.closest('.s').scrollIntoView({ behavior: 'smooth', block: 'start' });
 const near = (v, u) => { const x = sh(v) - sh(u); return x ? `${Math.abs(x)} ${x > 0 ? 'más' : 'menos'} que tu media` : 'Igual que tu media'; };
 /** Los tres pilares en tres pastillas que se tocan. */
-export const pills3 = (X, a = 'diaset') => h`<div class="plr">${DIM.map(([k, n, icon]) => h`<button data-a="${a}" data-x="${X.d}|${k}" class="d-${k}" aria-label="${k === 't' ? tName(X) : n}, ${val(X[k]) == null ? 'pendiente' : sh(val(X[k]))}"><i>${ico(icon)}</i><b>${val(X[k]) == null ? ico('plus') : sh(val(X[k]))}</b></button>`)}</div>`;
+export const pills3 = (X, a = 'diaset') => h`<div class="plr">${DIM.map(([k, n, icon]) => h`<button data-a="${a}" data-x="${X.d}|${k}" class="d-${k}" aria-label="${k === 't' ? tName(X) : n}, ${X[k].off ? 'libre' : val(X[k]) == null ? 'pendiente' : sh(val(X[k]))}"><i>${ico(icon)}</i><b class="${X[k].off && 'libre'}">${X[k].off ? 'Libre' : val(X[k]) == null ? ico('plus') : sh(val(X[k]))}</b></button>`)}</div>`;
 /** Días anteriores con nota, confirmada o estimada. */
 const before = (D, d, n) => Array.from({ length: n }, (_, i) => Q.score(D, st(), addDays(d, -i - 1), stamp()).total);
 export const versusUsual = (D, d, v) => { const L = before(D, d, 30).filter(x => x != null); return L.length < 5 ? '' : near(v, sum(L) / L.length); };
@@ -81,8 +81,8 @@ const nav = (title, a, back, fwd, wb, wf) => h`<div class="mnav">${ibtn('back', 
 
 /** Un pilar con lo que ha sumado y lo que ha restado. */
 function card(X, [k, n, icon]) {
-  const P = X[k], v = val(P), rest = k === 't' && P.isRest, W = (P.why || []).filter(x => x.text), none = k === 's' ? 'Sin datos de sueño' : k === 'c' ? P.T.n ? 'Faltan comidas' : 'Sin anotar' : 'Sin anotar';
-  return h`<button class="dimc d-${k}" data-a="${k === 'c' && v == null ? 'fullday' : 'diaset'}" data-x="${k === 'c' && v == null ? X.d : `${X.d}|${k}`}"><header><span class="ric">${ico(rest ? 'moon' : icon)}</span><span><b>${k === 't' ? tName(X) : n}</b><small>${v == null ? none : X.open && !X.closed ? `${Q.PART[k]} % de la nota` : `${num(v * Q.PART[k] / X.wt, 0)} de ${num(Q.PART[k] * 100 / X.wt, 0)} puntos`}</small></span>${v != null ? h`<strong>${sh(v)}</strong>` : h`<span class="ponme">${ico('plus')}</span>`}</header>${v != null && h`<i class="dbar"><u style="width:${v.toFixed(0)}%"></u></i>`}
+  const P = X[k], v = val(P), rest = k === 't' && P.off, W = (P.why || []).filter(x => x.text), none = k === 's' ? 'Sin datos de sueño' : k === 'c' ? P.T.n ? 'Faltan comidas' : 'Sin anotar' : 'Sin anotar';
+  return h`<button class="dimc d-${k}" data-a="${k === 'c' && v == null ? 'fullday' : 'diaset'}" data-x="${k === 'c' && v == null ? X.d : `${X.d}|${k}`}"><header><span class="ric">${ico(rest ? 'moon' : icon)}</span><span><b>${k === 't' ? tName(X) : n}</b><small>${rest ? 'No cuenta para la nota' : v == null ? none : X.open && !X.closed ? `${Q.PART[k]} % de la nota` : `${num(v * Q.PART[k] / X.wt, 0)} de ${num(Q.PART[k] * 100 / X.wt, 0)} puntos`}</small></span>${rest ? h`<strong class="libre">Libre</strong>` : v != null ? h`<strong>${sh(v)}</strong>` : h`<span class="ponme">${ico('plus')}</span>`}</header>${v != null && h`<i class="dbar"><u style="width:${v.toFixed(0)}%"></u></i>`}
     ${W.length > 0 && h`<ul class="dwhy">${[...W].sort((a, b) => a.ok - b.ok).map(x => h`<li class="${x.ok > 0 ? 'g' : x.ok < 0 ? 'b' : ''}"><i>${ico(x.ok > 0 ? 'up' : x.ok < 0 ? 'down' : 'minus')}</i>${x.text}</li>`)}</ul>`}</button>`;
 }
 function day(D, s, now) {
@@ -143,7 +143,7 @@ export function keep(d, old, rec, X) {
   toast(shown(X) ?? X.ready != null ? `${sh(X.ready ?? shown(X))}. ${Q.WORD[Q.band(X.ready ?? shown(X))]}` : 'Guardado', 'Deshacer', () => old ? S.put('scores', d, old) : S.del('scores', d));
 }
 function czdraw() {
-  const X = zday(), { el, rec } = Z, box = (k, n, body) => h`<section class="czb d-${k}" id="cz-${k}"><header><i></i><h3>${n}</h3><b>${sh(val(X[k]))}</b></header>${body}</section>`, T = X.t;
+  const X = zday(), { el, rec } = Z, box = (k, n, body) => h`<section class="czb d-${k}" id="cz-${k}"><header><i></i><h3>${n}</h3><b>${lab(X[k])}</b></header>${body}</section>`, T = X.t;
   const train = h`${T.list.map(x => h`${(T.list.length > 1 || x.extra) && h`<h4>${x.w.title}${x.extra ? ', extra' : ''}</h4>`}${Q.FACT.t.map(f => pick('t', f, x.v[f[0]], x.mine[f[0]], x.text[f[0]], x.w.id))}`)}${(!T.n || T.skip.length > 0) && h`<div class="fq ${!T.rest && !rec.rest && 'no'}"><div><b>${T.n ? `${T.skip.map(p => p.title).join(', ')}, sin hacer` : T.planned.length ? T.planned.map(p => p.title).join(', ') : 'Sin entrenos anotados'}</b></div><div class="lv two" role="radiogroup" aria-label="Entreno">${[[T.rest === 'plan' ? 'plan' : 'adapt', 'Tocaba descansar'], ['no', 'No entrené']].map(([v, n]) => h`<button data-a="czrest" data-x="${v}" role="radio" aria-checked="${(rec.rest || T.rest) === v}">${n}</button>`)}</div></div>${T.planned.length > 0 && rec.rest && h`<div class="chips" role="radiogroup" aria-label="Motivo" style="margin-top:10px">${WHY.map(y => h`<button data-a="czwhy" data-x="${y}" role="radio" aria-checked="${rec.why === y}">${y}</button>`)}</div>`}`}`;
   $('#cz', el).innerHTML = String(h`${box('c', 'Comida', Q.FACT.c.map(f => pick('c', f, X.c.f[f[0]], rec.f[f[0]], X.c.text[f[0]])))}${box('t', tName(X), train)}${box('s', 'Sueño y descanso', Q.FACT.s.map(f => pick('s', f, X.s.f[f[0]], rec.f[f[0]], X.s.text[f[0]])))}`);
   $('#czl', el).innerHTML = String(lines(X)); const svg = $('.rings', el), m = mid(X); svg.classList.toggle('soft', shown(X) == null);
@@ -189,5 +189,5 @@ export function daysCard(D, s) {
 }
 export function dayStrip(D, s, d, always) {
   const X = Q.score(D, s, d, stamp()); if (!X.any && !always) return '';
-  return h`<button class="strip" data-a="diago" data-x="${d}">${rings(X, 'sm')}<span class="dstx"><b>${shown(X) == null ? 'Nota pendiente' : X.open && !X.closed ? 'De momento' : Q.WORD[Q.band(shown(X))]}</b><small>${joinS(DIM.filter(([k]) => val(X[k]) != null).map(([k, n]) => `${k === 't' ? tName(X) : n} ${sh(val(X[k]))}`)) || 'Sin anotar'}</small></span>${ico('next')}</button>`;
+  return h`<button class="strip" data-a="diago" data-x="${d}">${rings(X, 'sm')}<span class="dstx"><b>${shown(X) == null ? 'Nota pendiente' : X.open && !X.closed ? 'De momento' : Q.WORD[Q.band(shown(X))]}</b><small>${joinS(DIM.filter(([k]) => X[k].off || val(X[k]) != null).map(([k, n]) => X[k].off ? 'Descanso' : `${n} ${sh(val(X[k]))}`)) || 'Sin anotar'}</small></span>${ico('next')}</button>`;
 }

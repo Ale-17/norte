@@ -1,4 +1,5 @@
 // Versión 3: escenas de cada sitio, dibujos en vivo, selector propio y cabeceras con lo siguiente que toca.
+import { addDays } from '../app/js/util.js';
 import { placeOf, placePic, SCENES } from '../app/js/places.js';
 import * as C from '../app/js/cover.js';
 import * as Q from '../app/js/score.js';
@@ -39,4 +40,19 @@ export async function run3(eq) {
   eq('fechas: cerca de fin de año no hace falta el año', ['2027-01-15', '2027-12-31', '2026-01-02', '2026-12-31'].map(d => U.shortDate(d, r)), ['15 ene', '31 dic 2027', '2 ene', '31 dic']);
   eq('fechas: en enero, diciembre pasado sin año y el de hace dos con él', ['2026-12-20', '2025-12-20'].map(d => U.shortDate(d, '2027-01-03')), ['20 dic', '20 dic 2025']);
   eq('metas: en diciembre manda el año que viene si ya hay algo', [P.goalYear(G, r), P.goalYear(G, '2026-11-30'), P.goalYear([G[1]], r), P.goalYear([], r)], ['2027', '2026', '2026', '2027']);
+}
+export async function run4(eq) {
+  const F = await import('../app/js/food.js'), P = await import('../app/js/plate.js'), R = '2027-02-16', now = { date: '2027-02-17', min: 600 }, night = { id: R, sleep: 7, need: 8.5, eff: 88, cons: 65 };
+  const eat = t => F.splitDay(t).map((m, i) => ({ id: 'm' + i, date: R, type: m.type, title: m.title, tags: m.tags, items: m.items, ...F.total(m.items) })), w = (n, o) => ({ id: 'w' + n, date: addDays(R, -n), state: 'done', title: 'Fuerza', min: 60, ...o });
+  const go = (t, W, o = {}) => Q.score({ workouts: W, sessions: [], scores: [], daily: [night], meals: eat(t), ...o }, {}, R, now), TRIP = 'Desayuno: tostada con tomate y cafe con leche. Comida: hamburguesa con salsa de bacon y cheddar. Cena: hamburguesa con patatas fritas y salsa barbacoa', FINE = 'Desayuno: yogur con avena y platano. Comida: pollo a la plancha con arroz y brocoli. Cena: salmon con ensalada', W3 = [w(1), w(2), w(4)];
+  const bad = go(TRIP, W3), good = go(FINE, [w(0), ...W3]); eq('nota: dos hamburguesas sin entrenar no se parecen a un buen día', [bad.total < 45, bad.c.est < 25, bad.t.est, good.total > 85, good.total - bad.total > 45], [true, true, 35, true, true]);
+  eq('nota: haber entrenado otros días no tapa el de hoy', go(FINE, W3).total < 75, true);
+  eq('entreno: cuenta cuánto', [15, 30, 45, 60, 90].map(min => Q.load({ min })), [28, 55, 75, 88, 100]); eq('entreno: un paseo vale menos que una sesión', Q.load({ title: 'Caminata', min: 60 }) < Q.load({ title: 'Fuerza', min: 45 }), true);
+  eq('entreno: más esfuerzo suma y sin datos no se inventa', [Q.load({ min: 45, strain: 13 }) > Q.load({ min: 45, strain: 6 }), Q.load({ min: 45, rpe: 9 }) > Q.load({ min: 45, rpe: 4 }), Q.load({ title: 'x' })], [true, true, null]);
+  eq('entreno: dos sesiones cortas suman', go(FINE, [w(0, { min: 30 }), w(0, { id: 'b', min: 30 })]).t.est > go(FINE, [w(0, { min: 30 })]).t.est, true);
+  eq('descanso previsto: la nota sale de comida y sueño', (x => [x.t.off, x.wt, Math.abs(x.total - (x.c.est * 40 + x.s.est * 20) / 60) < .01])(go(TRIP, W3, { sessions: [{ id: 'd', date: R, kind: 'descanso' }] })), [true, 60, true]);
+  eq('nota cerrada con las reglas de antes: no cambia', go(TRIP, W3, { scores: [{ id: R, closed: 1, v: 2, f: {}, C: 80, T: 70, S: 90 }] }).total, 78);
+  const v = t => P.meal(eat('Comida: ' + t)[0]).v; eq('plato: lo sano por encima de lo que no lo es', [v('pollo a la plancha con arroz y brocoli') > 85, v('lentejas con ensalada') > 85, v('hamburguesa con patatas fritas') < 30, v('pizza') < 35, v('hamburguesa casera con ensalada') > v('hamburguesa con patatas fritas') + 20], [true, true, true, true, true]);
+  eq('plato: la lechuga de la hamburguesa no es verdura', P.meal({ type: 'cena', items: [{ n: 'hamburguesa', kcal: 550, g: 220, p: 33, c: 40, f: 29, tags: ['proteina', 'ultra'] }, { n: 'lechuga', kcal: 3, g: 20, tags: ['verdura'] }] }).veg, false);
+  eq('comida: la pantalla y la nota usan la misma medida', [F.mealQ(eat('Cena: hamburguesa con patatas fritas')[0]).q, F.mealQ(eat('Cena: salmon con ensalada')[0]).q], [1, 5]);
 }

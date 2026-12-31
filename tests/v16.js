@@ -19,5 +19,5 @@ export function run(eq, DB) {
   eq('WHOOP: gana la hora más cercana', link([m('a', { startedAt: '18:10' }), m('b', { startedAt: '18:55' })], [w('w1', '19:00'), w('w2', '18:05')]), [['a:w2', 'b:w1'], 2]);
 
   const D = DB({ sessions: [{ id: 's', title: 'P', date: R, kind: 'fuerza' }] }), now = { date: R, time: '22:00', min: 1320 }, rec = { id: R, f: {}, w: {}, rest: 'adapt', why: 'Cansancio' }, X = Q.score(D, S.DEFAULTS, R, now, rec);
-  eq('descanso: el motivo se guarda y no puntúa', [Q.seal(X, rec, 1).why, X.t.v, Q.score(D, S.DEFAULTS, R, now, { ...rec, why: '' }).t.v, 'why' in Q.seal(X, { ...rec, rest: '' }, 1)], ['Cansancio', 100, 100, false]);
+  eq('descanso: el motivo se guarda y no puntúa', [Q.seal(X, rec, 1).why, X.t.v, Q.score(D, S.DEFAULTS, R, now, { ...rec, why: '' }).t.v, 'why' in Q.seal(X, { ...rec, rest: '' }, 1)], ['Cansancio', null, null, false]);
 }
