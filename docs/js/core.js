@@ -8,7 +8,7 @@ import * as M from './mail.js';
 import * as WL from './wlive.js';
 import { typeAt } from './food.js';
 import { nextDue, nextCharge, topThree, goalProgress } from './logic.js';
-import { act, toast, saver, ask, openForm, dot, row, cico } from './ui.js';
+import { act, toast, saver, ask, openForm, dot, row, cico, btn } from './ui.js';
 
 export const db = () => WL.apply({ ...Object.fromEntries(S.COLS.map(c => [c, S.all(c)])), gcal: G.items(), mail: M.items() });
 export const st = () => S.settings();
@@ -121,6 +121,8 @@ export const fhero = (title, right, body, key = 'gastos', art, sky) => h`<header
 /** Titular de cabecera: lo siguiente que toca, con su casilla si se puede dar por hecho. */
 export const nextUp = ({ k, t, sub, a, x, tick, tx, art }) => h`<div class="hnx ${art && 'art'}">${tick && h`<button class="tick" data-a="${tick}" data-x="${tx}" aria-label="Hecho: ${t}">${ico('check')}</button>`}<button class="hnt" data-a="${a}" data-x="${x}"><small>${k}</small><strong>${t}</strong>${sub && h`<span>${sub}</span>`}</button>${art}</div>`;
 export const say = (t, sub) => h`<div class="say">${t}</div>${sub && h`<p class="under">${sub}</p>`}`;
+/** La ficha de algo borrado: titular y vuelta a su sección. */
+export const lost = (title, key, label, to) => h`${fhero(title, '', say('Ya no existe'), key)}<div class="btns lead-btns">${btn(label, 'go', to, 'hot wide')}</div>`;
 export const tabs = (cur, a, T) => h`<div class="tabs" role="tablist">${T.map(([k, n]) => h`<button data-a="${a}" data-x="${k}" aria-current="${cur === k}">${n}</button>`)}</div>`;
 /** Recorrido de estados: los pasos en orden y, debajo, las salidas. `x` va delante del estado que se elige. */
 export const steps = (M, out, cur, a, x) => { const K = Object.keys(M).filter(k => !out.includes(k)), at = K.indexOf(cur); return h`<div class="prog" role="radiogroup" aria-label="Estado">${K.map((k, i) => h`<button data-a="${a}" data-x="${x}|${k}" role="radio" aria-checked="${i === at}" class="${i < at && 'was'}"><i>${i < at || (i === at && i === K.length - 1) ? ico('check') : i + 1}</i><span>${M[k]}</span></button>`)}</div>${out.length > 0 && h`<div class="chips outs">${out.map(k => h`<button data-a="${a}" data-x="${x}|${k}" role="radio" aria-checked="${k === cur}">${M[k]}</button>`)}</div>`}`; };

@@ -5,8 +5,8 @@ import { h, ico, today, addDays, diffDays, relDate, shortDate, eur, plural, cap,
 import { ORDERS } from './schema.js';
 import * as S from './store.js';
 import * as O from './orders.js';
-import { act, frow, $, $$, sheet, closeSheet, toast, empty, btn, row, link } from './ui.js';
-import { db, steps, go, fhero, tabs, ibtn, sec, more, head, nextUp } from './core.js';
+import { act, frow, $, $$, sheet, closeSheet, toast, btn, row, link } from './ui.js';
+import { db, steps, go, fhero, tabs, ibtn, sec, more, nextUp, lost } from './core.js';
 import { goods, known } from './cover.js';
 import { V, rerender } from './views-main.js';
 
@@ -22,7 +22,7 @@ V.pedidos = () => {
   return h`${fhero('Pedidos', ibtn('plus', tab === 'espera' ? 'waitnew' : 'add', tab === 'espera' ? '' : 'order', 'Añadir'), hero, 'pedidos')}${tab === 'espera' ? wait : h`<div class="btns lead-btns">${btn('Añadir pedido', 'add', 'order', 'hot', 'plus')}${S.sync.mode !== 'local' && btn('Buscar en el correo', 'ofind', '', 'soft', 'mail')}</div>${!A.length && starts('pedidos', {}, '¿De dónde es?')}${Lv.length > 0 && h`<div class="hcards" style="margin-top:14px">${Lv.map(o => card(o, ref))}</div>`}${old.length > 0 && sec('Anteriores', h`<div class="rows">${old.slice(0, 30).map(o => row({ a: 'go', x: 'pedido-' + o.id, title: o.title, pre: known(o.title) ? goods(o.title, o.shop) : logoOr(o.shop || o.title, 'box'), sub: joinS([ORDERS[o.status], o.shop]), right: o.amount != null && eur(o.amount) }))}</div>`)}`}`;
 };
 V.pedido = id => {
-  const o = S.get('orders', id), ref = today(); if (!o) return h`${head('Pedido')}${empty('Este pedido ya no existe', '', btn('Ver pedidos', 'go', 'pedidos'))}`;
+  const o = S.get('orders', id), ref = today(); if (!o) return lost('Pedido', 'pedidos', 'Ver pedidos', 'pedidos');
   const D = db(), r = O.risk(o, ref), g = o.gift && S.get('gifts', o.gift), tx = o.tx && S.get('tx', o.tx), m = !tx && O.match(o, D.tx, new Set(D.orders.map(x => x.tx).filter(Boolean))), P = o.plan || [], when = !O.live(o) ? ORDERS[o.status] : o.eta ? cap(relDate(o.eta, ref)) : 'Sin fecha';
   const f = (n, v) => v && h`<div class="row" style="min-height:52px"><span class="rt">${n}</span><span class="rr"><strong>${v}</strong></span></div>`;
   return h`${fhero(o.shop || 'Pedido', ibtn('edit', 'edit', 'order|' + id, 'Editar'), h`${known(o.title) ? goods(o.title, o.shop, 'xl') : orIco(o.shop || o.title, '')}<h2 class="htitle">${o.title}</h2><div class="say">${when}</div><p class="under">${r ? r.text : joinS([O.live(o) && o.eta && 'Entrega prevista', o.need && `hace falta ${relDate(o.need, ref)}`]) || ORDERS[o.status]}</p>`, 'pedidos')}

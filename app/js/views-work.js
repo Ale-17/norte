@@ -6,8 +6,8 @@ import * as S from './store.js';
 import * as L from './logic.js';
 import * as P from './path.js';
 import * as IO from './io.js';
-import { act, $, $$, sheet, closeSheet, toast, empty, btn, row, link } from './ui.js';
-import { db, st, lens, go, save, head, fhero, tabs, ibtn, sec, more, nextUp, say } from './core.js';
+import { act, $, $$, sheet, closeSheet, toast, btn, row, link } from './ui.js';
+import { db, st, lens, go, save, fhero, tabs, ibtn, sec, more, nextUp, say, lost } from './core.js';
 import { V, rerender, goalRow, GLAND, goalVal } from './views-main.js';
 import { land } from './land.js';
 
@@ -35,7 +35,7 @@ act.fedit = () => { const el = sheet('Áreas', h`<div class="field"><label for="
 
 /* ---------- Una preparación ---------- */
 V.estudio = id => {
-  const c = S.get('certs', id), ref = today(); if (!c) return h`${head('Carrera')}${empty('Esta preparación ya no existe', '', btn('Ir a Carrera', 'go', 'carrera'))}`;
+  const c = S.get('certs', id), ref = today(); if (!c) return lost('Preparación', 'carrera', 'Ir a Carrera', 'carrera');
   const p = P.prep(c, ref), T = c.topics || [], wk = [5, 4, 3, 2, 1, 0].map(k => { const a = addDays(ref, -7 * k - 6), b = addDays(ref, -7 * k); return { b, v: (c.study || []).filter(x => x.d >= a && x.d <= b).reduce((s, x) => s + x.min, 0) }; }), mx = Math.max(...wk.map(w => w.v), 1);
   return h`${fhero('Preparación', ibtn('edit', 'edit', 'cert|' + id, 'Editar'), h`<h2 class="htitle">${c.title}</h2>${(p.days != null || p.p != null || p.total > 0) && h`<div class="huge">${p.days != null ? p.days : p.p != null ? Math.round(p.p * 100) + ' %' : hrs(p.total)}</div>`}<p class="under">${p.days != null ? joinS([p.days === 1 ? 'día para el examen' : 'días para el examen', p.of && `${p.done} de ${p.of} temas`]) : p.of ? `${p.done} de ${p.of} temas` : p.total ? 'de estudio' : CERTS[c.status]}</p>`, 'carrera')}
     <div class="btns lead-btns">${btn('Estudiar', 'fococert', id, 'hot', 'timer')}${btn('Ya he estudiado', 'study', id, 'soft', 'check')}${c.url && link(c.url, 'Material', 'btn soft')}</div>
@@ -90,7 +90,7 @@ const limit = () => st().wip || 3;
 V.proyectos = () => {
   const D = db(), ref = today(), s = st(), PJ = D.projects.filter(L.inLens(lens())), g = k => PJ.filter(p => p.status === k).sort((a, b) => (b.prio || 0) - (a.prio || 0)), w = P.wip(PJ, limit());
   const card = p => {
-    const x = L.projectHealth(p, D, ref, s.stale), ms = p.milestones || [], all = x.open + x.done + ms.length, did = x.done + ms.filter(m => m.d).length, f = p.area === 'trabajo' ? 'carrera' : 'proyectos', nt = !p.next && x.next && L.rankTasks({ ...D, tasks: D.tasks.filter(t => t.project === p.id && t.status !== 'done') }, ref)[0]?.t, act8 = P.pulse(p, D.tasks, ref), mx = Math.max(...act8, 1);
+    const x = L.projectHealth(p, D, ref, s.stale), ms = p.milestones || [], all = x.open + x.done + ms.length, did = x.done + ms.filter(m => m.d).length, f = P.projLand(p), nt = !p.next && x.next && L.rankTasks({ ...D, tasks: D.tasks.filter(t => t.project === p.id && t.status !== 'done') }, ref)[0]?.t, act8 = P.pulse(p, D.tasks, ref), mx = Math.max(...act8, 1);
     return h`<div class="gcard ${x.stale && 'stale'}"><button class="gtop" data-a="go" data-x="proyecto-${p.id}" data-f="${f}">${land(f)}<i class="gring" style="--p:${all ? (did / all * 100).toFixed(1) : 0}%"><u>${all ? h`${Math.round(did / all * 100)}<s>%</s>` : ico(p.area === 'trabajo' ? 'work' : 'folder')}</u></i><span><b>${p.title}</b><small>${joinS([p.status === 'bloqueado' && 'Bloqueado', all > 0 && `${did} de ${all}`, p.due && `para el ${shortDate(p.due)}`]) || PSTATUS[p.status]}${x.stale && h`<br><em>${x.idle} días parado</em>`}</small></span></button>
     ${(p.blocked || p.deps) && h`<p class="gblk">${ico('lock')}${p.blocked || `Depende de ${p.deps}`}</p>`}
     <div class="pjn">${x.next ? h`<button class="tick" data-a="${nt ? 'done' : 'pnext'}" data-x="${nt ? nt.id : p.id}" aria-label="Hecho: ${x.next}">${ico('check')}</button>` : h`<span class="tick add">${ico('plus')}</span>`}<button data-a="edit" data-x="${nt ? `task|${nt.id}` : `project|${p.id}`}"><small>Próximo paso</small><b>${x.next || 'Decidirlo'}</b></button></div>

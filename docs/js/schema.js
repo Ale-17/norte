@@ -48,7 +48,7 @@ export const ENT = {
     ['conf', 'Confidencial: no se comparte con la IA', 'check', adv]] },
   event: { col: 'events', one: 'evento', art: 'el', icon: 'cal', fields: [
     ['title', 'Nombre', 'text', { req: 1, big: 1, ph: 'Qué es' }], ['date', 'Fecha', 'date', { req: 1 }], ['time', 'Hora', 'time'], ['endTime', 'Hasta', 'time'],
-    ['type', 'Tipo', 'chips', { opts: EVTYPE }], ['place', 'Lugar', 'text'],
+    ['type', 'Tipo', 'chips', { opts: EVTYPE }], ['born', 'Año en que nació', 'num', { when: ['type', 'cumple'], ph: '1990' }], ['place', 'Lugar', 'text'],
     ['endDate', 'Termina el día', 'date', adv], ['repeat', 'Repetición', 'select', { opts: REPEAT, ...adv }], ['area', 'Área', 'chips', { opts: AREAS, ...adv }],
     ['trip', 'Viaje o evento', 'ref', { col: 'trips', ...adv }], ['important', 'Importante: avisar con antelación', 'check', adv],
     ['notes', 'Notas', 'area', adv], ['conf', 'Confidencial: no se comparte con la IA', 'check', adv]] },

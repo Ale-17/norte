@@ -8,7 +8,7 @@ import * as W from './whoop.js';
 import * as WL from './wlive.js';
 import { loads, progress } from './day.js';
 import { act, $, $$, sheet, closeSheet, toast, openForm, empty, btn, row, lineChart, spark, tag, ask } from './ui.js';
-import { db, st, go, fhero, tabs, head, ibtn, sec, more } from './core.js';
+import { db, st, go, fhero, tabs, ibtn, sec, more, lost } from './core.js';
 import { V, rerender } from './views-main.js';
 import { dayStrip } from './views-balance.js';
 import { land } from './land.js';
@@ -205,7 +205,7 @@ function startW(r, ses) {
   const w = S.put('workouts', null, { title: r.title, place: r.place || 'gimnasio', routine: r.id || '', session: ses || '', ...(r.note ? { note: r.note } : {}), date: now.date, startedAt: now.time, t0: Date.now(), state: 'live', ex }); go('entreno-' + w.id);
 }
 V.entreno = id => {
-  const D = db(), w = D.workouts.find(x => x.id === id), own = S.get('workouts', id); if (!w) return h`${head('Entreno')}${empty('Este entreno ya no existe', '', btn('Ir a Entrenos', 'go', 'deporte'))}`;
+  const D = db(), w = D.workouts.find(x => x.id === id), own = S.get('workouts', id); if (!w) return lost('Entreno', 'entrenos', 'Ir a Entrenos', 'deporte');
   return w.state === 'done' ? wDone(D, w, own) : wLive(D, w);
 };
 const unit = e => /(s|min|m|km)$/.exec(e.u || '')?.[1] || 'reps', setText = (s, e) => s.kg ? `${num(s.kg)} × ${s.reps ?? '—'}` : `${s.reps ?? '—'} ${unit(e)}`, ok = e => e.sets.filter(s => s.d);

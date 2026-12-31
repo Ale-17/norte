@@ -105,6 +105,8 @@ const draw = (k, seed, cls, t = '') => new Safe(`<svg class="gpi ${cls}" viewBox
 export const giftPic = (title, cls = '') => draw(kindOf(title), title || '', cls, plain(title || ''));
 /** Fondo de cada regalo: los de una misma persona van seguidos y no repiten color. */
 export const plates = all => new Map([...all].sort((a, b) => plain(a.who || '').localeCompare(plain(b.who || '')) || (a.createdAt || 0) - (b.createdAt || 0) || (a.id < b.id ? -1 : 1)).map((g, i) => [g.id, i % 6]));
+/** Los años que hace ese día, si se sabe cuándo nació. */
+export const turns = (e, d) => { const n = e?.type === 'cumple' && e.born > 1900 && d ? +d.slice(0, 4) - e.born : 0; return n > 0 && n < 120 ? n : 0; };
 export const plate = title => (hash(title || '') >> 3) % 6;
 
 const DAYS = { '01-05': 'Reyes', '01-06': 'Reyes', '12-24': 'Navidad', '12-25': 'Navidad', '02-14': 'San Valentín', '03-19': 'Día del padre' };

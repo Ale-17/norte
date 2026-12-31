@@ -30,6 +30,7 @@ export async function run2(eq) {
   eq('maleta: cada cosa en su grupo', ['DNI', 'Camisetas × 4', 'Neceser', 'Cargador del móvil', 'Dron', 'Crema solar'].map(K.bagOf), ['papeles', 'ropa', 'aseo', 'aparatos', 'otros', 'aseo']);
   eq('maleta: los índices apuntan a la lista guardada', K.bags([{ t: 'Neceser' }, { t: 'DNI', d: true }]).map(b => [b.k, b.items[0].i, !!b.items[0].d]), [['papeles', 1, true], ['aseo', 0, false]]);
   const g = (h, o = {}) => P.forecast({ mode: 'num', start: 82, target: 80, history: h, ...o }, '2027-02-01');
+  eq('proyectos: cada uno su paisaje', ['Reformar la cocina', 'App de prueba', 'Curso de inglés', 'Algo'].map(title => P.projLand({ title })).concat(P.projLand({ title: 'Algo', area: 'trabajo' })), ['casa', 'agenda', 'pedidos', 'proyectos', 'carrera']);
   eq('meta: el ritmo da una fecha', g([{ d: '2027-01-01', v: 82 }, { d: '2027-01-31', v: 81 }], { due: '2027-03-31' }), { on: '2027-03-02', week: -1 / 30 * 7, slack: 29 });
   eq('meta: sin datos bastantes o alejándose, sin fecha', [g([{ d: '2027-01-31', v: 81 }]), g([{ d: '2027-01-29', v: 82 }, { d: '2027-01-31', v: 81 }]), g([{ d: '2027-01-01', v: 81 }, { d: '2027-01-31', v: 82 }]), g([{ d: '2027-01-01', v: 82 }, { d: '2027-01-31', v: 80 }])], [null, null, null, null]);
 }

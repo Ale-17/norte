@@ -6,12 +6,13 @@ import { h, ico, today, addDays, addMonths, diffDays, dow, weekStart, monthEnd, 
 import { ENT, AREAS, LEVELS, PSTATUS, AUTO, EVTYPE } from './schema.js';
 import * as CP from './copy.js';
 import * as S from './store.js';
+import { turns } from './gifts.js';
 import * as Pt from './path.js';
 import * as L from './logic.js';
 import { QUICK, quickOf } from './views-week.js';
 import { live as liveO } from './orders.js';
 import { act, cico, $, $$, sheet, closeSheet, closeAll, toast, openForm, frow, empty, btn, dot, row, meter, lineChart, onHydrate, link, tag, ask, hydrate } from './ui.js';
-import { db, st, lens, go, save, taskRow, head, fhero, ibtn, nextUp, say, sec, more, setTop, base } from './core.js';
+import { db, st, lens, go, save, taskRow, head, fhero, ibtn, nextUp, say, sec, more, setTop, base, lost } from './core.js';
 import { parse, guessArea } from './parse.js';
 import { estimate, total, tagsOf, typeAt, moments, day as foodDay } from './food.js';
 import { land } from './land.js';
@@ -237,7 +238,7 @@ function openGoogle(id) {
   sheet(x.title, h`<p class="lead">${cap(longDate(x.date))}${x.time && `, ${x.time}${x.endTime ? ` a ${x.endTime}` : ''}`}</p>${x.place && h`<p style="margin-top:8px">${x.place}</p>`}${x.ask && h`<p class="mute" style="margin-top:8px">Sin responder</p>`}<p class="mute" style="margin-top:14px">${x.calName}</p>${link(x.url)}`, { sec: 'agenda', cls: 'small', foot: btn('Cerrar', 'close', '', 'wide') });
 }
 const agIco = x => ({ session: 'gym', sub: 'loop', goal: 'target', cert: 'work', trip: 'plane', gift: 'gift', project: 'folder', task: 'check' })[x.type] || (x.sub === 'cumple' ? 'cake' : x.sub === 'viaje' ? 'plane' : 'cal');
-const slot = (x, past) => h`<button class="slot ${(x.done || past) && 'past'}" style="--c:var(--${x.area || 'mute'})" data-a="open" data-x="${x.type}|${x.id}">${x.type === 'sub' ? logo(x.title.replace(/^(Cobro de|Cancelar) |, [^,]*$/g, ''), 'sm') : x.type === 'trip' ? orIco(x.title, cico(agIco(x))) : cico(agIco(x))}<span class="rt"><b>${x.title.replace(/ €/g, '\u00a0€')}</b>${(x.time || x.place || x.ask || x.sub) && h`<small>${joinS([x.time && `${x.time}${x.endTime ? ` a ${x.endTime}` : ''}`, x.place, x.type === 'event' && EVTYPE[x.sub] !== 'Evento' && EVTYPE[x.sub], x.ask && 'sin responder', x.done && 'hecho'])}</small>`}</span></button>`;
+const age = x => x.sub === 'cumple' ? turns(S.get('events', x.id), x.date) : 0, slot = (x, past) => h`<button class="slot ${(x.done || past) && 'past'}" style="--c:var(--${x.area || 'mute'})" data-a="open" data-x="${x.type}|${x.id}">${x.type === 'sub' ? logo(x.title.replace(/^(Cobro de|Cancelar) |, [^,]*$/g, ''), 'sm') : x.type === 'trip' ? orIco(x.title, cico(agIco(x))) : cico(agIco(x))}<span class="rt"><b>${x.title.replace(/ €/g, '\u00a0€')}</b>${(x.time || x.place || x.ask || x.sub) && h`<small>${joinS([x.time && `${x.time}${x.endTime ? ` a ${x.endTime}` : ''}`, x.place, x.type === 'event' && EVTYPE[x.sub] !== 'Evento' && (age(x) ? `Cumple ${age(x)}` : EVTYPE[x.sub]), x.ask && 'sin responder', x.done && 'hecho'])}</small>`}</span></button>`;
 V.agenda = () => {
   const D = db(), ref = today(), d = ag.d || ref, a = ag.month ? weekStart(ym(d) + '-01') : weekStart(d), b = ag.month ? addDays(weekStart(monthEnd(d)), 6) : addDays(a, 6), A = (G.need(a, addDays(b, 14)), L.agenda(D, a, addDays(b, 14), lens())), at = x => A.filter(i => i.date === x), days = []; for (let x = a; x <= b; x = addDays(x, 1)) days.push(x);
   const gaps = l => { const o = []; let end = d === ref ? t0 > st().dayStart ? t0 : st().dayStart : st().dayStart; const m = t => +t.slice(0, 2) * 60 + +t.slice(3, 5); l.forEach((x, i) => { if (x.time > end && m(x.time) - m(end) >= 60) o.push([i, end, x.time]); const e = x.endTime || x.time; if (e > end) end = e; }); if (end < st().dayEnd && m(st().dayEnd) - m(end) >= 60) o.push([l.length, end, st().dayEnd]); return o; }, gapRow = (a, b) => h`<button class="gap" data-a="add" data-x="event|${JSON.stringify({ date: d, time: a })}"><span>${hmin((+b.slice(0, 2) * 60 + +b.slice(3)) - (+a.slice(0, 2) * 60 + +a.slice(3)))} libres</span><small>${a} a ${b}</small>${ico('plus')}</button>`;
@@ -260,7 +261,7 @@ export const goalVal = (g, p) => { const u = g.mode === 'auto' ? AUTO[g.auto]?.[
 export const goalRow = ({ g, hl, p }) => h`<button class="goal" data-a="go" data-x="objetivo-${g.id}"><span><b>${g.title}</b><span class="st ${hl.state}">${p.p == null ? '' : Math.round(p.p * 100) + ' %'}</span></span>${meter(p.p, hl.state)}<span><small>${joinS([LEVELS[g.level], goalVal(g, p), g.due && `hasta ${shortDate(g.due)}`])}</small><span class="st ${hl.state}">${hl.state === 'bien' ? '' : L.HEALTH[hl.state]}</span></span></button>`;
 const pct = p => Math.round((p || 0) * 100);
 V.objetivo = id => {
-  const g = S.get('goals', id), D = db(), ref = today(); if (!g) return gone('objetivos');
+  const g = S.get('goals', id), D = db(), ref = today(); if (!g) return lost('Meta', 'metas', 'Ver metas', 'objetivos');
   const p = L.goalProgress(g, D, ref), hl = L.goalHealth(g, D, ref), T = D.tasks.filter(t => t.goal === id), kids = D.goals.filter(x => x.parent === id), H = g.history || [], up = g.parent && S.get('goals', g.parent), on = g.status === 'activo', left = g.due ? diffDays(ref, g.due) : null, ms = g.milestones || [], addT = 'task|' + JSON.stringify({ goal: id, area: g.area || '' }), fc = Pt.forecast(g, ref);
   return h`${fhero('Meta', ibtn('edit', 'edit', 'goal|' + id, 'Editar meta'), h`<h2 class="htitle">${g.title}</h2><div class="huge">${p.p == null ? '—' : `${pct(p.p)} %`}</div>${p.p != null && h`<i class="hbar"><u style="width:${pct(p.p)}%"></u></i>`}<p class="under">${joinS([LEVELS[g.level], goalVal(g, p), left != null && (left < 0 ? 'fuera de plazo' : left === 0 ? 'acaba hoy' : `${plural(left, 'día', 'días')} por delante`)])}</p>`, GLAND[g.area] || 'metas')}
     <div class="btns lead-btns">${on && p.p === 1 ? btn('Meta conseguida', 'greach', id, 'hot', 'check') : on && g.mode === 'num' ? btn('Actualizar valor', 'gval', id, 'hot', 'edit') : ''}${btn('Añadir acción', 'add', addT, on && (g.mode === 'num' || p.p === 1) ? 'soft' : 'hot', 'plus')}</div>
@@ -281,7 +282,6 @@ act.gval = id => {
   i.oninput = () => { const n = readNum(i.value); if (n != null && n !== '') v = +n; draw(1); }; act.gvb = n => { v = Math.round((v + +n) * 100) / 100; draw(); navigator.vibrate?.(5); }; draw();
   act.gvok = () => { closeSheet(true); if (v === from) return; const old = structuredClone(g), P = L.goalProgress({ ...g, current: v }, db(), today()).p; save('goal', id, { current: v }, true); toast(P === 1 ? 'Meta conseguida' : 'Actualizada', 'Deshacer', () => S.put('goals', id, old)); };
 };
-const gone = r => h`${fhero(r === 'proyectos' ? 'Proyecto' : 'Meta', '', say('Ya no existe'), r === 'proyectos' ? 'proyectos' : 'metas')}<div class="btns lead-btns">${btn(r === 'proyectos' ? 'Ver proyectos' : 'Ver metas', 'go', r, 'hot wide')}</div>`;
 
 /* ---------- Propuestas ---------- */
 V.propuestas = () => {
@@ -297,10 +297,10 @@ act.prop = x => {
 
 /* ================= Proyectos ================= */
 V.proyecto = id => {
-  const p = S.get('projects', id), D = db(), ref = today(); if (!p) return gone('proyectos');
+  const p = S.get('projects', id), D = db(), ref = today(); if (!p) return lost('Proyecto', 'proyectos', 'Ver proyectos', 'proyectos');
   const x = L.projectHealth(p, D, ref, st().stale), T = D.tasks.filter(t => t.project === id), hist = [...(p.log || []).map(k => ({ ...k, k: 'Avance', i: 'check' })), ...(p.decisions || []).map(k => ({ ...k, k: 'Decisión', i: 'swap' })), ...(p.costs || []).map(k => ({ ...k, t: `${k.t}, ${eur(k.v)}`, k: 'Coste', i: 'money' }))].sort(by(k => k.d, -1));
   const ms = p.milestones || [], all = T.length + ms.length, did = T.filter(t => t.status === 'done').length + ms.filter(m => m.d).length, sub = k => `projects|${id}|${k}`, on = p.status !== 'terminado', over = p.budget > 0 && x.spent > p.budget;
-  return h`${fhero('Proyecto', ibtn('edit', 'edit', 'project|' + id, 'Editar proyecto'), h`<h2 class="htitle">${p.title}</h2>${all > 0 ? h`<div class="huge">${pct(did / all)} %</div><i class="hbar"><u style="width:${pct(did / all)}%"></u></i>` : ''}<p class="under">${joinS([PSTATUS[p.status], all > 0 && `${did} de ${all} hecho${did === 1 ? '' : 's'}`, p.area === 'trabajo' && 'Trabajo', p.due && `para el ${shortDate(p.due)}`, p.conf && 'confidencial', x.stale && `${x.idle} días parado`])}</p>`, 'proyectos')}
+  return h`${fhero('Proyecto', ibtn('edit', 'edit', 'project|' + id, 'Editar proyecto'), h`<h2 class="htitle">${p.title}</h2>${all > 0 ? h`<div class="huge">${pct(did / all)} %</div><i class="hbar"><u style="width:${pct(did / all)}%"></u></i>` : ''}<p class="under">${joinS([PSTATUS[p.status], all > 0 && `${did} de ${all} hecho${did === 1 ? '' : 's'}`, p.area === 'trabajo' && 'Trabajo', p.due && `para el ${shortDate(p.due)}`, p.conf && 'confidencial', x.stale && `${x.idle} días parado`])}</p>`, Pt.projLand(p))}
     ${on && h`<section class="step"><small>Próximo paso</small><h2>${x.next || 'Por decidir'}</h2><div class="btns">${p.next ? btn('Hecho', 'pnext', id, 'hot', 'check') : btn(x.next ? 'Fijar otro' : 'Definir', 'edit', 'project|' + id, 'hot')}${x.stale && btn('Aparcar', 'ppause', id, 'soft')}</div>${(p.blocked || p.deps) && h`<p class="gblk">${ico('lock')}${p.blocked || `Depende de ${p.deps}`}</p>`}</section>`}
     <div class="adds">${[['Tarea', 'add', 'task|' + JSON.stringify({ project: id, area: p.area })], ['Avance', 'sub', sub('log'), 'bolt'], ['Hito', 'sub', sub('milestones'), 'target'], ['Coste', 'sub', sub('costs'), 'money'], ['Decisión', 'sub', sub('decisions'), 'swap'], ['Enlace', 'sub', sub('links'), 'link']].map(([n, a, q, i = 'check']) => h`<button data-a="${a}" data-x="${q}">${ico(i)}${n}</button>`)}</div>
     ${T.length > 0 && sec('Tareas', h`<div class="rows">${T.sort(by(t => t.status === 'done' ? 1 : 0)).slice(0, 40).map(t => taskRow(t))}</div>`)}

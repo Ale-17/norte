@@ -3,8 +3,8 @@ import { h, ico, today, stamp, relDate, shortDate, cap, num, plural, plain, by, 
 import { WKIND } from './schema.js';
 import * as S from './store.js';
 import * as N from './notebook.js';
-import { act, $, $$, sheet, closeSheet, toast, btn, ask, empty } from './ui.js';
-import { db, go, head, ibtn, sec, more } from './core.js';
+import { act, $, $$, sheet, closeSheet, toast, btn, ask } from './ui.js';
+import { db, go, head, ibtn, sec, more, lost } from './core.js';
 import { V } from './views-main.js';
 
 const joinS = a => a.filter(Boolean).join(' · '), titleOf = n => n.title || N.read(n.text).title || n.text?.split('\n').find(x => x.trim())?.trim().slice(0, 60) || 'Nota nueva';
@@ -23,7 +23,7 @@ act.notenew = t => { const n = S.put('notes', null, { title: '', text: typeof t 
 const reading = r => r.ex.length > 0 && h`<div class="nex">${r.ex.map((e, i) => h`${e.g && e.g !== r.ex[i - 1]?.g && h`<small class="exg">${e.g}</small>`}${!e.g && r.ex[i - 1]?.g && h`<small class="exg">Después</small>`}<div class="${e.doubt && 'doubt'}"><b>${e.name}</b><span>${e.n} × ${e.reps || '¿reps?'}${e.kg != null ? ` · ${num(e.kg, 2)} kg${e.each ? '/mano' : ''}` : ''}</span></div>`)}</div>`;
 const tools = r => r.ex.length > 0 && h`${btn('Empezar', 'notego', '', 'hot', 'gym')}${btn('Ya hecho', 'notedone', '', 'soft', 'check')}${btn('Rutina', 'noterut', '', 'soft', 'loop')}`;
 V.nota = id => {
-  const n = S.get('notes', id); if (!n) return h`${head('Cuaderno')}${empty('Esta nota ya no existe', '', btn('Ir al cuaderno', 'go', 'cuaderno'))}`; const r = N.read(n.text), used = db().workouts.filter(w => w.note === id && w.state === 'done').sort(by(w => w.date, -1));
+  const n = S.get('notes', id); if (!n) return lost('Nota', 'entrenos', 'Ir al cuaderno', 'cuaderno'); const r = N.read(n.text), used = db().workouts.filter(w => w.note === id && w.state === 'done').sort(by(w => w.date, -1));
   return h`${head('Cuaderno', h`${ibtn('star', 'notefav', id, n.fav ? 'Quitar de favoritas' : 'Marcar como favorita')}${ibtn('copy', 'notedup', id, 'Duplicar')}${ibtn('trash', 'notedel', id, 'Eliminar nota')}`)}
     <div class="sheetp ${n.fav && 'fav'}"><input id="nti" data-n="${id}|title" value="${n.title || ''}" placeholder="${r.title || 'Título'}" aria-label="Título" autocomplete="off" maxlength="80"><textarea id="nt" data-n="${id}|text" rows="9" placeholder="Curl martillo 3x12 12,5 kg por mano
 Flexiones 3x10

@@ -20,7 +20,7 @@ const shelf = P => h`${P.who && h`<header class="gwh">${face(P.who)}<b>${P.who}<
 const when = n => n === 0 ? 'Hoy' : n === 1 ? 'Mañana' : n < 0 ? 'Pasado' : h`${n}<small>días</small>`;
 const card = x => {
   const bd = x.type === 'cumple', p = bd ? who1(x.name) : '', name = x.name || (x.d ? cap(longDate(x.d)) : 'Sin fecha'), open = x.e ? ['edit', 'event|' + x.e.id] : x.d ? ['add', 'event|' + J({ title: x.name, date: x.d, type: 'fecha', area: 'vida' })] : null;
-  const head = h`<span class="occ-p gp${bd ? 5 : G.plate(name)}">${G.occPic(x.name, x.type)}</span><span class="rt"><b>${name}</b>${x.d && x.name && h`<small>${cap(longDate(x.d))}</small>`}</span>${x.left != null && h`<strong>${when(x.left)}</strong>`}`;
+  const head = h`<span class="occ-p gp${bd ? 5 : G.plate(name)}">${G.occPic(x.name, x.type)}</span><span class="rt"><b>${name}</b>${x.d && x.name && h`<small>${cap(longDate(x.d))}${G.turns(x.e, x.d) > 0 && ` · ${plural(G.turns(x.e, x.d), 'año', 'años')}`}</small>`}</span>${x.left != null && h`<strong>${when(x.left)}</strong>`}`;
   const add = J({ ...(p ? { who: p } : {}), ...(x.d ? { date: x.d } : {}) });
   return h`<article class="occ ${x.n && 'full'}">${open ? h`<button class="occ-h" data-a="${open[0]}" data-x="${open[1]}">${head}</button>` : h`<div class="occ-h">${head}</div>`}
     ${x.n > 0 && h`<div class="occ-m"><div class="occ-b" aria-hidden="true">${[...x.gifts].sort(by(g => -Object.keys(GIFTS).indexOf(g.status))).map(g => h`<i class="s-${g.status}"></i>`)}</div><span><b>${x.ready} de ${x.n}</b> en casa</span>${x.priced && h`<strong>${money(x.total)}</strong>`}</div>${x.people.map(shelf)}`}

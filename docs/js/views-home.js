@@ -8,7 +8,7 @@ import * as H from './homes.js';
 import { facade, street, sky, look } from './facade.js';
 import * as M from './mail.js';
 import { act, frow, openForm, $, $$, sheet, closeSheet, toast, empty, btn, row, lineChart, link, tag } from './ui.js';
-import { st, steps, base, fold, go, fhero, tabs, ibtn, sec, more, head } from './core.js';
+import { st, steps, base, fold, go, fhero, tabs, ibtn, sec, more, lost } from './core.js';
 import { V, rerender } from './views-main.js';
 
 const joinS = a => a.filter(Boolean).join(' · '), pct = v => v == null ? '—' : num(v * 100) + ' %', crit = () => st().hCrit || {};
@@ -94,7 +94,7 @@ V.vivienda = () => {
 const ASKI = { uso: 'doc', libre: 'key', comu: 'coins', ibi: 'bank', dorm: 'bed', asc: 'stairs', obra: 'tool', nego: 'timer' };
 const FIX = { zona: 'hfill', precio: 'hfill', metros: 'hfill', dorm: 'hfill', valor: 'hfill', renta: 'hfill', uso: 'hproof', vigente: 'hseen' };
 V.casa = id => {
-  const x = S.get('homes', id), ref = today(); if (!x) return h`${head('Vivienda')}${empty('Esta vivienda ya no existe', '', btn('Ir a la búsqueda', 'go', 'vivienda'))}`;
+  const x = S.get('homes', id), ref = today(); if (!x) return lost('Vivienda', 'casa', 'Ir a la búsqueda', 'vivienda');
   const A = S.all('homes'), c = crit(), r = H.verdict(x, A, c, ref), F = H.fit(x, A, c, ref, r), m = H.perM(x), s = st(), y = L.homeYield(x, s.hTax || 0, s.hCosts || 0), Q = H.history(x, ref), first = Q[0]?.y, dif = first && x.price - first, C = r.S, mx = Math.max(m || 0, ...C.list.map(H.perM), 1), q = loan(x), qa = H.asked(x), left = Object.keys(H.ASKS).filter(k => !qa[k]).length, risk = H.risks(x).filter(k => !r.no.includes(H.RISK[k][0])), place = [x.title, x.zone, x.city].filter(Boolean).join(', ');
   const li = (ok, t) => h`<li class="${ok}">${ico({ ok: 'check', miss: 'search', no: 'x' }[ok])}<span>${t}</span></li>`, todo = [...r.no.map(t => li('no', t)), ...risk.map(k => li('miss', `El anuncio dice: ${H.RISK[k][0].toLowerCase()}`)), ...r.miss.filter(t => !/que las parecidas|En la media/.test(t)).map(t => li('miss', t))];
   return h`${fhero('Vivienda', ibtn('edit', 'edit', 'home|' + id, 'Editar'), h`<h2 class="htitle">${x.title}</h2><div class="huge">${x.price ? eur(x.price, false) : '—'}</div>${(x.zone || x.city) && h`<p class="under hpin">${ico('pin')}${joinS([x.zone, x.city])}</p>`}`, 'casa', street(x, true), sky(x))}

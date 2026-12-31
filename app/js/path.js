@@ -1,5 +1,5 @@
 // Carrera, metas del año, proyectos a la vez y viajes: reglas puras.
-import { addDays, diffDays, weekStart, stamp, sum, toMin, toTime } from './util.js';
+import { addDays, diffDays, plain, weekStart, stamp, sum, toMin, toTime } from './util.js';
 
 /* ---------- Preparaciones ---------- */
 export const FIELDS = ['Técnica', 'Arquitectura', 'IA', 'Liderazgo'];
@@ -55,6 +55,9 @@ export function pulse(p, tasks, ref) {
   return out;
 }
 /** Tipo de plan por lo que se escribe. Si no está claro, no lo decide. */
+const PL = [['casa', /\b(casa|piso|reforma|cocina|mudanza|obra|habitacion|jardin|terraza|bano|mueble)/], ['comida', /\b(receta|restaurante|comida|cocinar|nutricion|cafe)/], ['viaje', /\b(viaje|ruta|camper|furgo)/], ['entrenos', /\b(gimnasio|entren|carrera|deporte|maraton|hyrox)/], ['personas', /\b(video|canal|podcast|contenido|foto|instagram|youtube|boda|musica|disco)/], ['agenda', /\b(app|web|software|bot|programa|codigo|saas|tienda online|pagina)/], ['pedidos', /\b(libro|curso|aprender|estudi|idioma|novela|tesis)/], ['gastos', /\b(negocio|empresa|invers|factur|vender|ventas|startup)/], ['ias', /\b(evento|fiesta|juego|ia\b|inteligencia)/]];
+/** El paisaje y el color de un proyecto, según de qué va. */
+export const projLand = p => { const t = plain(p.title || ''), k = PL.find(([, r]) => r.test(t)); return k ? k[0] : p.area === 'trabajo' ? 'carrera' : 'proyectos'; };
 /** A qué fecha lleva el ritmo de los últimos tres meses: hacen falta dos valores separados una semana y que se acerque. */
 export function forecast(g, ref) {
   if (g.mode !== 'num' || g.target == null) return null; const H = (g.history || []).filter(x => x.v != null && x.d >= addDays(ref, -92)); if (H.length < 2) return null;

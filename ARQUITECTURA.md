@@ -341,3 +341,14 @@ Norte también funciona fuera de Claude como app instalable. `python construir.p
 - Casi todas las pantallas abren con `fhero` (paisaje, dato principal y lo que se hace ahí). Solo Ajustes, Permisos e Importar histórico siguen con la cabecera baja.
 - `.pst` son tarjetas con paisaje (Planes y Revisiones), `.slot` los bloques de Agenda y `.path` los hitos de una meta. `fold` vive en `core.js`.
 - Al abrir la zona privada se borra `past`, el histórico de patrimonio que hubo un tiempo.
+
+## Versión 3
+
+- `places.js`: 43 escenas de destinos y planes dibujadas a mano (`SC`), con la luz de cada una (`SKY`). `placeOf(nombre, sitio, tipo)` elige: manda el sitio y luego el nombre; una competición siempre es una carrera.
+- `cover.js`: portadas. `cover(x)` para tarjetas, `stage(x)` para cabeceras, `goods(nombre, tienda)` para pedidos y `live(tipo, valores)` para el dibujo que cambia mientras se escribe en un formulario (`look` en `ui.js`).
+- `picker.js`: calendario, hora y listas propios. Viste los `input` y `select` nativos con un `MutationObserver`; el control original sigue guardando el valor.
+- `pack.js`: maleta por grupos según noches, sitio y tipo de viaje. No repite lo que ya está en Documentos.
+- `core.js`: `nextUp` (lo siguiente que toca, con su casilla) y `say` (titular). Ninguna cabecera enseña un «0» suelto.
+- `path.js`: `forecast(meta, hoy)` da la fecha a la que lleva el ritmo de tres meses, siempre marcada «Estimado»; sin dos valores separados una semana no dice nada. `projLand` da a cada proyecto su paisaje.
+- La concentración suma sus minutos al registro del día (`daily.foco`) y, si era de una preparación, a su estudio.
+- Agenda: los huecos de una hora o más se enseñan entre citas y al tocarlos se abre un evento a esa hora.
