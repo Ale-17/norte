@@ -284,6 +284,8 @@ Norte también funciona fuera de Claude como app instalable. `python construir.p
 - `worker.js`, `/copia`: guarda el bloque tal como llega, uno por día y llave. Quedan los siete últimos días con copia y la última de cada uno de los seis últimos meses. No depende de `NORTE_CLAVE`, así que cambiarla no inutiliza las copias.
 - Recuperar pasa por la misma vista previa que un archivo. Un móvil nuevo estrena llave, para no pisar las copias del anterior.
 
+- **Ingredientes y aclaraciones**: `bundle` (`foodtext.js`) junta cada pizza con lo que lleva antes de leer el texto; lo que va entre paréntesis detrás de un ingrediente lo explica y no cuenta aparte. `refine` quita de la respuesta de la IA lo que ya está dentro de un plato o repetido con otra escritura. «0 %», «light» y «desnatado» se leen igual y nunca se corrigen con los valores del alimento entero. Una pizza con sus ingredientes dichos pesa 400 g.
+
 ## Avisos del móvil
 
 - `bell.js`: reglas puras. Lista de 14 días con el resumen de la mañana, lo que tiene hora y, si se activa, el cierre del día. No entran dinero, WHOOP, correo ni Google Calendar; lo confidencial sale sin nombre. Un día sin nada nuevo no avisa. Las horas son de Madrid, y las de una reserva, las de la zona del viaje.

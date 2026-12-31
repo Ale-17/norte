@@ -53,3 +53,37 @@ export function speller(names) {
   };
   return (s, keep) => s.replace(/[a-z]{4,}/g, w => { if (keep?.has(w)) return w; if (!memo.has(w)) { if (memo.size > 4000) memo.clear(); memo.set(w, fix(w)); } return memo.get(w); });
 }
+
+/* ---------- Un plato con sus ingredientes ---------- */
+/** «Yogur griego 0 %» es otro alimento: tiene la mitad de calorías que el entero. */
+export const lean = s => s.replace(/\bfocc?acc?h?ia/g, 'focaccia').replace(/\byogh?ourt|\byogh?urt?\b/g, 'yogur').replace(/\byogur(es)? 0 ?% (griegos?)/g, 'yogur$1 $2 0%')
+  .replace(/\byogur(es)?( griegos?)?(?: natural(?:es)?)?(?: (?:al|del|de|con))? (?:0(?:[.,]0)? ?%?(?: (?:de )?(?:materia )?(?:grasas?|mg))?|desnatad[oa]s?|light|sin grasas?|cero(?: grasas?)?)(?![a-z0-9%]|[.,]\d)/g, (_, p, g) => `yogur${p || ''}${g || ''} desnatado${p ? 's' : ''}`);
+/** Lo que suele ir encima o dentro de otro plato. */
+export const TOPS = /^(?:(?:extra de|salsa(?: de)?|crema de|un poco de|algo de|de|lascas de|virutas de) )*(?:tomat|cherry|mozzarella|queso|burrata|stracciatella|parmesano|gorgonzola|provolone|ricotta|pecorino|grana|cheddar|roquefort|feta|jamon|prosciutto|bacon|panceta|pancetta|guanciale|speck|mortadela|bresaola|salami|salame|pepperoni|nduja|spianata|salchich|chorizo|sobrasada|embutid|carne|ternera|pollo|pavo|atun|anchoa|boqueron|gamba|salmon|huevo|cebolla|lechuga|pepino|pimiento|champi|seta|trufa|aceituna|alcaparra|alcachofa|berenjena|calabacin|espinaca|rucula|albahaca|oregano|maiz|zanahoria|pina\b|pesto|nata|barbacoa|mayonesa|mostaza|ketchup|aceite|vinagre|ajo|guindilla|jalapeno|pistacho|nuez|nueces|miel|aguacate|patata(?!s? frita)|brocoli|higo)/;
+const ALONE = /\b(?:a la plancha|asad[oa]s?|al horno|frit[oa]s?|de postre|de segundo)\b/;
+/** Corta un nombre largo por un ingrediente entero, nunca a media palabra. */
+export const short = (n, max = 90) => { if (n.length <= max) return n; const c = n.slice(0, max + 1), i = Math.max(c.lastIndexOf(','), c.lastIndexOf(' y ')); return c.slice(0, i > 12 ? i : Math.max(c.lastIndexOf(' '), 12)).replace(/(?:,|\s(?:y|de|con|la|el))+$/, ''); };
+/**
+ * Junta cada pizza con sus ingredientes: «media pizza de jamón, guanciale (papada curada) y queso» es un alimento.
+ * Devuelve el texto con «pizza» a secas y, por orden, lo que lleva cada una. Lo que va entre paréntesis detrás de una palabra que no se conoce la sustituye.
+ */
+export function bundle(s, find) {
+  s = s.replace(/[“”"'´`‘’]/g, ''); const lists = [];
+  for (let i = 0; i < 4; i++) { const t = s.replace(/(\bpizzas?\b[^.;\n]*?)(?:,| y| e)\s*(?:con )?(?:la )?(?:otra )?(media|mitad)(?: de (?:la )?otra| mitad)?(?: pizza)? (?:de|con) ([a-z]+)/, (a, b, c, d) => /pizza/.test(a.slice(b.length)) || !TOPS.test(d) ? a : `${b}, media pizza de ${d}`); if (t === s) break; s = t; }
+  let out = '', at = 0;
+  for (const m of s.matchAll(/\bpizzas?\b/g)) {
+    if (m.index < at) continue; out += s.slice(at, m.index + m[0].length); at = m.index + m[0].length; const go = /^\s*(\(|(?:de|con)\s)/.exec(s.slice(at)); if (!go) { lists.push(null); continue; }
+    const names = [], has = []; let i = at + go[0].length, end = at, deep = go[1] === '(' ? 1 : 0, gloss = false, first = true;
+    while (i < s.length) {
+      const r = /^([^(),.;\n]*?)(\s*(?:[(),.;\n]|$)|\s(?:y|e|con|mas)\s)/.exec(s.slice(i)); if (!r) break; const seg = r[1].trim().replace(/^(?:y|e|con|mas) /, ''), cut = r[2].trim();
+      if (seg) { const ok = deep || first && (/^de/.test(go[1]) || TOPS.test(seg)) || !/^(?:\d|un |una |media |medio |dos |tres )/.test(seg) && !ALONE.test(seg) && (TOPS.test(seg) || !find(seg)); if (!ok || deep && !names.length && /^(?:\d|medi|enter|pequ|grand|famil|un )/.test(seg)) break; if (gloss && deep) has.push(seg); else { names.push(seg); has.push(seg); } first = false; }
+      i += r[0].length; if (cut === '(') { deep++; gloss = names.length > 0; } else if (cut === ')') { deep = Math.max(0, deep - 1); if (!deep) gloss = false; } if (!deep || !cut) end = cut && cut !== ')' && cut !== '(' ? i - r[2].length : i; if (!deep && /[.;\n]/.test(cut)) break;
+    }
+    if (has.length < 2 || (x => x?.i === 0 && x.m.length >= `pizza de ${names.join(' y ')}`.length)(find(`pizza de ${names.join(' y ')}`))) { lists.push(null); continue; }
+    lists.push({ n: short(`pizza ${/^con/.test(go[1]) ? 'con' : 'de'} ${names.length > 1 ? names.slice(0, -1).join(', ') + ' y ' + names.at(-1) : names[0]}`), has }); at = end;
+  }
+  out += s.slice(at);
+  // «Guanciale (papada curada)»: si la primera palabra no se conoce, vale su aclaración.
+  out = out.replace(/(^|[,;.\n:]|\sy\s|\scon\s)(\s*)([a-z][a-z ]*?)\s*\(([a-z][a-z ]+)\)/g, (a, b, sp, x, y) => find(x) && find(x).x === find(y)?.x ? `${b}${sp}${x}` : !find(x) && !/ (?:y|con) /.test(y) && find(y) ? `${b}${sp}${y}` : a);
+  return { s: out, lists };
+}

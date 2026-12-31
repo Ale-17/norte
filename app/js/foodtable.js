@@ -161,6 +161,9 @@ yogur liquido,danone,danone de fresa|85|3|13.5|2.1|125|s
 petit suisse|120|6|12|5.2|55|s
 yogur griego azucarado,yogur griego con azucar|135|4|14|7|125|s
 yogur desnatado|45|4.5|6|0.1|125|
+yogur griego desnatado|57|10|4|0.3|125|p
+nduja,embutido picante italiano,embutido picante|545|11|2|55|20|x
+spianata,spianata calabra,salami picante|429|22|2|37|30|px
 leche con cacao,leche con cola cao,cola cao con leche|80|3.3|12|2.2|230|s
 croqueta de jamon y queso|235|8|21|13.3|35|x
 huevos rellenos|200|10|3|16.4|140|p
