@@ -3,7 +3,7 @@ import { addDays, diffDays, num, plural, sum, plain, shortDate } from './util.js
 
 export const KIND = { serie: 'Serie', peli: 'Película', libro: 'Libro' };
 export const MANY = { serie: ['serie', 'series'], peli: ['película', 'películas'], libro: ['libro', 'libros'] };
-export const ICON = { serie: 'tv', peli: 'ticket', libro: 'book' };
+export const ICON = { serie: 'tv', peli: 'clap', libro: 'book' };
 export const STATE = { quiero: 'Pendiente', ahora: 'En marcha', hecho: 'Terminado', dejado: 'Lo dejé' };
 /** Cómo se dice cada estado según lo que sea. */
 export const SAY = { serie: { ahora: 'La estoy viendo', quiero: 'Quiero verla', hecho: 'Ya la he visto' }, peli: { ahora: 'La tengo a medias', quiero: 'Quiero verla', hecho: 'Ya la he visto' }, libro: { ahora: 'Lo estoy leyendo', quiero: 'Quiero leerlo', hecho: 'Ya lo he leído' } };
@@ -68,3 +68,8 @@ export const active = L => L.filter(x => x.state === 'ahora').sort((a, b) => (up
 export const year = (L, y) => Object.fromEntries(Object.keys(KIND).map(k => [k, L.filter(x => x.kind === k && x.state === 'hecho' && x.doneAt?.startsWith(y)).length]));
 /** Ya está en la lista: el mismo del catálogo, o el mismo nombre y tipo. */
 export const twin = (L, x) => L.find(o => x.src && o.src === x.src) || L.find(o => o.kind === x.kind && plain(o.title).trim() === plain(x.title).trim() && (!o.year || !x.year || Math.abs(o.year - x.year) < 2));
+
+/** Lo visto y leído en un año, contado por lo apuntado. */
+export function tally(L, y) { const n = k => sum(L.filter(x => x.kind === k), x => sum((x.log || []).filter(l => l.d.startsWith(y)), l => l.n)), D = L.filter(x => x.state === 'hecho' && x.doneAt?.startsWith(y)), R = D.filter(x => x.rate > 0); return { done: D, eps: n('serie'), pages: n('libro'), rate: R.length ? sum(R, x => x.rate) / R.length : null }; }
+/** Series con capítulo ya fechado, por orden de llegada. */
+export const coming = (L, ref) => L.filter(x => x.kind === 'serie' && ['ahora', 'quiero'].includes(x.state) && x.air?.d >= ref).sort((a, b) => a.air.d < b.air.d ? -1 : 1);

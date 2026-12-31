@@ -40,6 +40,7 @@ Alternativa descartada por ahora: app nativa (APK) con servidor propio. Daría p
 | `js/money.js` | Presupuesto por categorías, medias, atajos, cobros previstos y detección de suscripciones. Funciones puras |
 | `js/whoop.js` | Lectura del ZIP o los CSV de la exportación oficial de WHOOP. Funciones puras |
 | `js/wlive.js` | WHOOP en directo a través del servidor propio |
+| `js/sport.js` | Dibujo, color y familia de cada deporte |
 | `js/media.js`, `js/poster.js`, `js/catalog.js`, `js/views-media.js` | Ver y leer: avance, carteles, catálogos y pantalla |
 | `js/scene.js` | Paisaje WebGL con el sol y la luna a la hora real de Madrid |
 
@@ -372,7 +373,14 @@ Norte también funciona fuera de Claude como app instalable. `python construir.p
 - `catalog.js` consulta solo al pulsar buscar y solo envía el título: TVmaze (series y capítulos), Open Library (libros, con su edición en español) y Wikidata (películas y series por su título en español; el cartel, de Wikipedia). Cada uno falla por separado y siempre se puede añadir a mano. Las series en marcha se ponen al día cada dos días.
 - `poster.js` dibuja un cartel a partir del título y pone encima la portada real. Las portadas no se guardan: solo su dirección, y solo de los sitios de `picOk`, los mismos que la CSP de `construir.py`.
 
+- La cabecera (`stage`) es un carrusel nativo: `lay` gira cada cartel según su distancia al centro y enciende el fondo y el botón del que está delante. La ruleta (`act.mpick`) decide primero y anima después; con movimiento reducido sale el resultado directo.
+- Las plataformas se abren con su propio buscador y el título (`OPEN`) o por su portada (`HOME`). Solo al tocar.
+
 ## Un día de entreno
+
+- `sport.js` es el único sitio que decide el dibujo, el color y la familia de cada deporte (`fam`): por el título y, si no dice nada, por el tipo.
+- La pestaña Historial (`fAll`) enseña todos los entrenos de un mes, también los que solo están en el histórico de WHOOP (`WL.reach`), con filtro por familia.
+
 
 - `#entrenodia-AAAA-MM-DD` reúne todos los entrenos del día, los suma y enseña la nota conjunta, que es la misma del pilar Entreno en Mis días. Los puntos de la semana, el cuadro de Mis días y las listas llevan ahí.
 - `overlay` empareja por hora, tipo y duración: un paseo corto pegado al entreno no ocupa su sitio.

@@ -24,10 +24,19 @@ function art(x) {
   const v = new Safe(`<svg viewBox="0 0 120 180" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="pg${k}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c[0]}"/><stop offset="1" stop-color="${c[1]}"/></linearGradient></defs><path fill="url(#pg${k})" d="M0 0h120v180H0z"/>${ART[(n >>> 5) % ART.length](c, n >>> 9)}</svg>`);
   if (memo.size > 400) memo.clear(); memo.set(k, v); return v;
 }
+/** Iconos ilustrados de cada tipo. */
+const PIC = {
+  serie: '<path d="M16 4l8 9 7-10" fill="none" stroke="#ffcf6b" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round"/><path d="M13 40l-2.500 4.500M35 40l2.500 4.500" stroke="#5a1fb0" stroke-width="3" stroke-linecap="round"/><rect x="4" y="12" width="40" height="29" rx="8.500" fill="#8d43f2"/><path d="M4 32v.5A8.500 8.500 0 0012.500 41h23a8.500 8.500 0 008.500-8.500V32a8.500 8.500 0 01-8.500 6h-23A8.500 8.500 0 014 32z" fill="#6a26cc"/><rect x="9" y="17" width="25" height="18.500" rx="5.500" fill="#1c0a3a"/><path d="M9 28c5-4 9-3 13-.5s8 1.500 12-1.500v4a5.500 5.500 0 01-5.500 5.500h-14A5.500 5.500 0 019 30z" fill="#ff7a5c"/><circle cx="27.500" cy="22.500" r="2.800" fill="#ffcf6b"/><circle cx="39" cy="21" r="2.100" fill="#ffcf6b"/><circle cx="39" cy="28" r="2.100" fill="#fff"/>',
+  peli: '<rect x="4" y="20" width="40" height="24" rx="6.500" fill="#f2503d"/><path d="M4 35v2.500A6.500 6.500 0 0010.500 44h27a6.500 6.500 0 006.500-6.500V35a6.500 6.500 0 01-6.500 5h-27A6.500 6.500 0 014 35z" fill="#c23122"/><g transform="rotate(-13 5 19)"><rect x="4" y="9.500" width="40" height="9.500" rx="3" fill="#2b1236"/><path fill="#fff" d="M10 9.500h6.500L12 19H5.500zM23 9.500h6.500L25 19h-6.500zM36 9.500h6.500L38 19h-6.500z"/></g><path d="M20 25.500v11.500a.8.8 0 001.200.7l9.600-5.700a.8.8 0 000-1.400l-9.600-5.800a.8.8 0 00-1.200.7z" fill="#fff"/>',
+  libro: '<path d="M24 14.500C18.500 9.500 11 9 5.500 10.500A2 2 0 004 12.400V37a2 2 0 002.500 2C12 37.600 19 38 24 42z" fill="#12a597"/><path d="M24 14.500c5.500-5 13-5.500 18.500-4a2 2 0 011.500 1.900V37a2 2 0 01-2.500 2C36 37.600 29 38 24 42z" fill="#0b8579"/><path d="M24 17C19.500 13 13 12.300 8 13.200v20.700c5.500-.9 11.500 0 16 3.800z" fill="#fff7e2"/><path d="M24 17c4.500-4 11-4.700 16-3.800v20.700c-5.500-.9-11.500 0-16 3.800z" fill="#ffe8b8"/><path d="M12 19c3-.2 5.500.4 8 1.700M12 24c3-.2 5.500.4 8 1.700M12 29c2 0 4 .3 6 1.100" fill="none" stroke="#c9a96a" stroke-width="1.700" stroke-linecap="round"/><path d="M30 12.500v14.300l3.200-2.700 3.300 2.200V11.500z" fill="#f2503d"/>'
+};
+export const pic = (k, c = '') => new Safe(`<svg class="mpc3 ${c}" viewBox="0 0 48 48" aria-hidden="true">${PIC[k] || PIC.serie}</svg>`);
 /** Solo portadas de los catálogos conocidos: cualquier otra dirección se ignora. */
 export const picOk = u => /^https:\/\/(static\.tvmaze\.com|covers\.openlibrary\.org|upload\.wikimedia\.org)\//.test(u || '') ? u : '';
 export const tone = x => INK[hash(x.title) % INK.length];
 /** El cartel. `c` da el tamaño; el título va escrito solo si no hay portada real. */
 export const poster = (x, c = '') => { const u = picOk(x.img); return h`<span class="pos k-${x.kind} ${c}">${art(x)}<b>${x.title}</b><em>${ico(ICON[x.kind] || 'star')}</em>${u && h`<img src="${u}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" draggable="false">`}</span>`; };
 // Si una portada no carga se ve el cartel dibujado.
-if (typeof document !== 'undefined') document.addEventListener('error', e => { if (e.target?.matches?.('.pos img')) e.target.remove(); }, true);
+if (typeof document !== 'undefined') document.addEventListener('error', e => { if (e.target?.matches?.('.pos img,.mbk img')) e.target.remove(); }, true);
+/** El mismo cartel, sin letras, para poner detrás y difuminado. */
+export const glow = x => { const u = picOk(x.img); return h`<div>${art(x)}${u && h`<img src="${u}" alt="" decoding="async" referrerpolicy="no-referrer">`}</div>`; };

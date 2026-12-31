@@ -14,6 +14,7 @@ import { V, rerender } from './views-main.js';
 import { dayStrip, card } from './views-balance.js';
 import { score } from './score.js';
 import { land } from './land.js';
+import { fam, famName, famIco, sportIco, hue, FAMS } from './sport.js';
 import { debtCard } from './debt.js';
 import { strip, whoopState } from './views-note.js';
 
@@ -24,15 +25,15 @@ const TEMPLATES = [
   { title: 'Estaciones HYROX', place: 'gimnasio', ex: [['Empuje de trineo', 4, '25 m', null], ['Remo ergómetro', 3, '500 m', null], ['Burpees con salto', 3, '15', null], ['Farmer carry', 3, '50 m', null], ['Wall balls', 3, '20', null]] }
 ];
 let sv = 'entrenar', wd = null;
-const TABS = [['entrenar', 'Entrenar'], ['progreso', 'Progreso'], ['cuerpo', 'Recuperación']];
+const TABS = [['entrenar', 'Entrenar'], ['todos', 'Historial'], ['progreso', 'Progreso'], ['cuerpo', 'Recuperación']];
 act.stab = k => { sv = k; wd = null; location.hash === '#deporte' ? rerender() : go('deporte'); };
 V.deporte = () => {
-  const D = db(), ref = today(), done = D.workouts.filter(w => w.state === 'done').sort(by(w => w.date + (w.startedAt || ''), -1)), X = { entrenar: fTrain, progreso: fProg, cuerpo: fBody }[sv](D, ref, done);
+  const D = db(), ref = today(), done = D.workouts.filter(w => w.state === 'done').sort(by(w => w.date + (w.startedAt || ''), -1)), X = { entrenar: fTrain, todos: fAll, progreso: fProg, cuerpo: fBody }[sv](D, ref, done);
   return h`${fhero('Entrenos', sv === 'cuerpo' ? ibtn('plus', 'diabody', ref, 'Anotar cómo estoy') : ibtn('plus', 'add', 'workout', 'Anotar un entreno hecho'), h`${tabs(sv, 'stab', TABS)}${X.hero}`, sv === 'cuerpo' ? 'whoop' : 'entrenos')}${X.body}`;
 };
 
 /* ================= Entrenar ================= */
-const weekDots = (D, at, done) => { const ws = weekStart(at), ref = today(); return h`<div class="dots7">${DAY1.map((n, i) => { const d = addDays(ws, i), W = done.filter(x => x.date === d), s = D.sessions.find(x => x.date === d && !x.done), w = W.length > 0; return h`<button data-a="${w ? 'go' : s ? 'edit' : 'addses'}" data-x="${w ? 'entrenodia-' + d : s ? 'session|' + s.id : d}" class="${w ? 'on' : s ? 'plan' : ''} ${d === at && 'now'}" aria-label="${longDate(d)}: ${w ? W.map(x => x.title).join(' y ') : s ? s.title + ', previsto' : d > ref ? 'libre' : 'sin entreno'}"><small>${n}</small><i>${W.length > 1 ? W.length : w ? ico('check') : s ? ico(s.kind === 'descanso' ? 'moon' : 'gym') : +d.slice(8)}</i></button>`; })}</div>`; };
+const weekDots = (D, at, done) => { const ws = weekStart(at), ref = today(); return h`<div class="dots7">${DAY1.map((n, i) => { const d = addDays(ws, i), W = done.filter(x => x.date === d), s = D.sessions.find(x => x.date === d && !x.done), w = W.length > 0; return h`<button data-a="${w ? 'go' : s ? 'edit' : 'addses'}" data-x="${w ? 'entrenodia-' + d : s ? 'session|' + s.id : d}" class="${w ? 'on' : s ? 'plan' : ''} ${d === at && 'now'}" aria-label="${longDate(d)}: ${w ? W.map(x => x.title).join(' y ') : s ? s.title + ', previsto' : d > ref ? 'libre' : 'sin entreno'}"><small>${n}</small><i>${w ? h`${sportIco(W[0])}${W.length > 1 && h`<u>${W.length}</u>`}` : s ? ico(s.kind === 'descanso' ? 'moon' : 'gym') : +d.slice(8)}</i></button>`; })}</div>`; };
 act.addses = d => d > today() ? act.add('session|' + J({ date: d })) : act.add('workout|' + J({ date: d }));
 function fTrain(D, ref, done) {
   const live = D.workouts.find(w => w.state === 'live'), ses = D.sessions.find(s => s.date === ref && !s.done), did = done.filter(w => w.date === ref), plan = D.sessions.filter(s => s.date > ref && !s.done).sort(by(s => s.date)), races = D.events.filter(e => e.type === 'competicion' && (e.endDate || e.date) >= ref).sort(by(e => e.date)), rest = ses?.kind === 'descanso', n7 = done.filter(w => w.date >= weekStart(ref)).length;
@@ -40,19 +41,25 @@ function fTrain(D, ref, done) {
     <div class="btns">${live ? btn('Seguir', 'go', 'entreno-' + live.id, 'inv', 'gym') : ses && !rest ? h`${btn('Empezar', 'startses', ses.id, 'inv', 'gym')}${btn('Otro', 'train', '', 'line')}` : h`${did.length > 0 && btn('Ver el día', 'go', 'entrenodia-' + ref, 'inv')}${btn(did.length ? 'Otro' : 'Entrenar', 'train', '', did.length ? 'line' : 'inv', did.length ? '' : 'gym')}`}</div>`;
   const comp = 'event|' + J({ type: 'competicion', area: 'cuerpo', important: true, date: '' });
   const last = r => done.find(w => w.routine === r.id || w.title === r.title), body = h`<div class="btns lead-btns">${btn('Planificar', 'add', 'session', 'soft', 'cal')}${btn('Ya entrené', 'add', 'workout', 'soft', 'check')}${!races.length && btn('Carrera', 'add', comp, 'soft', 'star')}</div>${did.length > 0 && dayStrip(D, st(), ref)}${races.map((e, i) => { const n = diffDays(ref, e.date); return i < 2 && h`<button class="race" data-a="plan" data-x="${e.id}"><b>${n}</b><span><small>${n === 1 ? 'día' : 'días'}</small><strong>${e.title}</strong><small>${joinS([shortDate(e.date), e.place])}</small></span>${ico('next')}</button>`; })}
+    ${done.length > 0 && sec('Lo último', h`<div class="eds">${byDay(D, done, 3)}</div>`, more('Todos', 'woall'))}
     ${strip(D)}
     ${bodyCard(done)}
     ${sec('Rutinas', h`<div class="hs ruts">${D.routines.length ? D.routines.map(r => { const w = last(r), n = (r.ex || []).length; return h`<div class="rut" data-f="entrenos">${land('entrenos')}<button data-a="edit" data-x="routine|${r.id}"><b>${r.title}</b><small>${joinS([plural(n, 'ejercicio', 'ejercicios'), w && relDate(w.date)])}</small></button>${!live && btn('Empezar', 'startr', r.id, 'inv sm')}</div>`; }) : TEMPLATES.map((t, i) => h`<div class="rut" data-f="entrenos">${land('entrenos')}<button data-a="tpl" data-x="${i}"><b>${t.title}</b><small>${plural(t.ex.length, 'ejercicio', 'ejercicios')}</small></button>${btn('Añadir', 'tpl', i, 'inv sm', 'plus')}</div>`)}</div>`, more('Nueva', 'add', 'routine'))}
-    ${plan.length > 0 && sec('Próximas sesiones', h`<div class="rows">${plan.slice(0, 5).map(s => row({ a: 'edit', x: 'session|' + s.id, icon: s.kind === 'descanso' ? 'moon' : s.kind === 'carrera' ? 'run' : 'gym', title: s.title, sub: joinS([cap(relDate(s.date)), s.phase || SKIND[s.kind]]) }))}</div>`, more('Añadir', 'add', 'session'))}
-    ${done.length > 0 && sec('Últimos', h`<div class="rows">${perDay(done).slice(0, 3)}</div>`, done.length > 3 && more('Todos', 'woall'))}`;
+    ${plan.length > 0 && sec('Próximas sesiones', h`<div class="rows">${plan.slice(0, 5).map(s => row({ a: 'edit', x: 'session|' + s.id, icon: s.kind === 'descanso' ? 'moon' : s.kind === 'carrera' ? 'run' : 'gym', title: s.title, sub: joinS([cap(relDate(s.date)), s.phase || SKIND[s.kind]]) }))}</div>`, more('Añadir', 'add', 'session'))}`;
   return { hero, body };
 }
-const WI = { fuerza: 'gym', carrera: 'run', hibrido: 'bolt', core: 'heart' };
-const woRow = (w, a = 'go', x = 'entreno-' + w.id) => row({ a, x, icon: WI[w.kind] || 'gym', title: w.title, sub: joinS([cap(relDate(w.date)), w.min && `${w.min} min`, w.hrAvg && `${num(w.hrAvg, 0)} ppm`]), right: h`<strong>${w.km ? `${num(w.km)} km` : L.volume(w) ? `${num(L.volume(w), 0)} kg` : w.strain != null ? h`<small>esfuerzo</small> ${num(w.strain)}` : ''}</strong>` });
-/** Una fila por día: si hubo varios entrenos van juntos y sumados. */
-const perDay = (L, sheet) => [...new Set(L.map(w => w.date))].map(d => { const W = L.filter(w => w.date === d).reverse(), m = sum(W, w => w.min), k = sum(W, w => w.kcal); return W.length === 1 ? sheet ? woRow(W[0], 'wosw', W[0].id) : woRow(W[0]) : row({ a: sheet ? 'wosw' : 'go', x: sheet ? 'dia|' + d : 'entrenodia-' + d, icon: 'gym', title: W.map(w => w.title).join(' y '), sub: joinS([cap(relDate(d)), `${W.length} entrenos`, m > 0 && span(m)]), right: k > 0 && h`<strong>${num(k, 0)} kcal</strong>` }); });
-act.woall = () => act.stab('progreso');
-act.wosw = id => { closeSheet(true); go(id.startsWith('dia|') ? 'entrenodia-' + id.slice(4) : 'entreno-' + id); };
+const woRow = (w, a = 'go', x = 'entreno-' + w.id) => h`<button class="row" data-a="${a}" data-x="${x}">${sportIco(w)}<span class="rt"><b>${w.title}</b><small>${joinS([cap(relDate(w.date)), w.min > 0 && span(w.min), w.strain > 0 && `esfuerzo ${num(w.strain)}`])}</small></span></button>`;
+/** Los días con entreno, del último al primero: arriba el total y la nota; debajo, cada entreno. */
+const byDay = (D, L, n = 99) => [...new Set(L.map(w => w.date))].slice(0, n).map(d => {
+  const W = L.filter(w => w.date === d).sort(by(w => w.startedAt || '99')), X = score(D, st(), d, stamp()), v = X.t.off ? null : X.t.est, m = sum(W, w => w.min), k = sum(W, w => w.kcal);
+  return h`<section class="dgp"><button class="dgh" data-a="go" data-x="entrenodia-${d}"><span><b>${cap(relDate(d)) === cap(shortDate(d)) ? cap(longDate(d)) : cap(relDate(d))}</b><small>${joinS([W.length > 1 && `${W.length} entrenos`, m > 0 && span(m), k > 0 && `${num(k, 0)} kcal`])}</small></span>${v != null && h`<i class="dgn" style="--p:${v.toFixed(0)}" aria-label="Nota ${Math.round(v)}">${Math.round(v)}</i>`}</button>${W.map(w => h`<button class="dgw" data-a="go" data-x="entreno-${w.id}">${sportIco(w)}<span><b>${w.title}</b><small>${joinS([w.startedAt, w.min > 0 && span(w.min), w.km > 0 && `${num(w.km)} km`])}</small></span>${w.strain > 0 ? h`<em>${num(w.strain)}<small>esfuerzo</small></em>` : L2(w)}</button>`)}</section>`;
+});
+const L2 = w => { const v = L.volume(w), n = sum(w.ex || [], e => (e.sets || []).filter(s => s.d).length); return v > 0 ? h`<em>${num(v, 0)}<small>kg</small></em>` : n > 0 ? h`<em>${n}<small>series</small></em>` : ''; };
+act.woall = () => { hf = ''; pm = 0; act.stab('todos'); };
+act.wosw = id => { closeSheet(true); go('entreno-' + id); };
+/** Cuánto tiempo se lleva cada deporte. */
+const acts = M => { const F = FAMS.map(f => { const W = M.filter(w => fam(w) === f); return { f, n: W.length, m: sum(W, w => w.min) }; }).filter(x => x.n), key = F.some(x => x.m) ? 'm' : 'n', mx = Math.max(...F.map(x => x[key]), 1); return h`<div class="panel acs">${F.sort((a, b) => b[key] - a[key]).map(x => h`<button data-a="hfgo" data-x="${x.f}">${famIco(x.f)}<span><b>${famName(x.f)}</b><i style="width:${Math.max(4, x[key] / mx * 100).toFixed(0)}%;background:${hue(x.f)}"></i></span><em>${x.m > 0 ? span(x.m) : ''}<small>${x.n} ${x.n === 1 ? 'vez' : 'veces'}</small></em></button>`)}</div>`; };
+act.hfgo = f => { hf = f; act.stab('todos'); };
 
 /* ================= Progreso ================= */
 let pm = 0;                                                       // meses hacia atrás
@@ -66,15 +73,31 @@ function fProg(D, ref, done) {
     <div class="cols w8" role="group" aria-label="Ocho semanas" aria-busy="${Q.busy}">${LD.map(x => h`<button data-a="wkinfo" data-x="${x.a}" class="${x.a === weekStart(ref) && 'now'}" aria-label="Semana del ${shortDate(x.a)}: ${plural(x.n, 'entreno', 'entrenos')}"><i style="height:${x[use] ? Math.max(5, x[use] / LM * 100).toFixed(0) : 0}%"></i></button>`)}</div><div class="axis w8">${LD.map(x => h`<span>${+x.a.slice(8)}/${+x.a.slice(5, 7)}</span>`)}</div>`;
   const body = h`${(Q.busy || Q.err) && h`<p class="mute" role="status">${Q.busy ? 'Leyendo WHOOP…' : WL.explain(Q.err)}</p>`}${jump && h`<div class="note">${ico('bell')}<div><b>Subida fuerte de carga</b><p>+${num((LD.at(-1).load / LD.at(-2).load - 1) * 100, 0)} % sobre la semana pasada</p></div></div>`}
     ${M.length > 0 && M0.length > 0 && sec(`Frente a ${monthName(q + '-01').split(' ')[0]}`, h`<div class="wdid vs">${[[M.length, M0.length, 'entrenos', 0], [tm / 60, sum(M0, w => w.min) / 60, 'horas', 1], [kg(M), kg(M0), 'kg movidos', 0], [sum(M, w => w.km || 0), sum(M0, w => w.km || 0), 'km', 1]].filter(x => x[0] || x[1]).map(([v, o, n, d]) => { const c = +(v - o).toFixed(d); return h`<div><b>${num(v, d)}</b><small>${n}</small><em>${c ? `${c > 0 ? '+' : '−'}${num(Math.abs(c), d)}` : 'Igual'}</em></div>`; })}</div>`, !pm && h`<span class="mute">Mismos días</span>`)}
-    ${M.length > 0 && sec('Hechos', h`<div class="rows">${perDay(M)}</div>`)}
+    ${M.length > 0 && sec('Por actividad', acts(M), h`<button data-a="stab" data-x="todos">Ver todos</button>`)}
     ${!pm && R.length > 0 && sec('Marcas', h`<div class="rows">${R.slice(0, 12).map(r => row({ a: 'exo', x: r.name, title: r.name, sub: shortDate(r.date), right: h`<strong>${r.kg ? `${num(r.kg)} kg × ${r.reps}` : `${r.reps} reps`}</strong>` }))}</div>`)}
     ${bodyCard(done, { fix: [m + '-01', end], title: 'Músculos' })}
     ${!done.length && empty('Sin entrenos', '', btn('Entrenar', 'train', '', 'hot', 'gym'))}`;
   return { hero, body };
 }
+
+/* ================= Historial: el mes de un vistazo y todos los entrenos ================= */
+let hf = '';
+act.hfam = f => { hf = hf === f ? '' : f; rerender(); };
+function fAll(D, ref, done) {
+  let m = ref.slice(0, 7); for (let i = 0; i < pm; i++) m = addDays(m + '-01', -1).slice(0, 7);
+  const a = m + '-01', b = monthEnd(a), end = b > ref ? ref : b; WL.reach(a, end); const Q = WL.asking(), A = doneIn(done, a, b), M = A.filter(w => !hf || fam(w) === hf), F = FAMS.map(f => [f, A.filter(w => fam(w) === f).length]).filter(x => x[1]).sort((x, y) => y[1] - x[1]), n = +b.slice(8), pad = (new Date(a + 'T12:00').getDay() + 6) % 7, tm = sum(M, w => w.min), kc = sum(M, w => w.kcal), S1 = M.filter(w => w.strain > 0), first = done.at(-1)?.date.slice(0, 7);
+  const hero = h`<div class="mnav">${ibtn('back', 'pmon', 1, 'Mes anterior')}<b>${cap(monthName(m))}</b>${pm > 0 ? ibtn('next', 'pmon', -1, 'Mes siguiente') : h`<span></span>`}</div>
+    <div class="mcal">${DAY1.map(d => h`<span>${d}</span>`)}${Array.from({ length: pad }, () => h`<i></i>`)}${Array.from({ length: n }, (_, i) => { const d = `${m}-${String(i + 1).padStart(2, '0')}`, W = M.filter(w => w.date === d).reverse(); return h`<button data-a="${W.length ? 'go' : 'addses'}" data-x="${W.length ? 'entrenodia-' + d : d}" class="${d === ref && 'now'} ${d > ref && 'fut'}" aria-label="${longDate(d)}: ${W.length ? W.map(w => w.title).join(' y ') : 'sin entreno'}">${W.length ? h`${W.length > 1 && sportIco(W[1], 'bk')}${sportIco(W[0])}${W.length > 2 && h`<u>${W.length}</u>`}` : i + 1}</button>`; })}</div>`;
+  const body = h`${F.length > 1 && h`<div class="hfs" role="group" aria-label="Actividad">${F.map(([f, c]) => h`<button data-a="hfam" data-x="${f}" aria-pressed="${hf === f}">${famIco(f, 'xs')}<b>${famName(f)}</b><small>${c}</small></button>`)}</div>`}
+    ${(Q.busy || Q.err) && h`<p class="mute" role="status" style="margin-top:12px">${Q.busy ? 'Leyendo WHOOP…' : WL.explain(Q.err)}</p>`}
+    ${M.length > 0 ? h`${tiles([[M.length, M.length === 1 ? 'entreno' : 'entrenos', 0], [tm > 0 && (tm < 60 ? num(tm, 0) : `${Math.floor(tm / 60)}:${String(Math.round(tm) % 60).padStart(2, '0')}`), tm < 60 ? 'minutos' : 'horas'], [kc, 'kcal', 0], [S1.length > 1 && sum(S1, w => w.strain) / S1.length, 'esfuerzo medio', 1], [sum(M, w => w.km || 0), 'km', 1]])}<div class="eds">${byDay(D, M)}</div>` : !Q.busy && empty(hf ? `Sin ${famName(hf).toLowerCase()} este mes` : 'Sin entrenos este mes', '')}
+    ${first && first < m && h`<div class="btns">${btn('Mes anterior', 'pmback', '', 'soft wide', 'back')}</div>`}`;
+  return { hero, body };
+}
+act.pmback = () => { act.pmon(1); scrollTo({ top: 0 }); };
 act.wkinfo = a => {
   const X = doneIn(db().workouts.filter(w => w.state === 'done'), a, addDays(a, 6)).sort(by(w => w.date + (w.startedAt || ''), -1)), m = sum(X, w => w.min); if (!X.length) return toast('Sin entrenos esa semana');
-  sheet(`Semana del ${shortDate(a)}`, h`<p class="mute">${joinS([plural(X.length, 'entreno', 'entrenos'), m > 0 && `${num(m / 60)} horas`])}</p><div class="rows">${perDay(X, true)}</div>`);
+  sheet(`Semana del ${shortDate(a)}`, h`<p class="mute">${joinS([plural(X.length, 'entreno', 'entrenos'), m > 0 && `${num(m / 60)} horas`])}</p><div class="rows">${X.map(w => woRow(w, 'wosw', w.id))}</div>`);
 };
 
 /* ================= Recuperación ================= */
@@ -224,36 +247,50 @@ const hours = w => { const a = toMin(w.startedAt); if (a == null) return ''; con
 const zbar = z => { const t = sum(z, v => v); return h`<i class="zbar" aria-hidden="true">${z.map((v, i) => v / t >= .01 && h`<u class="z${i}" style="flex:${v}"></u>`)}</i>`; };
 /** Tiempo en cada zona de pulso, de la más alta a la más baja. */
 const zoneCard = z => h`<div class="panel zns">${zbar(z)}<ul>${z.map((v, i) => [v, i]).reverse().filter(([v]) => v >= .5).map(([v, i]) => h`<li><i class="z${i}"></i><span>${i ? `Zona ${i}` : 'Reposo'}</span><b>${span(v)}</b></li>`)}</ul></div>`;
-const tiles = T => h`<div class="wsum">${T.filter(x => x[0]).map(([v, l, d]) => h`<div><b>${typeof v === 'string' ? v : num(v, d)}</b><small>${l}</small></div>`)}</div>`;
+const tiles = T => (T = T.filter(x => x[0])).length > 0 && h`<div class="wsum">${T.map(([v, l, d]) => h`<div><b>${typeof v === 'string' ? v : num(v, d)}</b><small>${l}</small></div>`)}</div>`;
 const markOf = (D, w) => { const rec = D.scores?.find(x => x.id === w.date), said = rec && (rec.v || 1) > 2 ? rec.w?.[w.id] : null, e = { ...effort(w, D.workouts), ...said }; if (e.t1 != null && e.t2 != null) e.v = join(e.t1, e.t2); return e; };
 function wCard(D, w) {
   const v = markOf(D, w).v, F = [[w.min > 0 && span(w.min), 'duración'], [w.strain > 0 && num(w.strain), 'esfuerzo'], [w.hrAvg > 0 && num(w.hrAvg, 0), 'pulso medio'], [w.hrMax > 0 && num(w.hrMax, 0), 'máximo'], [w.kcal > 0 && num(w.kcal, 0), 'kcal'], [w.km > 0 && num(w.km, 2), 'km'], [L.volume(w) > 0 && num(L.volume(w), 0), 'kg movidos']].filter(x => x[0]);
-  return h`<button class="wcd" data-a="go" data-x="entreno-${w.id}"><header><span class="ric">${ico(WI[w.kind] || (/camin|send|trek/i.test(w.title) ? 'run' : 'gym'))}</span><span><b>${w.title}</b><small>${hours(w)}</small></span>${v != null && h`<strong aria-label="Nota ${Math.round(v)}">${Math.round(v)}</strong>`}</header>${F.length > 0 && h`<dl>${F.map(([a, b]) => h`<div><dd>${a}</dd><dt>${b}</dt></div>`)}</dl>`}${w.zones && zbar(w.zones)}</button>`;
+  return h`<button class="wcd" data-a="go" data-x="entreno-${w.id}"><header>${sportIco(w)}<span><b>${w.title}</b><small>${hours(w)}</small></span>${v != null && h`<strong aria-label="Nota ${Math.round(v)}">${Math.round(v)}</strong>`}</header>${F.length > 0 && h`<dl>${F.map(([a, b]) => h`<div><dd>${a}</dd><dt>${b}</dt></div>`)}</dl>`}${w.zones && zbar(w.zones)}</button>`;
 }
 V.entrenodia = d => {
   const D = db(), ref = today(), W = D.workouts.filter(w => w.state === 'done' && w.date === d).sort(by(w => w.startedAt || '99')), y = D.daily.find(x => x.id === d) || {}, X = score(D, st(), d, stamp()), min = sum(W, w => w.min), H = W.filter(w => w.hrAvg > 0 && w.min > 0), Z = W.filter(w => w.zones), z = Z.length ? [0, 1, 2, 3, 4, 5].map(i => sum(Z, w => w.zones[i])) : null, many = W.length > 1; WL.reach(d, d);
   const nav = h`<div class="mnav">${ibtn('back', 'goday', addDays(d, -1), 'Día anterior')}<b>${cap(longDate(d))}</b>${d < ref ? ibtn('next', 'goday', addDays(d, 1), 'Día siguiente') : h`<span></span>`}</div>`;
-  const T = [[many && min > 0 && (min < 60 ? min : `${Math.floor(min / 60)}:${String(Math.round(min) % 60).padStart(2, '0')}`), min < 60 ? 'minutos' : 'horas', 0], [y.strain, 'esfuerzo del día', 1], [many && sum(W, w => w.kcal), 'kcal', 0], [many && sum(W, w => w.km), 'km', 2], [many && H.length > 0 && sum(H, w => w.hrAvg * w.min) / sum(H, w => w.min), 'pulso medio', 0], [many && Math.max(0, ...W.map(w => w.hrMax || 0)), 'pulso máximo', 0], [many && sum(W, L.volume), 'kg movidos', 0], [sum(W, w => w.up || 0), 'm de subida', 0], [y.steps, 'pasos', 0]].filter(x => x[0]);
-  return h`${fhero('Entrenos', ibtn('plus', 'diawork', d, 'Añadir entreno'), h`${nav}${weekDots(D, d, D.workouts.filter(w => w.state === 'done'))}<h2 class="say">${many ? `${W.length} entrenos` : W[0]?.title || (X.t.off ? 'Descanso' : 'Sin entreno')}</h2>${min > 0 && h`<p class="under">${span(min)}</p>`}`, 'entrenos')}
+  const v = X.t.off ? null : X.t.est, one = W.length === 1 ? W[0] : null, mx = Math.max(0, ...W.map(w => w.hrMax || 0)), F = [['Tiempo', min > 0 && span(min)], ['Esfuerzo', (y.strain || one?.strain) > 0 && num(y.strain || one.strain)], ['Calorías', sum(W, w => w.kcal) > 0 && num(sum(W, w => w.kcal), 0)], ['Pulso máximo', mx > 0 && num(mx, 0)], ['Series', sum(W, w => sum(w.ex || [], e => ok(e).length)) || ''], ['Pasos', y.steps > 0 && num(y.steps, 0)]].filter(x => x[1]);
+  const T = [[sum(W, w => w.km), 'km', 2], [many && H.length > 0 && sum(H, w => w.hrAvg * w.min) / sum(H, w => w.min), 'pulso medio', 0], [many && mx, 'pulso máximo', 0], [sum(W, L.volume), 'kg movidos', 0], [sum(W, w => w.up || 0), 'm de subida', 0], [F.findIndex(x => x[0] === 'Pasos') > 2 && y.steps, 'pasos', 0]].filter(x => x[0]);
+  return h`${fhero('Entrenos', ibtn('plus', 'diawork', d, 'Añadir entreno'), h`${nav}${weekDots(D, d, D.workouts.filter(w => w.state === 'done'))}${W.length || v != null ? h`<div class="whoop wdy">${ring((v || 0) / 100, 'w', v == null ? X.t.off ? 'Libre' : '—' : String(Math.round(v)), 'nota')}<div class="wfacts">${F.slice(0, 3).map(([a, b]) => h`<div><small>${a}</small><b>${b}</b></div>`)}</div></div>` : h`<h2 class="say">${X.t.off ? 'Descanso' : 'Sin entreno'}</h2>`}`, 'entrenos')}
+    ${W.length > 0 && sec(many ? `${W.length} entrenos` : 'Entreno', h`${dline(W)}<div class="wcs">${W.map(w => wCard(D, w))}</div>`)}
     ${(X.t.est != null || X.t.off) && sec('Nota del entreno', h`<div class="dims">${card(X, ['t', 'Entreno', 'gym'])}</div>`, X.t.off || X.closed ? '' : tag('est'))}
-    ${W.length > 0 && sec(many ? 'Lo que hiciste' : 'Entreno', h`<div class="wcs">${W.map(w => wCard(D, w))}</div>`)}
-    ${T.length > 0 && sec(many ? 'En total' : 'Ese día', tiles(T))}
     ${z && sec('Zonas de pulso', zoneCard(z))}
+    ${T.length > 0 && sec('También', tiles(T))}
     ${W.some(w => w.ex?.length) && bodyCard(W, { fix: [d, d], title: 'Músculos' })}
     ${!W.length && h`<div class="btns">${btn('Añadir entreno', 'diawork', d, 'soft wide', 'plus')}</div>`}`;
 };
+/** El día de un vistazo: a qué horas se ha entrenado. */
+const dline = W => { const P = W.map(w => ({ w, a: toMin(w.startedAt) })).filter(x => x.a != null && x.w.min > 0); return P.length > 0 && h`<div class="dln" aria-hidden="true"><div>${P.map(({ w, a }) => h`<i style="left:${(a / 14.4).toFixed(2)}%;width:${Math.max(2.4, w.min / 14.4).toFixed(2)}%;background:${hue(fam(w))}"></i>`)}</div>${[0, 6, 12, 18, 24].map(x => h`<small style="left:${x / .24}%">${x}</small>`)}</div>`; };
+/* Con el dedo sobre la cabecera se pasa de día. */
+let tx = null; document.addEventListener('touchstart', e => { const t = e.touches[0]; tx = e.touches.length === 1 && e.target.closest?.('.wdy') && location.hash.startsWith('#entrenodia-') ? [t.clientX, t.clientY] : null; }, { passive: true });
+document.addEventListener('touchend', e => { if (!tx) return; const t = e.changedTouches[0], dx = t.clientX - tx[0], dy = t.clientY - tx[1]; tx = null; if (Math.abs(dx) < 48 || Math.abs(dx) < Math.abs(dy) * 1.6) return; const d = addDays(location.hash.slice(12), dx > 0 ? -1 : 1); if (d <= today()) { navigator.vibrate?.(8); act.goday(d); } }, { passive: true });
+/** Las otras veces del mismo entreno: barras y diferencia con la media. */
+function again(D, w) {
+  const k = x => x.title.trim().toLowerCase(), A = D.workouts.filter(x => x.state === 'done' && k(x) === k(w)).sort(by(x => x.date + (x.startedAt || ''))), i = A.findIndex(x => x.id === w.id), P = A.slice(Math.max(0, i - 9), i + 1), B = P.slice(0, -1); if (B.length < 2) return '';
+  const key = P.every(x => x.strain > 0) ? 'strain' : P.every(x => x.min > 0) ? 'min' : null, mx = key && Math.max(...P.map(x => x[key])), C = [['min', 'min', 0], ['strain', 'esfuerzo', 1], ['kcal', 'kcal', 0], ['hrAvg', 'pulso medio', 0], ['km', 'km', 2]].map(([q, n, dec]) => { const O = B.filter(x => x[q] > 0); return w[q] > 0 && O.length > 1 ? [n, +(w[q] - sum(O, x => x[q]) / O.length).toFixed(dec), dec] : null; }).filter(Boolean);
+  return sec(`Tus últimas ${P.length}`, h`<div class="panel ags">${key && h`<div class="agb">${P.map(x => h`<button data-a="${x.id === w.id ? 'top' : 'gosame'}" data-x="${x.id}" class="${x.id === w.id && 'on'}" aria-label="${shortDate(x.date)}: ${num(x[key])}"><b>${num(x[key], key === 'min' ? 0 : 1)}</b><i style="height:${Math.max(6, x[key] / mx * 104).toFixed(0)}px;background:${hue(fam(w))}"></i><small>${+x.date.slice(8)}/${+x.date.slice(5, 7)}</small></button>`)}</div>`}${C.length > 0 && h`<ul>${C.map(([n, d, dec]) => h`<li><b>${d ? `${d > 0 ? '+' : '−'}${num(Math.abs(d), dec)}` : 'Igual'}</b><small>${n}</small></li>`)}</ul>`}</div>`, h`<span class="mute">Frente a tu media</span>`);
+}
+act.top = () => scrollTo({ top: 0, behavior: 'smooth' });
 act.gosame = id => { history.replaceState(null, '', '#entreno-' + id); rerender(); };
 act.goday = d => { if (d > today()) return; history.replaceState(null, '', '#entrenodia-' + d); rerender(); };
 function wDone(D, w, own) {
   const id = w.id, PR = L.newRecords(D, w), n = sum(w.ex, e => ok(e).length), V0 = L.volume(w), T = [[w.min, 'minutos', 0], [n, n === 1 ? 'serie' : 'series', 0], [V0, 'kg movidos', 0], [w.km, 'km', 2], [w.strain, 'esfuerzo WHOOP', 1], [w.hrAvg, 'pulso medio', 0], [w.hrMax, 'pulso máximo', 0], [w.kcal, 'kcal', 0], [w.up, 'm de subida', 0]].filter(x => x[0]), pick = own && !w.wid ? D.workouts.filter(x => x.src === 'whoop' && x.live && !x.raw && x.date === w.date) : [];
-  const top = T.shift(), eff = markOf(D, w), mates = D.workouts.filter(x => x.state === 'done' && x.date === w.date).sort(by(x => x.startedAt || '99'));
-  return h`${fhero('Entreno', own && h`${ibtn('edit', 'edit', 'workout|' + id, 'Editar entreno')}${ibtn('trash', 'wdel', id, 'Eliminar entreno')}`, h`<p class="kick">${joinS([cap(relDate(w.date)), hours(w), PLACE[w.place]])}</p><h2 class="say">${w.title}</h2>${w.rpe && h`<p class="under">Esfuerzo ${w.rpe} de 10</p>`}`, 'entrenos')}
+  const eff = markOf(D, w), FX = [['Tiempo', w.min > 0 && span(w.min), 'minutos'], ['Esfuerzo', w.strain > 0 && num(w.strain), 'esfuerzo WHOOP'], ['Kilos', V0 > 0 && num(V0, 0), 'kg movidos'], ['Pulso medio', w.hrAvg > 0 && num(w.hrAvg, 0), 'pulso medio'], ['Calorías', w.kcal > 0 && num(w.kcal, 0), 'kcal'], ['Distancia', w.km > 0 && `${num(w.km, 2)} km`, 'km'], ['Series', n > 0 && n, n === 1 ? 'serie' : 'series'], ['Tu esfuerzo', w.rpe > 0 && `${w.rpe}/10`, 'de 10']].filter(x => x[1]), mates = D.workouts.filter(x => x.state === 'done' && x.date === w.date).sort(by(x => x.startedAt || '99'));
+  return h`${fhero('Entreno', own && h`${ibtn('edit', 'edit', 'workout|' + id, 'Editar entreno')}${ibtn('trash', 'wdel', id, 'Eliminar entreno')}`, h`<p class="kick">${joinS([cap(relDate(w.date)), hours(w), PLACE[w.place]])}</p><div class="wtt">${sportIco(w, 'lg')}<h2 class="say">${w.title}</h2></div>${eff.v != null ? h`<div class="whoop wdy">${ring(eff.v / 100, 'w', String(Math.round(eff.v)), 'nota')}<div class="wfacts">${FX.slice(0, 3).map(([a, b]) => h`<div><small>${a}</small><b>${b}</b></div>`)}</div></div>` : ''}`, 'entrenos')}
     <div class="btns lead-btns">${w.src === 'whoop' ? btn('Ver el día', 'go', 'entrenodia-' + w.date, 'hot', 'cal') : btn('Copiar para WHOOP', 'towhoop', id, 'hot', 'copy')}${btn('Poner nota', 'diaset', w.date + '|t', 'soft', 'check')}</div>
     ${mates.length > 1 && h`<div class="chips wmt" role="group" aria-label="Entrenos del día">${mates.map(x => h`<button data-a="gosame" data-x="${x.id}" aria-pressed="${x.id === id}">${x.title}</button>`)}${w.src !== 'whoop' && h`<button data-a="go" data-x="entrenodia-${w.date}">Todo el día</button>`}</div>`}
     ${PR.length > 0 && h`<div class="prs">${ico('star')}<div><b>Nueva marca</b><span>${PR.join(', ')}</span></div></div>`}
-    ${top && h`<div class="wsum"><div><b>${num(top[0], top[2])}</b><small>${top[1]}</small></div>${w.km && w.min ? h`<div><b>${pace(w)}</b><small>por km</small></div>` : ''}${T.map(([v, l, d]) => h`<div><b>${num(v, d)}</b><small>${l}</small></div>`)}</div>`}
+    ${tiles([...(w.km && w.min ? [[pace(w), 'por km']] : []), ...T.filter(x => eff.v == null || !FX.slice(0, 3).some(f => f[2] === x[1]))])}
     ${w.zones && sec('Zonas de pulso', zoneCard(w.zones))}
-    ${eff.v != null && sec('Nota del entreno', h`<div class="dimc d-t still"><header><span class="ric">${ico('gym')}</span><span><b>${eff.v >= 85 ? 'Gran entreno' : eff.v >= 65 ? 'Buen entreno' : eff.v >= 40 ? 'Entreno corto o suave' : 'Actividad ligera'}</b></span><strong>${Math.round(eff.v)}</strong></header>${pair([['Cantidad', eff.t1], ['Calidad', eff.t2]].filter(x => x[1] != null))}<ul class="dwhy">${reasons(eff).map(x => h`<li class="${x.ok > 0 ? 'g' : x.ok < 0 ? 'b' : ''}"><i>${ico(x.ok > 0 ? 'up' : x.ok < 0 ? 'down' : 'minus')}</i>${x.text}</li>`)}</ul></div>`, tag('est'))}
+    ${eff.v != null && sec('Nota del entreno', h`<div class="dimc d-t still"><header>${sportIco(w)}<span><b>${eff.v >= 85 ? 'Gran entreno' : eff.v >= 65 ? 'Buen entreno' : eff.v >= 40 ? 'Entreno corto o suave' : 'Actividad ligera'}</b></span><strong>${Math.round(eff.v)}</strong></header>${pair([['Cantidad', eff.t1], ['Calidad', eff.t2]].filter(x => x[1] != null))}<ul class="dwhy">${reasons(eff).map(x => h`<li class="${x.ok > 0 ? 'g' : x.ok < 0 ? 'b' : ''}"><i>${ico(x.ok > 0 ? 'up' : x.ok < 0 ? 'down' : 'minus')}</i>${x.text}</li>`)}</ul></div>`, tag('est'))}
+    ${again(D, w)}
     ${n > 0 && sec('Ejercicios', h`<div class="hcards">${w.ex.filter(e => ok(e).length).map(e => { const S1 = ok(e), kg = S1.some(s => s.kg), p = L.exHistory(D, e.name, id).filter(x => x.date <= w.date).at(-1), d = p ? load(S1, kg) - load(p.sets, kg) : 0; return h`<button class="exd" data-a="exo" data-x="${e.name}"><header><b>${e.name}</b>${p && h`<em class="${d > 0 ? 'gup' : ''}">${d ? `${d > 0 ? '+' : '−'}${num(Math.abs(d), 0)} ${kg ? 'kg' : unit(e)}` : 'Igual'}</em>`}</header><span>${S1.map(s => h`<i>${setText(s, e)}</i>`)}</span></button>`; })}</div>`)}
     ${bodyCard([w], { fix: [w.date, w.date], title: 'Músculos' })}
     ${w.notes && sec('Sensaciones', h`<div class="panel"><p>${w.notes}</p></div>`)}

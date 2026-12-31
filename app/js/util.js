@@ -152,6 +152,7 @@ const P = {
   cart: '<path d="M3.500 5h2l2 10.500H17L19 8H6.200"/><circle cx="9" cy="19" r="1.300"/><circle cx="16" cy="19" r="1.300"/>',
   bus: '<rect x="5" y="4.500" width="14" height="13" rx="2.500"/><path d="M5 12h14M8 17.500V20M16 17.500V20M8.500 14.800h.3M15.200 14.800h.3"/>',
   bolt: '<path d="M13 3.500L6 13.500h5l-1 7 7-10h-5z"/>',
+  clap: '<path d="M4 10.500h16V18a2 2 0 01-2 2H6a2 2 0 01-2-2zM4 10.500l-.9-3.300 15.800-4.100.9 3.300zM8.300 5.900l2.600 3M13.300 4.600l2.600 3"/>',
   ticket: '<path d="M4 7h16v3.200a1.900 1.900 0 000 3.600V17H4v-3.200a1.900 1.900 0 000-3.600zM14.500 7v10"/>',
   shirt: '<path d="M8.500 4.500L4 7l1.500 4 2-.7v9.200h9v-9.200l2 .7L20 7l-4.500-2.500a3.500 3.500 0 01-7 0z"/>',
   laptop: '<rect x="5" y="5.500" width="14" height="10" rx="1.800"/><path d="M3 18.500h18"/>',
@@ -171,5 +172,5 @@ const P = {
   cam: '<path d="M4.500 8.500h3.500L9.500 6h5L16 8.500h3.500V19h-15z"/><circle cx="12" cy="13.500" r="3"/>'
 };
 /** Dibujos cerrados: dentro de una baldosa se rellenan en dos tonos. */
-const DUO = new Set('sun cal target spark money home plane gift work folder heart search mic phone drop tv game music car paw news cloud pin box shield lock timer trash edit bell star cake food mail moon copy grid cart bus bolt ticket shirt laptop book bank bulb cam brain bed key doc coins tool tag'.split(' '));
+const DUO = new Set('sun cal target spark money home plane gift work folder heart search mic phone drop tv game music car paw news cloud pin box shield lock timer trash edit bell star cake food mail moon copy grid cart bus bolt ticket clap shirt laptop book bank bulb cam brain bed key doc coins tool tag'.split(' '));
 export const ico = (n, c = '') => new Safe(`<svg class="i ${DUO.has(n) ? 'du ' : ''}${c}" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.700" stroke-linecap="round" stroke-linejoin="round">${P[n] || ''}</svg>`);
