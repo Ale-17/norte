@@ -156,4 +156,6 @@ export async function run5(eq) {
   const SQ = await import('../app/js/score.js'), pw = (id, title, min, o) => ({ id, title, min, date: '2027-02-16', state: 'done', ex: [], ...o }), pday = W => SQ.score({ workouts: W, sessions: [], daily: [], scores: [], meals: [] }, {}, '2027-02-16', { date: '2027-02-17', min: 600 }).t, fu = pw('f', 'Funcional', 60, { kind: 'hibrido' }), ca = pw('c', 'Caminata', 15, { kind: 'caminar' }), solo = pday([fu]), con = pday([ca, fu]), paseo = pday([ca]);
   eq('entreno: un paseo suma al entreno y no se señala como malo', [con.est >= solo.est, con.duo[1][1] >= solo.duo[1][1], con.duo[0][1] >= solo.duo[0][1], con.why[0].text, con.why.find(x => /Caminata/.test(x.text)).ok >= 0], [true, true, true, 'Funcional, 60 min', true]);
   eq('entreno: si solo hay un paseo, se dice', paseo.why[0].ok, -1);
+  const srcs = await Promise.all(['money', 'sport'].map(f => fetch(`../app/js/views-${f}.js`).then(r => r.text()))), card = ['dgp', 'dgw'];
+  eq('gastos: su lista no usa las clases de las tarjetas de entreno', [card.filter(c => new RegExp(`class="${c}\\b`).test(srcs[0])), card.every(c => new RegExp(`class="${c}\\b`).test(srcs[1]))], [[], true]);
 }

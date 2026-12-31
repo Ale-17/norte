@@ -155,7 +155,7 @@ function micSetup(d) {
   d.onPartial(({ text }) => put(text)); d.onFinal(({ text }) => { put(text); micBase = cap0.text; });
   d.onState(({ state }) => { micOn = state === 'listening'; $('#mic')?.classList.toggle('listening', micOn); });
 }
-act.mic = () => { if (micOn) return mic.stop(); micBase = cap0.text; mic.start().catch(e => { if (e?.code === 'not_granted') $('#mic').hidden = true; toast('No se pudo usar el micrófono. Prueba con el del teclado.'); }); };
+act.mic = () => { if (!mic) return; if (micOn) return mic.stop(); micBase = cap0.text; mic.start().catch(e => { if (e?.code === 'not_granted') $('#mic').hidden = true; toast('No se pudo usar el micrófono. Prueba con el del teclado.'); }); };
 const stopMic = () => { if (micOn) mic?.stop(); };
 
 /* ---------- Bandeja ---------- */
