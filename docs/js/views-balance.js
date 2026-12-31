@@ -10,6 +10,7 @@ import { logo } from './brand.js';
 import { db, st, go, save, fhero, tabs, sec, more, ibtn } from './core.js';
 import { V, rerender } from './views-main.js';
 import { land } from './land.js';
+import { trail, GOAL } from './steps.js';
 
 const joinS = a => a.filter(Boolean).join(' · '), sh = v => v == null ? '–' : Q.show(v);
 export const DIM = [['c', 'Comida', 'food'], ['t', 'Entreno', 'gym'], ['s', 'Sueño', 'moon']], tName = X => X.t.off ? 'Descanso' : 'Entreno';
@@ -63,7 +64,7 @@ function mosaic(D, X, A, T, d) {
   if (T.list.length) box('comida', 'food', plural(T.list.length, 'comida', 'comidas'), T.kcal != null ? h`${num(T.kcal, 0)}<em> kcal</em>` : 'Anotada', T.kcal != null && tag('est'), 'diadet', '', h`<div class="plt">${T.list.slice(0, 4).map(m => foodPic(m.title))}</div>`, true);
   if (w.length) { const min = sum(w, x => x.min), km = sum(w, x => x.km); box('entrenos', 'gym', w.length > 1 ? `${w.length} entrenos` : 'Entreno', km > 0 ? h`${num(km)}<em> km</em>` : min ? h`${min}<em> min</em>` : 'Hecho', w.map(x => x.title).join(', '), 'go', 'entreno-' + w[0].id); } else if (X.t.off) box('entrenos', 'moon', 'Entreno', 'Descanso', '', 'diaset', d + '|t');
   if (y.sleep > 0) box('whoop', 'moon', 'Sueño', hm(y.sleep), y.recovery != null && `Recuperación ${num(y.recovery, 0)}\u00a0%`, 'diabody', d);
-  if (y.steps > 0) box('whoop', 'run', 'Pasos', num(y.steps, 0), '', 'metric', 'steps');
+  if (y.steps > 0) box('pasos', 'run', 'Pasos', num(y.steps, 0), '', 'metric', 'steps', trail(Math.min(1, y.steps / GOAL), 190));
   if (G.length) box('gastos', 'money', plural(G.length, 'gasto', 'gastos'), eur(sum(G, x => x.amount)), '', 'gomes', '', h`<div class="lgs">${G.slice(0, 4).map(t => logo(t.title || t.cat, 'sm', t.cat))}</div>`);
   if (K.length) box('tareas', 'check', 'Tareas', h`${K.length}<em> ${K.length > 1 ? 'hechas' : 'hecha'}</em>`, K.slice(0, 2).map(t => t.title).join(', '), 'go', 'tareas');
   if (E.length) box('agenda', 'cal', 'Agenda', E.length > 1 ? E.length : E[0].time || 'Todo el día', E.slice(0, 2).map(e => e.title).join(', '), 'go', 'agenda');

@@ -1,26 +1,16 @@
-// Deuda de sueño: lo que falta por dormir de las últimas siete noches. La luna se va llenando según se salda.
-import { h, ico, Safe, addDays, longDate, shortDate, relDate, cap, plural, today } from './util.js';
-import { act, $$, sheet, lineChart, tag } from './ui.js';
+// Deuda de sueño de WHOOP. La luna se va llenando según se salda.
+import { h, ico, Safe, addDays, longDate, shortDate, relDate, cap, today } from './util.js';
+import { act, $$, sheet, lineChart } from './ui.js';
 import { db, sec } from './core.js';
 
-const N = 7, DOW = ['D', 'L', 'M', 'X', 'J', 'V', 'S'], FULL = 10;
+const N = 7, DOW = ['D', 'L', 'M', 'X', 'J', 'V', 'S'], FULL = 2.5;
 /** Horas en texto: «4 h 20 min», «35 min». */
 export const hm = v => { const m = Math.round(Math.abs(v) * 60), H = Math.floor(m / 60), r = m % 60; return [H && `${H} h`, (r || !H) && `${r} min`].filter(Boolean).join(' '); };
-/** Lo que pide el cuerpo sin contar la deuda. WHOOP la mete dentro de `need`, así que sumarla otra vez la contaría dos veces. */
-function needs(daily) { const V = daily.map(d => d.base).filter(v => v > 0).sort((a, b) => a - b), mid = V.length ? V[V.length >> 1] : 8; return { mid, of: d => d?.base > 0 ? d.base : mid }; }
-/** Noches hasta `d`. Dormir de más salda deuda, pero no se ahorra. Una noche sin dato no suma ni resta. */
-function run(M, R, d) {
-  let t = 0; const L = Array.from({ length: N }, (_, i) => { const id = addDays(d, i + 1 - N), x = M.get(id), on = x?.sleep > 0, need = R.of(x), gap = on ? need - x.sleep : null; if (on) t = Math.max(0, t + gap); return { d: id, sleep: on ? x.sleep : null, need: on ? need : null, gap, t }; });
-  return { L, t, n: L.filter(x => x.sleep != null).length };
-}
-/** Noches que tarda en saldarse durmiendo una hora de más. Las noches viejas van saliendo de la cuenta. */
-function payoff(L) { let G = L.map(x => x.gap || 0), n = 0; while (n < N && G.reduce((t, g) => Math.max(0, t + g), 0) >= 1 / 12) { G = [...G.slice(1), -1]; n++; } return n; }
-/** Deuda a día de hoy o, si aún no hay noche de hoy, de ayer. Con menos de tres noches no se calcula. */
+/** Lo que dice WHOOP de la última noche puntuada, de hoy, de ayer o de anteayer. Aquí no se calcula ninguna deuda. */
 export function debtOf(daily, ref) {
-  const M = new Map(daily.map(d => [d.id, d])), R = needs(daily.filter(d => d.id <= ref)), at = [ref, addDays(ref, -1)].find(d => M.get(d)?.sleep > 0); if (!at) return null;
-  const X = run(M, R, at); if (X.n < 3) return null; const Y = run(M, R, addDays(at, -1)), debt = X.t < 1 / 12 ? 0 : X.t, extra = Math.min(1, debt);
-  const past = Array.from({ length: 28 }, (_, i) => addDays(at, i - 27)).map(d => ({ x: d, r: run(M, R, d) })).filter(p => p.r.n >= 3 && M.get(p.x)?.sleep > 0).map(p => ({ x: p.x, y: p.r.t }));
-  return { at, debt, L: X.L, n: X.n, diff: Y.n >= 3 ? X.t - Y.t : null, tonight: R.mid + extra, nights: payoff(X.L), past, lvl: debt < 1.5 ? 0 : debt < 4 ? 1 : debt < 8 ? 2 : 3 };
+  const M = new Map(daily.map(d => [d.id, d])), has = d => M.get(d)?.nDebt != null, at = [0, -1, -2].map(n => addDays(ref, n)).find(has); if (!at) return null;
+  const x = M.get(at), debt = Math.max(0, x.nDebt), y = addDays(at, -1), L = Array.from({ length: N }, (_, i) => addDays(at, i + 1 - N)).map(d => { const n = M.get(d), on = n?.sleep > 0 && n.need > 0; return { d, sleep: on ? n.sleep : null, need: on ? n.need : null, gap: on ? n.need - n.sleep : null }; });
+  return { at, x, debt, L, diff: has(y) ? debt - Math.max(0, M.get(y).nDebt) : null, past: Array.from({ length: 28 }, (_, i) => addDays(at, i - 27)).filter(has).map(d => ({ x: d, y: Math.max(0, M.get(d).nDebt) * 60 })), lvl: debt < .25 ? 0 : debt < .75 ? 1 : debt < 1.5 ? 2 : 3 };
 }
 export const WORD = ['Al día', 'Ligera', 'Alta', 'Muy alta'];
 
@@ -37,17 +27,18 @@ const big = v => new Safe(hm(v).replace(/ (h|min)/g, '<i> $1</i>'));
 
 export function debtCard(daily, ref) {
   const x = debtOf(daily, ref); if (!x) return '';
-  return h`<button class="dbt" data-a="debt" aria-label="Deuda de sueño: ${x.debt ? hm(x.debt) : 'ninguna'}">${sky(x.debt)}<small>${ico('moon')}Deuda de sueño</small><strong>${x.debt ? big(x.debt) : 'Sin deuda'}</strong><span>${WORD[x.lvl]}${move(x)}${tag('est')}</span></button>`;
+  return h`<button class="dbt" data-a="debt" aria-label="Deuda de sueño: ${x.debt ? hm(x.debt) : 'ninguna'}">${sky(x.debt)}<small>${ico('moon')}Deuda de sueño</small><strong>${x.debt ? big(x.debt) : 'Sin deuda'}</strong><span>${WORD[x.lvl]}${move(x)}</span></button>`;
 }
 
 /* ---------- Ficha ---------- */
 const say = x => x.sleep == null ? h`<b>${cap(relDate(x.d))}</b><span>Sin dato</span>` : h`<b>${cap(relDate(x.d))}</b><span>${hm(x.sleep)} de ${hm(x.need)}</span><em>${Math.abs(x.gap) < 1 / 120 ? 'Justo' : `${x.gap > 0 ? '−' : '+'}${hm(x.gap)}`}</em>`;
 let cur = null;
 act.debt = () => {
-  const x = debtOf(db().daily, today()); if (!x) return; cur = x; const top = Math.max(...x.L.map(n => Math.max(n.sleep || 0, n.need || 0)), 8), pc = v => (v / top * 100).toFixed(1);
+  const x = debtOf(db().daily, today()); if (!x) return; cur = x; const n = x.x, top = Math.max(...x.L.map(v => Math.max(v.sleep || 0, v.need || 0)), 8), pc = v => (v / top * 100).toFixed(1), last = x.L.at(-1);
+  const P = [['a', 'De base', n.nBase], ['c', 'Por el esfuerzo', n.nLoad], ['b', 'Por la deuda', n.nDebt]].filter(p => p[2] > 1 / 120), all = P.reduce((t, p) => t + p[2], 0);
   sheet('Deuda de sueño', h`<div class="dbt open">${sky(x.debt)}<strong>${x.debt ? big(x.debt) : 'Sin deuda'}</strong><span>${WORD[x.lvl]}${move(x)}</span></div>
-    <div class="stats dbs"><div><small>Esta noche</small><b>${hm(x.tonight)}</b></div><div><small>Saldada en</small><b>${x.nights ? plural(x.nights, 'noche', 'noches') : 'Al día'}</b></div></div>
-    ${sec('Siete noches', h`<div class="ngt"><div class="ngl"><span class="a">Dormido</span><span class="b">Te faltó</span></div><div class="ngb" role="group" aria-label="Sueño de las últimas siete noches">${x.L.map((n, i) => h`<button data-a="debtn" data-x="${i}" aria-pressed="${i === N - 1}" aria-label="${longDate(n.d)}: ${n.sleep == null ? 'sin dato' : `${hm(n.sleep)} de ${hm(n.need)}`}"><span>${n.sleep != null && h`${n.gap > .02 && h`<i class="b" style="height:${pc(n.gap)}%"></i>`}<i class="a" style="height:${pc(n.sleep)}%"></i>`}</span><small>${DOW[new Date(n.d + 'T12:00').getDay()]}</small></button>`)}</div><p class="ngs" role="status">${say(x.L.at(-1))}</p></div>`, tag('est'))}
-    ${x.past.length >= 8 && sec('Cuatro semanas', lineChart({ pts: x.past, fmt: v => `${Math.max(0, Math.round(v))} h`, fx: shortDate, label: 'Deuda de sueño de las últimas cuatro semanas' }))}`, { sec: 'whoop' });
+    ${n.nBase > 0 && sec('Lo que necesitabas', h`<div class="ngt"><div class="ndb" aria-hidden="true">${P.map(([c, , v]) => h`<i class="${c}" style="flex:${(v / all).toFixed(3)}"></i>`)}</div><dl class="ndl">${P.map(([c, t, v]) => h`<div><dt><i class="${c}"></i>${t}</dt><dd>${hm(v)}</dd></div>`)}${n.nNap < -1 / 120 && h`<div><dt><i class="z"></i>Siestas</dt><dd>−${hm(n.nNap)}</dd></div>`}${n.need > 0 && h`<div class="tt"><dt>Total</dt><dd>${hm(n.need)}</dd></div>`}${n.sleep > 0 && h`<div class="tt"><dt>Dormiste</dt><dd>${hm(n.sleep)}</dd></div>`}</dl></div>`, h`<b>${cap(relDate(x.at))}</b>`)}
+    ${x.L.filter(v => v.sleep != null).length > 1 && sec('Siete noches', h`<div class="ngt"><div class="ngl"><span class="a">Dormido</span><span class="b">Te faltó</span></div><div class="ngb" role="group" aria-label="Sueño de las últimas siete noches">${x.L.map((v, i) => h`<button data-a="debtn" data-x="${i}" aria-pressed="${i === N - 1}" aria-label="${longDate(v.d)}: ${v.sleep == null ? 'sin dato' : `${hm(v.sleep)} de ${hm(v.need)}`}"><span>${v.sleep != null && h`${v.gap > .02 && h`<i class="b" style="height:${pc(v.gap)}%"></i>`}<i class="a" style="height:${pc(v.sleep)}%"></i>`}</span><small>${DOW[new Date(v.d + 'T12:00').getDay()]}</small></button>`)}</div><p class="ngs" role="status">${say(last)}</p></div>`)}
+    ${x.past.length >= 5 && sec('Tu deuda, noche a noche', lineChart({ pts: x.past, fmt: v => hm(Math.max(0, Math.round(v)) / 60), fx: shortDate, label: 'Deuda de sueño de las últimas cuatro semanas' }))}`, { sec: 'whoop' });
 };
 act.debtn = (i, b) => { $$('[data-a=debtn]', b.parentNode).forEach(e => e.setAttribute('aria-pressed', e === b)); b.closest('.ngt').querySelector('.ngs').innerHTML = String(say(cur.L[+i])); };
