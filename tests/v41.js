@@ -17,6 +17,13 @@ export async function run(eq) {
   eq('nota: decir «No entrené» no cambia lo estimado', go(GOOD, [w(1)], { scores: [{ id: R, rest: 'no' }] }).t.v, 20);
   eq('nota: comer muy poco resta más que comer de más', ['Comida: ensalada. Cena: manzana', BAD, BAD + ' y 3 pizzas'].map(m => Q.score({ workouts: [], sessions: [], daily: [{ id: R, weight: 75 }], scores: [], meals: eat(m) }, { bSex: 'h', bCm: 180, bYear: 1996 }, R, now).c.f.c3), [0, 100, 40]);
   const noon = { date: R, min: 900 }, x = go('Desayuno: yogur con avena y platano', [], {}, noon); eq('nota: hoy no cierra ni castiga el entreno que falta', [x.total, x.live > 0, x.t.est, x.t.why], [null, true, null, []]);
+  const DAY = 'Desayuno: yogur con avena y platano. Comida: lentejas y ensalada', hoy = go(DAY, [w(1), w(3)], night, noon), hecho = go(DAY, [{ ...w(0), min: 60 }, w(1), w(3)], night, noon), libre = go(DAY, [], { ...night, sessions: [{ id: 'd', date: R, kind: 'descanso' }], scores: [{ id: R, rest: 'plan' }] }, noon), media = x => (x.c.est * 40 + x.s.est * 20) / 60;
+  eq('nota: hoy sin entrenar no se enseña la media de lo demás', [hoy.live < media(hoy) - 15, Math.abs(hoy.live - (hoy.c.est * 40 + hoy.pend.none * 40 + hoy.s.est * 20) / 100) < .01, hoy.total, hoy.pend.reach > hoy.live + 15, hoy.pend.reach < 100], [true, true, null, true, true]);
+  eq('nota: al entrenar desaparece el aviso y sube', [hecho.pend, hecho.live > hoy.live + 10], [null, true]);
+  eq('nota: un descanso ganado no cuenta como falta', [libre.t.off, libre.pend, Math.abs(libre.live - media(libre)) < .01], [true, null, true]);
+  eq('nota: lo que falta de noche es lo mismo que ya se decía', Math.abs(go(DAY, [w(1), w(3)], night, { date: R, min: 1380 }).t.est - hoy.pend.none) < .01, true);
+  eq('nota: de día, un descanso ganado ya sale libre', (x => [x.t.off, x.pend, x.t.why[0].text])(go(DAY, [w(3)], { daily: [{ ...night.daily[0], recovery: 20 }] }, noon)), [true, null, 'Recuperación baja: descanso']);
+  eq('nota: los días pasados no llevan nada pendiente', go(GOOD, [], {}, now).pend, null);
   eq('nota: de noche ya cuenta no haber entrenado', go(GOOD, [w(1)], {}, { date: R, min: 1380 }).t.est, 20);
   const P = Q.period({ workouts: [], sessions: [], daily: [], scores: [], meals: [...eat(GOOD), ...eat(BAD, addDays(R, -1))] }, {}, addDays(R, -2), R, now); eq('nota: la semana usa las estimadas', [P.ok, P.of, P.est, P.total > 0], [2, 3, 2, true]);
   const js = async f => (await fetch('../app/js/' + f)).text(); eq('presupuesto: ninguna barra que se mueva al bajar', /type="range"/.test(await js('views-money.js')), false);

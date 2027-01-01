@@ -108,6 +108,11 @@ function gains(c, t, s, wt) {
   if (!t.off && t.est != null) { const foot = t.walk == null ? 0 : (100 - t.walk) * .1; put('t', 'p', 'Pasos', t.steps != null ? num(t.steps, 0) : '', foot * PART.t / wt); if (t.duo) { const [a, b] = t.duo.map(x => x[1]), full = Math.max(0, 100 - t.est - foot) * PART.t / wt, da = 100 - a, dq = 100 - b; if (da + dq > 0) { put('t', 't1', 'Cantidad de entreno', t.list.map(x => x.text.t1).filter(Boolean).join(' y '), full * da / (da + dq)); put('t', 't2', 'Calidad del entreno', '', full * dq / (da + dq)); } } else put('t', 't', 'Entreno', t.why[0]?.text || '', Math.max(0, 100 - t.est - foot) * PART.t / wt); }
   return L.sort((a, b) => b.pts - a.pts);
 }
+/** Lo que suele valer un buen entreno suyo: la mitad mejor de las últimas seis semanas. Sin historia, 75. */
+function habit(db, d) {
+  const a = addDays(d, -42), M = new Map(); for (const w of db.workouts) if (w.state === 'done' && w.date >= a && w.date < d) { const v = effort(w).v ?? 0; if (v >= 35) M.set(w.date, Math.max(M.get(w.date) || 0, v)); }
+  const L = [...M.values()].sort((x, y) => y - x); return L.length < 3 ? 75 : Math.min(95, avg(L.slice(0, Math.ceil(L.length / 2))));
+}
 /** Un día entero. `rec` es lo que la persona ha confirmado; sin cerrar, la nota sigue pendiente. */
 export function score(db, st, d, now, rec = (db.scores || []).find(x => x.id === d)) {
   const full = d < now.date || now.min >= 1320 || (db.meals || []).some(x => x.date === d && x.type === 'cena'), E = eaten(db.meals || [], d, fuel(db, st || {}, d), full), m = rec?.f || {}, cv = { c1: m.c1 ?? E.v.c1, c2: m.c2 ?? E.v.c2, c3: m.c3 ?? E.v.c3, c4: m.c4 ?? E.v.c4, c5: m.c5 ?? E.v.c5 }, T = trained(db, rec, d), dy = db.daily.find(x => x.id === d), S = slept(dy, rec), closed = !!rec?.closed;
@@ -124,14 +129,17 @@ export function score(db, st, d, now, rec = (db.scores || []).find(x => x.id ===
   if (!old && T.n && T.v != null) t.v = mv.off ? null : mv.v;
   // Decir «No entrené» da lo mismo que se había estimado; una nota ya cerrada conserva la suya.
   if (!T.n && T.rest === 'no') t.v = t.part = closed && rec.T != null ? rec.T : mv.v;
-  c.est = c.v != null && said ? c.v : (open || E.enough) ? guess('c', cv) : null; c.why = E.why; t.duo = !old && !mv.off && mv.duo; t.walk = mv.walk ?? null; t.steps = mv.steps ?? null; t.off = (old ? rec.T == null && rec.N != null : !!mv.off) && !(closed && t.v != null) && (T.n > 0 || T.rest != null || late); t.est = t.v ?? (T.n || T.rest || late ? mv.v : null); t.why = closed && !T.n && !T.rest ? [] : T.n || T.rest || late ? mv.why : []; s.est = s.v ?? (S.v.s1 == null && S.v.s2 == null ? null : guess('s', S.v)); s.why = rested(dy, S.v);
+  c.est = c.v != null && said ? c.v : (open || E.enough) ? guess('c', cv) : null; c.why = E.why; t.duo = !old && !mv.off && mv.duo; t.walk = mv.walk ?? null; t.steps = mv.steps ?? null; t.off = (old ? rec.T == null && rec.N != null : !!mv.off) && !(closed && t.v != null) && (T.n > 0 || T.rest != null || late || !!mv.off); t.est = t.v ?? (T.n || T.rest || late ? mv.v : null); t.why = closed && !T.n && !T.rest ? [] : T.n || T.rest || late || mv.off ? mv.why : []; s.est = s.v ?? (S.v.s1 == null && S.v.s2 == null ? null : guess('s', S.v)); s.why = rested(dy, S.v);
   // Con WHOOP sin leer ese día no se sabe si hubo entreno: queda pendiente, no a cero.
   const blind = !T.n && !T.rest && t.v == null && !!db.blind?.(d); if (blind) { t.est = null; t.why = []; t.off = false; } t.blind = blind;
   if (!open && !closed && !E.T.n && !T.n && !T.rest && s.est == null) { t.est = null; t.why = []; t.off = false; }   // un día sin ningún registro no enseña nada
   // Con descanso, la comida y el sueño se reparten su parte.
-  const all = t.off ? c.v == null || s.v == null ? null : fix((c.v * PART.c + s.v * PART.s) / (PART.c + PART.s)) : total(c.v, t.v, s.v), known = [c, t, s].map((x, i) => [x.est, [PART.c, PART.t, PART.s][i]]).filter(x => x[0] != null), wt = sum(known, x => x[1]), sofar = c.est == null || (!open && t.est == null && !t.off) ? null : fix(sum(known, x => x[0] * x[1]) / wt), miss = [c.v == null && 'comida', t.v == null && !t.off && 'entreno', s.v == null && 'sueño'].filter(Boolean), tot = closed ? old && rec.N != null ? rec.N : all : open ? null : sofar;
-  const gain = old ? [] : gains(c, t, s.v == null ? { ...s, f: S.v } : s, wt);
-  return { d, open, closed, newer, gain, ready: all, est: !closed && tot != null, live: open && !closed ? sofar : null, wt: closed && !t.off ? 100 : wt, total: tot, band: band(tot), word: WORD[band(tot)], miss, c, t, s, any: E.T.n > 0 || T.n > 0 || T.rest != null || Object.values(s.f).some(v => v != null) };
+  const all = t.off ? c.v == null || s.v == null ? null : fix((c.v * PART.c + s.v * PART.s) / (PART.c + PART.s)) : total(c.v, t.v, s.v), known = [c, t, s].map((x, i) => [x.est, [PART.c, PART.t, PART.s][i]]).filter(x => x[0] != null), wt = sum(known, x => x[1]), sofar = c.est == null || (!open && t.est == null && !t.off) ? null : fix(sum(known, x => x[0] * x[1]) / wt), 
+    // Hoy sin entrenar: la nota que se lleva cuenta el día como está, y aparte se dice hasta dónde llega si se entrena. Un descanso ganado no entra aquí.
+    pend = open && !closed && c.est != null && t.est == null && !t.off && !mv.off ? (v => ({ none: mv.v, train: v, now: fix((sofar * wt + mv.v * PART.t) / (wt + PART.t)), reach: fix((sofar * wt + v * PART.t) / (wt + PART.t)) }))(Math.max(mv.v, habit(db, d))) : null,
+    miss = [c.v == null && 'comida', t.v == null && !t.off && 'entreno', s.v == null && 'sueño'].filter(Boolean), tot = closed ? old && rec.N != null ? rec.N : all : open ? null : sofar;
+  const gain = old ? [] : gains(c, t, s.v == null ? { ...s, f: S.v } : s, pend ? wt + PART.t : wt);
+  return { d, open, closed, newer, gain, ready: all, est: !closed && tot != null, live: open && !closed ? pend ? pend.now : sofar : null, pend, wt: closed && !t.off ? 100 : wt, total: tot, band: band(tot), word: WORD[band(tot)], miss, c, t, s, any: E.T.n > 0 || T.n > 0 || T.rest != null || Object.values(s.f).some(v => v != null) };
 }
 /** Lo que se guarda al confirmar: las respuestas y los resultados, no las cifras de WHOOP. */
 export function seal(X, rec, at) {
