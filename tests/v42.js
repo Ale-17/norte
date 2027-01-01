@@ -195,4 +195,8 @@ export async function run5(eq) {
   eq('IA: una comida no se parte en dos ni saca aparte lo del plato', foR.map(m => [m.type, m.items.map(i => [i.g, i.kcal > 300])]), [['comida', [[150, true], [250, true]]]]);
   eq('IA: dos picoteos siguen siendo dos', FQ.refine(FQ.readDay({ comidas: [['manzana', 52], ['plátano', 95]].map(([n, k]) => ({ momento: 'snack', tags: [], items: [fai(n, 1, 150, k, 1, k / 4.5, .2)] })) }), []).length, 2);
   eq('comida: el aceite de la tostada y de otras ensaladas sí cuenta', ['tostada con aceite', 'ensalada aliñada con aceite de oliva', 'tortilla hecha con 3 huevos'].map(t => FQ.estimate(t).items.some(i => /aceite|huevo/.test(i.n))), [true, true, true]);
+  const fr = (n, ug, k, p, c, f, own = n) => FQ.refine(FQ.readDay({ comidas: [{ momento: 'comida', tags: [], items: [fai(n, 1, ug, k, p, c, f)] }] }), FQ.splitDay('Comida: ' + own)).flatMap(m => m.items.map(i => [i.g, i.kcal]));
+  eq('IA: el nombre corto de la tabla no pisa un plato más completo', [fr('ensalada de bacalao', 250, 130, 10, 6, 7), fr('focaccia de mortadela', 250, 300, 12, 32, 13, 'focaccia rellena de mortadela con pistacho, tomate seco y un chorrito de crema de la casa')[0][0]], [[[250, 325]], 250]);
+  eq('IA: una cifra imposible se sigue corrigiendo', fr('ensalada de tomate', 200, 400, 5, 10, 38)[0][1] < 150, true);
+  eq('comida: «media focaccia (150 g)» son 150 g, no 75', ['media focaccia de Recco (150 g)', 'media focaccia de Recco', '2 yogures de 125 g'].map(t => one0(t).g), [150, 150, 250]);
 }
