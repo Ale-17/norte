@@ -11,7 +11,7 @@ export function run(eq) {
   eq('logo: una palabra corriente no es una marca', b(['Zumo de orange', 'Fecha max', 'Cena steam punk', 'Parking', 'Mudanza', '', null]), ['', '', '', '', '', '', '']);
   eq('correo: manda el dominio', [B.sender('info@mail.netflix.com'), B.sender('x@amazon.co.uk'), B.sender('netflix@ejemplo.test'), B.sender('ana@ejemplo.test'), B.sender('')], ['netflix', 'amazon', '', '', '']);
   eq('sin marca: icono de lo que es', [B.kindIco('Gimnasio'), B.kindIco('Móvil'), B.kindIco('Seguro del coche'), B.kindIco('Alquiler'), B.kindIco('Algo', 'Ocio'), B.kindIco('Algo', 'Suscripciones')], ['gym', 'phone', 'shield', 'home', 'ticket', 'loop']);
-  const none = ['Periódico', 'Gimnasio', 'Móvil', 'Internet', 'Luz', 'Agua', 'Alquiler', 'Seguro'];
+  const none = ['Periódico', 'Gimnasio', 'Alquiler', 'Hipoteca', 'Comunidad', 'Luz', 'Agua', 'Gas', 'Móvil', 'Internet', 'Seguro', 'Garaje', 'IBI'];
   eq('suscripciones: cada servicio con marca tiene la suya', SERVICES.map(x => x[0]).filter(n => !B.brand(n)), none);
   eq('suscripciones: ninguna acaba en una letra', SERVICES.filter(([n]) => !/<img|<path/.test(String(B.logo(n)))).length, 0);
   eq('logotipos: dibujos sin enlaces, imágenes ni código', Object.entries(LOGOS).filter(([, [bg, z, al, s]]) => !/^#[0-9a-f]{3,6}$/.test(bg) || !(z > 30 && z <= 100) || !al || !/^<svg[\s\S]*<\/svg>$/.test(s) || /<script|<image|<foreignObject|\son\w+=|href=['"](?!#)/i.test(s)).map(x => x[0]), []);

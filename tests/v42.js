@@ -173,4 +173,19 @@ export async function run5(eq) {
   eq('comida: en plural y sin cantidad, una ración', ['croquetas de pollo', 'empanadillas', 'croqueta de pollo'].map(t => one0(t).ud), [4, 4, 1]);
   const names = [...new Set((await import('../app/js/foodtable.js')).TABLE.split('\n').map(l => l.split('|')[0].split(',')[0].replace(/^\*/, 'salsa ')))];
   eq('comida: toda la tabla puntúa igual recién calculada que guardada', names.filter(n => { const L = FQ.estimate(n).items; return L.length === 1 && L[0].kcal > 0 && Math.abs(PQ.health(L[0]) - PQ.health(PQ.foods({ items: [{ ...L[0], tags: undefined }] })[0])) > 1; }), []);
+
+  /* ---------- Recibos de la casa: se apartan del mes y no cuentan como gasto del día ---------- */
+  const MF = await import('../app/js/money.js'), LF = await import('../app/js/logic.js'), gx = (date, cat, amount, o = {}) => ({ id: date + cat + amount, type: 'gasto', date, cat, amount, title: cat, ...o }), sx = { budgetLog: [{ m: '2027-01', total: 1000, parts: [{ cat: 'Vivienda', v: 380 }] }], stale: 10, mutedNotices: [], noticeLevel: 'normal' }, d1 = '2027-01-01', DX = (o = {}) => ({ tx: [], subs: [], tasks: [], events: [], goals: [], projects: [], trips: [], certs: [], gifts: [], orders: [], daily: [], workouts: [], sessions: [], meals: [], wishes: [], wins: [], scores: [], accounts: [], routines: [], homes: [], inbox: [], media: [], ...o }), bx = (tx, subs = [], ref = d1) => MF.budget(DX({ tx, subs }), sx, '2027-01', ref);
+  const rent = gx(d1, 'Vivienda', 380, { title: 'Alquiler' }), rs = (o = {}) => ({ id: 'rs', title: 'Alquiler', amount: 380, cat: 'Vivienda', every: 'monthly', next: d1, anchor: 1, auto: true, ...o });
+  eq('fijos: pagar la casa el día 1 no es pasarse', (b => [b.hoy, b.spent, b.fix, b.vari, b.free])(bx([rent])), [20, 0, 380, 0, 620]);
+  eq('fijos: lo de hoy es igual antes y después de cobrarse', [bx([], [rs({ next: '2027-01-05' })]).hoy, bx([rent]).hoy], [20, 20]);
+  eq('fijos: lo demás sí cuenta', [bx([rent, gx(d1, 'Ocio', 25)]).hoy, bx([rent, gx(d1, 'Ocio', 25)]).vari], [-5, 25]);
+  eq('fijos: la casa pagada no avisa de que queda poco', LF.notices(DX({ tx: [rent] }), d1, sx).some(x => /^near-Vivienda/.test(x.id)), false);
+  eq('fijos: se ofrece repetir lo apuntado a mano una vez', [[], [rs()], [rs({ title: 'Luz' })]].map(u => MF.toRepeat([rent], u, d1).length).concat(MF.toRepeat([{ ...rent, once: true }], [], d1).length, MF.toRepeat([gx(d1, 'Ocio', 9)], [], d1).length), [1, 0, 1, 0, 0]);
+  eq('fijos: al llegar el día se anota una sola vez', [MF.planSubs({ subs: [rs({ next: '2027-02-01' })], tx: [{ ...rent, sub: 'rs' }] }, '2027-02-01').add.map(a => a.date), MF.planSubs({ subs: [rs()], tx: [rent] }, d1).add.length], [['2027-02-01'], 0]);
+  eq('fijos: sin concepto se reconoce por categoría e importe', [380, 300].map(v => MF.isCharge(rs(), gx(d1, 'Vivienda', v, { title: '' }))), [true, false]);
+  eq('fijos: casa y suscripciones por separado', ['Alquiler|Vivienda', 'Seguro del coche|Otros', 'Netflix|Suscripciones', 'Internet|Suministros', 'Gimnasio|Deporte'].map(x => MF.isHome({ title: x.split('|')[0], cat: x.split('|')[1] })), [true, true, false, true, false]);
+  const ys = (o = {}) => ({ id: 'ys', title: 'Seguro', amount: 240, cat: 'Otros', every: 'yearly', next: '2027-01-20', anchor: 20, ...o }), yt = { ...gx('2027-01-20', 'Otros', 240), sub: 'ys', fixed: true };
+  eq('fijos: lo anual pesa su parte cada mes, cobrado o no', [bx([], [ys()]), bx([yt], [ys({ next: '2028-01-20' })], '2027-01-20'), bx([], [ys({ next: '2027-06-20' })])].map(b => [b.free, Math.round(b.fix), b.wait]), [[980, 0, 20], [980, 20, 0], [980, 0, 20]]);
+  eq('fijos: el cobro anual no da por superado el mes', LF.notices(DX({ tx: [{ ...yt, amount: 1200 }], subs: [ys({ next: '2028-01-20' })] }), '2027-01-20', sx).some(x => /^bud-total/.test(x.id)), false);
 }

@@ -1,6 +1,6 @@
 // Reglas de Gastos y Suscripciones. Funciones puras.
 import { addDays, addMonths, diffDays, monthEnd, ym, plain, sum, by, isDate, MONTHS } from './util.js';
-import { nextCharge, monthFlow, budgetOf } from './logic.js';
+import { nextCharge, monthFlow, budgetOf, isFixed, spreadOf, HOUSE } from './logic.js';
 import { guessCat } from './parse.js';
 import { CATS } from './schema.js';
 
@@ -17,7 +17,7 @@ export function leftover(spent, limit, ref) { if (!(limit > 0)) return null; con
 /** Categorías ordenadas por uso reciente; las que nunca se usan van detrás en su orden habitual. */
 export function topCats(tx, ref, all = CATS) { const c = {}; for (const t of tx) if (t.type === 'gasto' && t.cat && t.date > addDays(ref, -90)) c[t.cat] = (c[t.cat] || 0) + 1; return [...all].sort((a, b) => (c[b] || 0) - (c[a] || 0) || all.indexOf(a) - all.indexOf(b)); }
 /** Gastos que se repiten con el mismo nombre, para anotarlos de un toque. */
-export function habits(tx, n = 6) { const m = new Map(); for (const t of [...tx].sort(by(t => t.date))) { if (t.type !== 'gasto' || !t.title || t.sub) continue; const k = plain(t.title), o = m.get(k); m.set(k, { title: t.title, cat: t.cat || '', amount: t.amount, n: (o?.n || 0) + 1 }); } return [...m.values()].filter(x => x.n > 1).sort((a, b) => b.n - a.n).slice(0, n); }
+export function habits(tx, n = 6) { const m = new Map(); for (const t of [...tx].sort(by(t => t.date))) { if (t.type !== 'gasto' || !t.title || isFixed(t)) continue; const k = plain(t.title), o = m.get(k); m.set(k, { title: t.title, cat: t.cat || '', amount: t.amount, n: (o?.n || 0) + 1 }); } return [...m.values()].filter(x => x.n > 1).sort((a, b) => b.n - a.n).slice(0, n); }
 
 /* ================= Presupuesto ================= */
 /** Estado del mes: lo gastado, lo que falta por cobrarse y lo que queda en cada categoría. Sin presupuesto, `total` es null. */
@@ -25,15 +25,19 @@ export function budget(db, st, m, ref) {
   const B = budgetOf(st, m), f = monthFlow(db, m), now = m === ym(ref), last = monthEnd(m + '-01'), n = +last.slice(8), dues = m >= ym(ref) ? charges(db.subs, m + '-01', last) : [], by1 = {}; for (const x of dues) { const c = x.s.cat || 'Suscripciones'; by1[c] = (by1[c] || 0) + x.s.amount; }
   const cats = [...new Set([...(B?.parts || []).map(p => p.cat), ...f.cats.map(c => c[0]), ...Object.keys(by1)])].map(cat => {
     const v = f.cats.find(c => c[0] === cat)?.[1] || 0, b = B?.parts.find(p => p.cat === cat)?.v ?? null, due = by1[cat] || 0, left = b == null ? null : b - v;
-    return { cat, v, b, due, left, p: b ? v / b : null, state: b == null ? '' : v > b ? 'over' : v + due > b ? 'tight' : v >= b * .85 ? 'near' : 'ok' };
+    return { cat, v, b, due, left, p: b ? v / b : null, state: b == null ? '' : v > b ? 'over' : v + due > b ? 'tight' : v >= b * .85 && !HOUSE.includes(cat) ? 'near' : 'ok' };
   }).sort((x, y) => (y.b != null) - (x.b != null) || y.v - x.v || (y.b || 0) - (x.b || 0));
   const due = sum(Object.values(by1)), today = now ? +ref.slice(8) : n, days = now ? n - today + 1 : 0, o = { f, cats, due, today, n, days, total: null, parts: B?.parts || [], only: !!B?.only };
+  // Lo que no es mensual pesa su parte cada mes: el mes del cobro no se hunde y los demás ya lo van apartando.
+  const sp = spreadOf(db, m), used = f.exp - sp.real + sp.paid, wait = sum(dues.filter(x => !sp.ids.has(x.s.id)), x => x.s.amount) + (m >= ym(ref) ? sp.wait : 0);
   // Previsión: solo con una semana de datos y sin arrastrar lo fijo ni lo extraordinario.
-  const vari = sum(db.tx.filter(t => t.type === 'gasto' && ym(t.date || '') === m && !t.fixed && !t.sub && !t.extra), t => t.amount); o.end = now && today >= 7 && f.exp > 0 ? Math.round((f.exp + due + vari / today * (n - today)) / 5) * 5 : null;
-  if (!B) return o; const given = sum(B.parts, p => p.v), left = B.total - f.exp, free = left - due;
+  const vari = sum(db.tx.filter(t => t.type === 'gasto' && ym(t.date || '') === m && !isFixed(t) && !t.extra), t => t.amount); o.end = now && today >= 7 && f.exp > 0 ? Math.round((used + wait + vari / today * (n - today)) / 5) * 5 : null;
+  // Lo fijo del mes, pagado o por llegar, se aparta entero desde el día 1; el resto es lo que se reparte por días.
+  o.fix = sum(db.tx.filter(t => t.type === 'gasto' && ym(t.date || '') === m && isFixed(t)), t => t.amount); o.vari = Math.max(0, f.exp - o.fix); o.fix += sp.paid - sp.real; o.wait = wait;
+  if (!B) return o; const given = sum(B.parts, p => p.v), left = B.total - used, free = left - wait;
   // Lo de hoy: lo que tocaba al empezar el día menos lo ya gastado hoy. Los cobros fijos no se comen el día.
-  const spent = now ? sum(db.tx.filter(t => t.type === 'gasto' && t.date === ref && !t.fixed && !t.sub), t => t.amount) : 0, allow = days ? Math.max(0, (free + spent) / days) : 0;
-  return { ...o, spent, allow, hoy: allow - spent, total: B.total, given, rest: B.total - given, left, free, day: days && free > 0 ? free / days : 0, p: f.exp / B.total, out: B.parts.length ? sum(cats.filter(c => c.b == null), c => c.v) : 0 };
+  const spent = now ? sum(db.tx.filter(t => t.type === 'gasto' && t.date === ref && !isFixed(t)), t => t.amount) : 0, allow = days ? Math.max(0, (free + spent) / days) : 0;
+  return { ...o, room: Math.max(0, B.total - o.fix - wait), spent, allow, hoy: allow - spent, total: B.total, given, rest: B.total - given, left, free, day: days && free > 0 ? free / days : 0, p: used / B.total, out: B.parts.length ? sum(cats.filter(c => c.b == null), c => c.v) : 0 };
 }
 /** Media por categoría de los últimos meses completos con gastos. Lo extraordinario no cuenta. */
 export function averages(tx, ref, n = 3) {
@@ -76,7 +80,7 @@ export const SERVICES = [
   ['Claude', '#c8623f', '', 'IA y trabajo'], ['ChatGPT', '#26544a', '', 'IA y trabajo'], ['Gemini', '#5a55b8', '', 'IA y trabajo'], ['Google One', '#2d6fe0', '', 'IA y trabajo'], ['iCloud', '#2f74b8', '', 'IA y trabajo'], ['Microsoft 365', '#b8431b', 'Tecnología', 'IA y trabajo'], ['GitHub', '#24292f', 'Tecnología', 'IA y trabajo'], ['LinkedIn', '#0a5aa8', '', 'IA y trabajo'], ['Notion', '#24292f', 'Tecnología', 'IA y trabajo'], ['Canva', '#0f7f8a', 'Tecnología', 'IA y trabajo'], ['Adobe', '#c01508', 'Tecnología', 'IA y trabajo'], ['Dropbox', '#0a50c8', 'Tecnología', 'IA y trabajo'], ['Perplexity', '#1f4e54', '', 'IA y trabajo'], ['Cursor', '#1c1c1c', 'Tecnología', 'IA y trabajo'], ['1Password', '#1a5fd8', 'Tecnología', 'IA y trabajo'], ['NordVPN', '#2f6be0', 'Tecnología', 'IA y trabajo'],
   ['Gimnasio', '#d3311a', 'Deporte', 'Deporte'], ['WHOOP', '#15181b', 'Deporte', 'Deporte'], ['Strava', '#d9480f', 'Deporte', 'Deporte'], ['Garmin', '#1c1c1c', 'Deporte', 'Deporte'], ['Basic-Fit', '#c84e00', 'Deporte', 'Deporte'], ['McFIT', '#6b6000', 'Deporte', 'Deporte'], ['Hevy', '#1c1c1c', 'Deporte', 'Deporte'], ['Zwift', '#c8480f', 'Deporte', 'Deporte'],
   ['PlayStation', '#1f3fa8', 'Ocio', 'Juegos'], ['Xbox', '#107c10', 'Ocio', 'Juegos'], ['Nintendo', '#c8102e', 'Ocio', 'Juegos'], ['Steam', '#14284b', 'Ocio', 'Juegos'], ['EA Play', '#1c1c1c', 'Ocio', 'Juegos'], ['Discord', '#4752c4', 'Ocio', 'Juegos'],
-  ['Móvil', '#6a45b8', 'Suministros', 'Casa'], ['Internet', '#0f7f7a', 'Suministros', 'Casa'], ['Movistar', '#0a7fc2', 'Suministros', 'Casa'], ['Vodafone', '#c80000', 'Suministros', 'Casa'], ['Orange', '#b85500', 'Suministros', 'Casa'], ['O2', '#0a1f8f', 'Suministros', 'Casa'], ['Iberdrola', '#4a7a1e', 'Suministros', 'Casa'], ['Endesa', '#1b5cff', 'Suministros', 'Casa'], ['Octopus Energy', '#3a1060', 'Suministros', 'Casa'], ['TotalEnergies', '#c8102e', 'Suministros', 'Casa'], ['Luz', '#a86a00', 'Suministros', 'Casa'], ['Agua', '#1470b0', 'Suministros', 'Casa'], ['Alquiler', '#7a4a1e', 'Vivienda', 'Casa'], ['Seguro', '#4b5c6b', 'Otros', 'Casa'], ['Mapfre', '#b80f1e', 'Otros', 'Casa'], ['Adeslas', '#1f6fb0', 'Otros', 'Casa']];
+  ['Alquiler', '#7a4a1e', 'Vivienda', 'Casa'], ['Hipoteca', '#8f2d56', 'Vivienda', 'Casa'], ['Comunidad', '#4b6b1f', 'Vivienda', 'Casa'], ['Luz', '#a86a00', 'Suministros', 'Casa'], ['Agua', '#1470b0', 'Suministros', 'Casa'], ['Gas', '#b8431b', 'Suministros', 'Casa'], ['Móvil', '#6a45b8', 'Suministros', 'Casa'], ['Internet', '#0f7f7a', 'Suministros', 'Casa'], ['Movistar', '#0a7fc2', 'Suministros', 'Casa'], ['Vodafone', '#c80000', 'Suministros', 'Casa'], ['Orange', '#b85500', 'Suministros', 'Casa'], ['O2', '#0a1f8f', 'Suministros', 'Casa'], ['Iberdrola', '#4a7a1e', 'Suministros', 'Casa'], ['Endesa', '#1b5cff', 'Suministros', 'Casa'], ['Octopus Energy', '#3a1060', 'Suministros', 'Casa'], ['TotalEnergies', '#c8102e', 'Suministros', 'Casa'], ['Seguro', '#4b5c6b', 'Otros', 'Casa'], ['Garaje', '#4b5c6b', 'Vivienda', 'Casa'], ['IBI', '#5b6470', 'Impuestos', 'Casa'], ['Mapfre', '#b80f1e', 'Otros', 'Casa'], ['Adeslas', '#1f6fb0', 'Otros', 'Casa']];
 const SHADES = ['#2338e0', '#0f7f7a', '#b8431b', '#6a45b8', '#0a6d9e', '#8f2d56', '#4b6b1f', '#4b5c6b'];
 const HOMES = { idealista: '#2f7d4f', fotocasa: '#2a55c0', yaencontre: '#b8431b', pisos: '#6a45b8', habitaclia: '#0f7f7a' };
 export function shade(title) { const own = HOMES[plain(title).trim()]; if (own) return own; const p = plain(title), s = SERVICES.find(([n]) => p.split(/[^a-z0-9+]+/).join(' ').startsWith(plain(n))); if (s) return s[1]; let x = 7; for (const c of p) x = (x * 31 + c.charCodeAt(0)) >>> 0; return SHADES[x % SHADES.length]; }
@@ -94,8 +98,18 @@ export function findSubs(tx, subs, ref) {
   }
   return out.sort((a, b) => b.amount - a.amount);
 }
+/** ¿Es un gasto de la casa? El resto son suscripciones. */
+export const isHome = s => HOUSE.includes(s.cat) || /\b(seguro|seguros|mapfre|adeslas|alquiler|hipoteca|comunidad)\b/.test(plain(s.title || ''));
+/** Recibos de la casa apuntados a mano que aún no se anotan solos. El último de cada nombre. */
+export function toRepeat(tx, subs, ref) {
+  const have = subs.filter(s => !s.off), key = t => nameKey(t.title || t.cat) || plain(t.title || t.cat), m = new Map();
+  for (const t of [...tx].sort(by(t => t.date || ''))) if (t.type === 'gasto' && HOUSE.includes(t.cat) && !t.sub && t.amount > 0 && t.date <= ref && t.date > addDays(ref, -40)) m.set(key(t), t);
+  const no = new Set(tx.filter(t => t.once).map(key));
+  return [...m].filter(([k, t]) => !no.has(k) && !have.some(s => { const q = nameKey(s.title) || plain(s.title); return k.includes(q) || q.includes(k) || (!t.title && s.cat === t.cat); })).map(x => x[1]).sort(by(t => t.amount, -1));
+}
 /** ¿Este gasto es el cobro de esa suscripción? Mismo nombre con importe parecido, o el nombre dentro del concepto del banco con importe casi igual. */
 export function isCharge(s, t) {
+  if (!t.title && t.cat && t.cat === s.cat && HOUSE.includes(t.cat) && s.amount > 0) return Math.abs(t.amount - s.amount) <= s.amount * .02;
   const a = nameKey(s.title), b = nameKey(t.title); if (a.length < 3 || !b || !(s.amount > 0)) return false;
   return Math.abs(t.amount - s.amount) <= s.amount * (a === b ? .35 : ` ${b} `.includes(` ${a} `) ? .15 : -1);
 }

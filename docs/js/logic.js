@@ -170,6 +170,19 @@ export function flow(db, f) {
   const cats = {}; for (const t of g) cats[t.cat || 'Sin categoría'] = (cats[t.cat || 'Sin categoría'] || 0) + t.amount;
   return { n: T.length, inc, exp, saved: inc - exp, put: sum(T.filter(t => t.type === 'aporte'), t => t.amount), fixed: sum(g.filter(t => t.fixed), t => t.amount), extra: sum(g.filter(t => t.extra), t => t.amount), cats: Object.entries(cats).sort((a, b) => b[1] - a[1]), hasInc: T.some(t => t.type === 'ingreso') };
 }
+/** Gastos obligados de la casa: no cuentan como gasto del día, se apartan del mes entero. */
+export const HOUSE = ['Vivienda', 'Suministros', 'Impuestos'];
+export const isFixed = t => !!(t.sub || t.fixed || HOUSE.includes(t.cat));
+/** Lo trimestral, semestral y anual pesa cada mes su parte, no entero el mes del cobro. `real`: cobrado de golpe; `paid`: su parte, ya cobrada; `wait`: la parte que se aparta. */
+export function spreadOf(db, m) {
+  const o = { real: 0, paid: 0, wait: 0, ids: new Set() };
+  for (const s of db.subs || []) {
+    if (!['quarterly', 'semiannual', 'yearly'].includes(s.every) || !(s.amount > 0)) continue; const v = sum(db.tx.filter(t => t.sub === s.id && t.type === 'gasto' && ym(t.date || '') === m), t => t.amount);
+    if (!v && (s.off || !s.next || (s.createdAt && ym(new Date(s.createdAt).toISOString()) > m))) continue;
+    const k = subMonthly({ ...s, off: false, ...(v ? { amount: v } : {}) }); o.ids.add(s.id); o.real += v; o[v ? 'paid' : 'wait'] += k;
+  }
+  return o;
+}
 export const monthFlow = (db, m) => flow(db, t => ym(t.date) === m);
 /** Presupuesto vigente en un mes. Cambiarlo no altera los meses pasados: cada cambio se guarda con el mes desde el que cuenta. */
 export function budgetOf(st, m) {
@@ -264,9 +277,9 @@ export function notices(db, ref, st, lens = 'todo') {
       else if (n > 0 && s.warn && n <= s.warn) add(`pre-${s.id}-${s.next}`, 'dinero', 2, `${s.title} se cobra ${inDays(n)}: ${eur(s.amount)}`, 'suscripciones');
       if (s.cancelBy && diffDays(ref, s.cancelBy) >= 0 && diffDays(ref, s.cancelBy) <= 7) add(`can-${s.id}-${s.cancelBy}`, 'dinero', 3, `Cancelar ${s.title}: último día ${inDays(diffDays(ref, s.cancelBy))}`, 'suscripciones');
     }
-    const f = monthFlow(db, ym(ref)), B = budgetOf(st, ym(ref)), end = diffDays(ref, monthEnd(ref));
-    if (B && f.exp > B.total) add(`bud-total-${ym(ref)}`, 'dinero', 3, `Presupuesto superado: ${eur(f.exp)} de ${eur(B.total)}`, 'gastos');
-    for (const b of B?.parts || []) { const v = f.cats.find(c => c[0] === b.cat)?.[1] || 0; if (v > b.v) add(`bud-${b.cat}-${ym(ref)}`, 'dinero', 2, `${b.cat}: ${eur(v)} de ${eur(b.v)}`, 'gastos'); else if (v >= b.v * .85 && end >= 5) add(`near-${b.cat}-${ym(ref)}`, 'dinero', 1, `${b.cat}: quedan ${eur(b.v - v)} para ${end} días`, 'gastos'); }
+    const f = monthFlow(db, ym(ref)), B = budgetOf(st, ym(ref)), sp = spreadOf(db, ym(ref)), exp = f.exp - sp.real + sp.paid, end = diffDays(ref, monthEnd(ref));
+    if (B && exp > B.total) add(`bud-total-${ym(ref)}`, 'dinero', 3, `Presupuesto superado: ${eur(exp)} de ${eur(B.total)}`, 'gastos');
+    for (const b of B?.parts || []) { const v = f.cats.find(c => c[0] === b.cat)?.[1] || 0; if (v > b.v) add(`bud-${b.cat}-${ym(ref)}`, 'dinero', 2, `${b.cat}: ${eur(v)} de ${eur(b.v)}`, 'gastos'); else if (v >= b.v * .85 && end >= 5 && !HOUSE.includes(b.cat)) add(`near-${b.cat}-${ym(ref)}`, 'dinero', 1, `${b.cat}: quedan ${eur(b.v - v)} para ${end} días`, 'gastos'); }
     for (const o of db.orders || []) { const r = risk(o, ref); if (r && r.sev > 1) add(`ord-${o.id}-${r.k}-${o.eta || ''}`, 'personal', r.sev, `${o.title}: ${r.text[0].toLowerCase()}${r.text.slice(1)}`, 'pedido-' + o.id); }
     for (const g of db.gifts) {
       if ((db.orders || []).some(o => o.gift === g.id)) continue;

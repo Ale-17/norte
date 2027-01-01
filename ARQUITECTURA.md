@@ -80,6 +80,8 @@ Alternativa descartada por ahora: app nativa (APK) con servidor propio. Daría p
 
 - Total mensual y reparto por categorías, propias o de serie. Empieza vacío; «Usar mi media» solo aparece con meses cerrados registrados y es editable antes de guardar.
 - `budgetLog` guarda cada cambio con el mes desde el que cuenta, así que los meses pasados no cambian. «Solo este» crea una excepción de un mes. `mBudget` y `budgets` son el formato anterior y se siguen leyendo.
+- Lo fijo (Vivienda, Suministros, Impuestos y lo que se cobra solo) se aparta entero desde el día 1 y no cuenta como gasto de hoy. Lo trimestral, semestral y anual pesa cada mes su parte (`spreadOf`), también el mes del cobro.
+- Un recibo de casa apuntado a mano se puede repetir cada mes: crea un cobro en `subs`. «Fijos» separa Casa y Suscripciones con `isHome`.
 - Los cobros previstos se descuentan de lo que queda por día. La previsión aparece desde el día 7 y no arrastra lo fijo ni lo extraordinario.
 
 ### Gastos y suscripciones
