@@ -188,4 +188,11 @@ export async function run5(eq) {
   const ys = (o = {}) => ({ id: 'ys', title: 'Seguro', amount: 240, cat: 'Otros', every: 'yearly', next: '2027-01-20', anchor: 20, ...o }), yt = { ...gx('2027-01-20', 'Otros', 240), sub: 'ys', fixed: true };
   eq('fijos: lo anual pesa su parte cada mes, cobrado o no', [bx([], [ys()]), bx([yt], [ys({ next: '2028-01-20' })], '2027-01-20'), bx([], [ys({ next: '2027-06-20' })])].map(b => [b.free, Math.round(b.fix), b.wait]), [[980, 0, 20], [980, 20, 0], [980, 0, 20]]);
   eq('fijos: el cobro anual no da por superado el mes', LF.notices(DX({ tx: [{ ...yt, amount: 1200 }], subs: [ys({ next: '2028-01-20' })] }), '2027-01-20', sx).some(x => /^bud-total/.test(x.id)), false);
+  /* ---------- Un plato descrito con detalle sigue siendo un plato ---------- */
+  const fo = 'Media focaccia de Recco rellena de queso stracchino, de masa fina y crujiente, elaborada con harina y aceite de oliva.\nUna ración de ensalada de pulpo cocido con patatas a la genovesa, aliñada con aceite de oliva.', foL = FQ.splitDay(fo, 'comida'), fai = (n, ud, ug, k, p, c, f) => ({ n, ud, ug, g: ud * ug, kcal: ud * ug * k / 100, p: ud * ug * p / 100, c: ud * ug * c / 100, f: ud * ug * f / 100, dicho: false });
+  eq('comida: media focaccia rellena y ensalada de pulpo, sin la IA', foL.map(m => m.items.map(i => [i.n.split(' ')[0], i.g])), [[['focaccia', 150], ['ensalada', 250]]]);
+  const foR = FQ.refine(FQ.readDay({ comidas: [{ momento: 'comida', tags: [], items: [fai('focaccia de Recco de queso stracchino', .5, 300, 320, 11, 30, 17), fai('ensalada de pulpo', 1, 250, 45, 5, 3, 1)] }, { momento: 'comida', tags: [], items: [fai('patatas a la genovesa', 1, 200, 90, 2, 20, .2)] }] }), foL);
+  eq('IA: una comida no se parte en dos ni saca aparte lo del plato', foR.map(m => [m.type, m.items.map(i => [i.g, i.kcal > 300])]), [['comida', [[150, true], [250, true]]]]);
+  eq('IA: dos picoteos siguen siendo dos', FQ.refine(FQ.readDay({ comidas: [['manzana', 52], ['plátano', 95]].map(([n, k]) => ({ momento: 'snack', tags: [], items: [fai(n, 1, 150, k, 1, k / 4.5, .2)] })) }), []).length, 2);
+  eq('comida: el aceite de la tostada y de otras ensaladas sí cuenta', ['tostada con aceite', 'ensalada aliñada con aceite de oliva', 'tortilla hecha con 3 huevos'].map(t => FQ.estimate(t).items.some(i => /aceite|huevo/.test(i.n))), [true, true, true]);
 }

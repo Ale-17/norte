@@ -1084,4 +1084,32 @@ bcaa,aminoacidos,glutamina,preentreno,electrolitos|0|0|0|5|
 colageno|90|0|0|10|p
 proteina vegana,proteina vegetal en polvo|76|6|7|30|p
 tarta de proteina,brownie proteico,cookie proteica,galleta proteica|22|32|16|60|p
-barrita de cereales con chocolate|6|66|15|25|sx`;
+barrita de cereales con chocolate|6|66|15|25|sx
+focaccia de recco,focaccia di recco,focaccia de recco de queso,focaccia de recco de queso stracchino,focaccia de recco con queso,focaccia de recco con stracchino,focaccia de queso,focaccia al formaggio,focaccia col formaggio,focaccia de stracchino,focaccia de queso stracchino,focaccia rellena,focaccia rellena de queso,focaccia rellena de queso stracchino,focaccia con queso|11|30|17|300|
+ensalada de pulpo,ensalada de pulpo con patatas,ensalada de pulpo y patatas,ensalada de pulpo cocido,ensalada de pulpo cocido con patatas,ensalada de pulpo con patatas a la genovesa,ensalada de pulpo cocido con patatas a la genovesa,ensalada de patatas y pulpo,pulpo con patatas a la genovesa|9.5|9|6.5|250|p
+farinata,faina|9|30|11|150|i
+pansoti,pansotti|7|28|12|250|
+trofie al pesto,trofie|7|29|12|280|
+arancini,arancino|7|27|11|130|
+suppli|8|26|11|100|
+vitello tonnato|18|2|13|180|p
+tagliata,tagliata de ternera|25|0.5|12|200|p
+cacio e pepe,pasta cacio e pepe,espaguetis cacio e pepe|10|30|12|280|
+gelato|3.5|25|9|120|s
+panzerotti,panzerotto|9|32|14|150|
+cannoli,cannolo|7|36|20|80|s
+gnocchi|4|29|2|250|
+spaghetti alle vongole,vongole,espaguetis con almejas,espaguetis a las vongole|8|24|5|300|p
+fritto misto,frito mixto,frito mixto de pescado,fritura de pescado|15|13|13|220|p
+bruschetta|6|30|8|90|
+caponata|1.5|9|8|200|v
+porchetta|24|1|20|120|p
+stracchino,crescenza|18|0.5|25|60|p
+saltimbocca|22|3|13|180|p
+prosciutto con melon|6|6|4|250|vp
+cantucci|10|62|16|25|s
+affogato|3.5|22|8|130|s
+sfogliatella|7|42|17|90|s
+bistecca a la florentina,bistecca|26|0|14|300|p
+tramezzino,tramezzini|9|26|14|120|
+pizza al taglio|10.5|32|10|180|x`;
