@@ -86,7 +86,7 @@ export const ENT = {
   tx: { col: 'tx', one: 'movimiento', art: 'el', icon: 'money', fields: [
     ['amount', 'Importe (€)', 'money', { req: 1, big: 1 }], 
     ['title', 'Concepto', 'text'], ['cat', 'Categoría', 'cat'], ['date', 'Fecha', 'date', { req: 1 }],
-    ['fixed', 'Fijo', 'check', adv], ['extra', 'Extraordinario', 'check', adv],
+    ['fund', 'Del fondo', 'check', adv], ['fixed', 'Fijo', 'check', adv], ['extra', 'Extraordinario', 'check', adv],
     ['trip', 'Viaje o evento', 'ref', { col: 'trips', ...adv }], ['project', 'Proyecto', 'ref', { col: 'projects', ...adv }]] },
   account: { col: 'accounts', one: 'cuenta', art: 'la', icon: 'money', fields: [
     ['title', 'Nombre', 'text', { req: 1, big: 1 }], ['kind', 'Tipo', 'chips', { opts: ACCK }], ['value', 'Valor hoy (€)', 'money', { virtual: 1 }],

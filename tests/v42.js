@@ -199,4 +199,23 @@ export async function run5(eq) {
   eq('IA: el nombre corto de la tabla no pisa un plato más completo', [fr('ensalada de bacalao', 250, 130, 10, 6, 7), fr('focaccia de mortadela', 250, 300, 12, 32, 13, 'focaccia rellena de mortadela con pistacho, tomate seco y un chorrito de crema de la casa')[0][0]], [[[250, 325]], 250]);
   eq('IA: una cifra imposible se sigue corrigiendo', fr('ensalada de tomate', 200, 400, 5, 10, 38)[0][1] < 150, true);
   eq('comida: «media focaccia (150 g)» son 150 g, no 75', ['media focaccia de Recco (150 g)', 'media focaccia de Recco', '2 yogures de 125 g'].map(t => one0(t).g), [150, 150, 250]);
+
+  /* ---------- Fondo: lo apartado del presupuesto ---------- */
+  const FN = await import('../app/js/fund.js'), fs = (o = {}) => ({ ...sx, fundLog: [{ m: '2027-01', v: 150 }], ...o }), fb = (tx, st, ref, m = ref.slice(0, 7)) => MF.budget(DX({ tx }), st, m, ref), fz = (date, amount, o = {}) => gx(date, 'Viajes', amount, { fund: true, ...o });
+  eq('fondo: se acumula mes a mes y cambiarlo no toca lo anterior', ['2027-01-31', '2027-02-01', '2027-03-15'].map(r => FN.flow(DX(), fs({ fundLog: [{ m: '2027-01', v: 150 }, { m: '2027-03', v: 200 }] }), r).bal), [150, 300, 500]);
+  eq('fondo: solo este mes vuelve a lo de siempre', [1, 2, 3].map(i => FN.monthly({ fundLog: FN.setMonthly(fs(), '2027-02', 50, true) }, '2027-0' + i)), [150, 50, 150]);
+  eq('fondo: lo apartado sale del mes desde el día 1', (b => [b.fund, b.free, b.vari, Math.round(b.hoy * 31)])(fb([], fs(), d1)), [150, 850, 0, 850]);
+  eq('fondo: un gasto pagado con él no cuenta en el mes', (b => [b.free, b.vari, b.hoy >= 0, b.cats.find(c => c.cat === 'Viajes').fund, b.f.exp])(fb([fz('2027-02-10', 280)], fs(), '2027-02-10')), [850, 0, true, 280, 280]);
+  eq('fondo: si no alcanza, el resto sale del mes', (b => [b.saved, b.vari, b.free])(fb([fz('2027-02-10', 400)], fs(), '2027-02-10')), [0, 100, 750]);
+  eq('fondo: nunca baja de cero ni con salidas a mano', FN.flow(DX(), fs({ fundMoves: [{ id: 'a', k: 'out', date: '2027-01-05', v: -900 }] }), '2027-02-01').bal, 150);
+  eq('fondo: lo ya ahorrado no pesa en el mes, lo que se mete del mes sí', [{}, { m: '2027-01' }].map(o => (b => [b.saved, b.free])(fb([], fs({ fundMoves: [{ id: 'a', k: 'in', date: d1, v: 100, ...o }] }), d1))), [[250, 850], [250, 750]]);
+  eq('fondo: sacar al mes lo agranda', (b => [b.saved, b.free])(fb([], fs({ fundMoves: [{ id: 'a', k: 'out', date: d1, v: -100, m: '2027-01' }] }), d1)), [50, 950]);
+  eq('fondo: pasar lo que sobró cierra el mes anterior a cero', (o => [fb([], fs(), '2027-02-01', '2027-01').free, fb([], o, '2027-02-01', '2027-01').free, fb([], o, '2027-02-01').free])(fs({ fundMoves: [{ id: 'a', k: 'left', date: '2027-02-01', m: '2027-01', v: 850 }] })), [850, 0, 850]);
+  const fp = (L, o = {}, tx = [], ref = '2027-01-10') => FN.plans(DX({ tx }), fs({ fundMoves: [{ id: 'a', k: 'start', date: d1, v: 300 }], fundPlans: L, ...o }), ref), via = { id: 'v', title: 'Viaje', cat: 'Viajes', v: 800, date: '2027-03-14' }, cen = { id: 'c', title: 'Cena', cat: 'Restaurantes', v: 180, date: '2027-05-01' };
+  eq('fondo: tiene, entrará y falta hasta la fecha', fp([cen, via]).map(p => [p.id, p.have, p.add, p.miss]), [['v', 450, 300, 50], ['c', 0, 180, 0]]);
+  eq('fondo: la subida propuesta llega justo', (v => [v, fp([via, cen], { fundLog: [{ m: '2027-01', v }] }).every(p => !p.miss), fp([via], { fundLog: [{ m: '2027-01', v: v - 5 }] })[0].miss > 0])(fp([via])[0].raise), [170, true, true]);
+  eq('fondo: sin fecha dice en qué mes se completa', fp([{ ...via, date: '' }]).map(p => [p.miss, p.eta]), [[0, '2027-04']]);
+  eq('fondo: lo gastado en el plan baja lo que queda por juntar', fp([via], {}, [fz('2027-01-09', 240, { plan: 'v' })]).map(p => [p.paid, p.have, p.add, p.miss]), [[240, 210, 300, 50]]);
+  eq('fondo: el gasto va al plan de su viaje o al único de su categoría', [{ trip: 't' }, { cat: 'Restaurantes' }, { cat: 'Ocio' }].map(x => FN.planFor([{ ...via, trip: 't' }, cen], x)), ['v', 'c', '']);
+  eq('fondo: un viaje pagado con él no da por superado el mes', LF.notices(DX({ tx: [fz('2027-01-09', 1400)] }), '2027-01-10', fs({ fundMoves: [{ id: 'a', k: 'start', date: d1, v: 2000 }] })).some(x => /^(bud-total|bud-Viajes)/.test(x.id)), false);
 }

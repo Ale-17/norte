@@ -1,6 +1,7 @@
 // Reglas de Gastos y Suscripciones. Funciones puras.
 import { addDays, addMonths, diffDays, monthEnd, ym, plain, sum, by, isDate, MONTHS } from './util.js';
 import { nextCharge, monthFlow, budgetOf, isFixed, spreadOf, HOUSE } from './logic.js';
+import { flow, net, monthly } from './fund.js';
 import { guessCat } from './parse.js';
 import { CATS } from './schema.js';
 
@@ -21,23 +22,24 @@ export function habits(tx, n = 6) { const m = new Map(); for (const t of [...tx]
 
 /* ================= Presupuesto ================= */
 /** Estado del mes: lo gastado, lo que falta por cobrarse y lo que queda en cada categoría. Sin presupuesto, `total` es null. */
-export function budget(db, st, m, ref) {
-  const B = budgetOf(st, m), f = monthFlow(db, m), now = m === ym(ref), last = monthEnd(m + '-01'), n = +last.slice(8), dues = m >= ym(ref) ? charges(db.subs, m + '-01', last) : [], by1 = {}; for (const x of dues) { const c = x.s.cat || 'Suscripciones'; by1[c] = (by1[c] || 0) + x.s.amount; }
-  const cats = [...new Set([...(B?.parts || []).map(p => p.cat), ...f.cats.map(c => c[0]), ...Object.keys(by1)])].map(cat => {
+export function budget(all, st, m, ref) {
+  // Lo que pagó el fondo no sale del mes; lo que se aparta para él, sí, y desde el día 1.
+  const X = flow(all, st, ref), db = net(all, X), fund = X.of(m), raw = monthFlow(all, m), B = budgetOf(st, m), f = monthFlow(db, m), now = m === ym(ref), last = monthEnd(m + '-01'), n = +last.slice(8), dues = m >= ym(ref) ? charges(db.subs, m + '-01', last) : [], by1 = {}; for (const x of dues) { const c = x.s.cat || 'Suscripciones'; by1[c] = (by1[c] || 0) + x.s.amount; }
+  const cats = [...new Set([...(B?.parts || []).map(p => p.cat), ...raw.cats.map(c => c[0]), ...Object.keys(by1)])].map(cat => {
     const v = f.cats.find(c => c[0] === cat)?.[1] || 0, b = B?.parts.find(p => p.cat === cat)?.v ?? null, due = by1[cat] || 0, left = b == null ? null : b - v;
-    return { cat, v, b, due, left, p: b ? v / b : null, state: b == null ? '' : v > b ? 'over' : v + due > b ? 'tight' : v >= b * .85 && !HOUSE.includes(cat) ? 'near' : 'ok' };
+    return { cat, v, b, due, left, fund: (raw.cats.find(c => c[0] === cat)?.[1] || 0) - v, p: b ? v / b : null, state: b == null ? '' : v > b ? 'over' : v + due > b ? 'tight' : v >= b * .85 && !HOUSE.includes(cat) ? 'near' : 'ok' };
   }).sort((x, y) => (y.b != null) - (x.b != null) || y.v - x.v || (y.b || 0) - (x.b || 0));
-  const due = sum(Object.values(by1)), today = now ? +ref.slice(8) : n, days = now ? n - today + 1 : 0, o = { f, cats, due, today, n, days, total: null, parts: B?.parts || [], only: !!B?.only };
+  const due = sum(Object.values(by1)), today = now ? +ref.slice(8) : n, days = now ? n - today + 1 : 0, o = { f: raw, net: f.exp, fund, saved: X.bal, cats, due, today, n, days, total: null, parts: B?.parts || [], only: !!B?.only };
   // Lo que no es mensual pesa su parte cada mes: el mes del cobro no se hunde y los demás ya lo van apartando.
   const sp = spreadOf(db, m), used = f.exp - sp.real + sp.paid, wait = sum(dues.filter(x => !sp.ids.has(x.s.id)), x => x.s.amount) + (m >= ym(ref) ? sp.wait : 0);
   // Previsión: solo con una semana de datos y sin arrastrar lo fijo ni lo extraordinario.
   const vari = sum(db.tx.filter(t => t.type === 'gasto' && ym(t.date || '') === m && !isFixed(t) && !t.extra), t => t.amount); o.end = now && today >= 7 && f.exp > 0 ? Math.round((used + wait + vari / today * (n - today)) / 5) * 5 : null;
   // Lo fijo del mes, pagado o por llegar, se aparta entero desde el día 1; el resto es lo que se reparte por días.
   o.fix = sum(db.tx.filter(t => t.type === 'gasto' && ym(t.date || '') === m && isFixed(t)), t => t.amount); o.vari = Math.max(0, f.exp - o.fix); o.fix += sp.paid - sp.real; o.wait = wait;
-  if (!B) return o; const given = sum(B.parts, p => p.v), left = B.total - used, free = left - wait;
+  if (!B) return o; const given = sum(B.parts, p => p.v), left = B.total - used - fund, free = left - wait;
   // Lo de hoy: lo que tocaba al empezar el día menos lo ya gastado hoy. Los cobros fijos no se comen el día.
   const spent = now ? sum(db.tx.filter(t => t.type === 'gasto' && t.date === ref && !isFixed(t)), t => t.amount) : 0, allow = days ? Math.max(0, (free + spent) / days) : 0;
-  return { ...o, room: Math.max(0, B.total - o.fix - wait), spent, allow, hoy: allow - spent, total: B.total, given, rest: B.total - given, left, free, day: days && free > 0 ? free / days : 0, p: used / B.total, out: B.parts.length ? sum(cats.filter(c => c.b == null), c => c.v) : 0 };
+  return { ...o, room: Math.max(0, B.total - o.fix - wait - fund), spent, allow, hoy: allow - spent, total: B.total, given, rest: B.total - given - monthly(st, m), left, free, day: days && free > 0 ? free / days : 0, p: used / B.total, out: B.parts.length ? sum(cats.filter(c => c.b == null), c => c.v) : 0 };
 }
 /** Media por categoría de los últimos meses completos con gastos. Lo extraordinario no cuenta. */
 export function averages(tx, ref, n = 3) {
